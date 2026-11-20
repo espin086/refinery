@@ -1,0 +1,104 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "refinery"
+dynamic = ["version"]
+description = "Refinery: serverless AWS pipeline that removes PII from business text, collects labels and publishes JSONL training datasets."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "Project Authors" }]
+keywords = ["template", "cli"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+
+dependencies = [
+  "typer>=0.12",
+  "rich>=13.7",
+  "pydantic>=2.7",
+  "boto3>=1.35",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2",
+  "pytest-cov>=5.0",
+  "ruff>=0.5",
+  "mypy>=1.10",
+  "pip-audit>=2.7",
+  "pre-commit>=3.7",
+  "moto[s3,dynamodb,kms,sts,sqs,stepfunctions,sagemaker,comprehend,iam,events,sns]>=5.0",
+  "playwright>=1.45",
+]
+poc = [
+  "pandas>=2.2",
+  "pyarrow>=16",
+  "huggingface_hub>=0.24",
+]
+
+[project.scripts]
+refinery = "refinery.cli.main:app"
+
+[project.urls]
+Homepage = "https://github.com/espin086/template-python-cli"
+Issues = "https://github.com/espin086/template-python-cli/issues"
+Changelog = "https://github.com/espin086/template-python-cli/blob/main/CHANGELOG.md"
+Source = "https://github.com/espin086/template-python-cli"
+
+[tool.hatch.version]
+path = "src/refinery/__about__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/refinery"]
+
+[tool.hatch.build.targets.sdist]
+# Project context is design history, not distributable code.
+exclude = ["context-lake", ".claude", ".agents", ".codex", "site", "templates", "openspec", ".github", "docs", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+  "network: test requires live network access (deselect with '-m \"not network\"')",
+  "aws: test needs a real AWS account (deselect with '-m \"not aws\"')",
+  "browser: test drives a real browser through Playwright",
+]
+
+[tool.coverage.run]
+source = ["refinery"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+  "raise NotImplementedError",
+  "\\.\\.\\.",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607"]
+".github/scripts/**" = ["S310"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["refinery"]
+strict = true
+warn_unreachable = true
