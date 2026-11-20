@@ -248,3 +248,8 @@ requirements-audit.txt
 CLAUDE.local.md
 gitleaks
 gitleaks.tar.gz
+.terraform/
+*.tfstate
+*.tfstate.*
+build/
+poc-data/
