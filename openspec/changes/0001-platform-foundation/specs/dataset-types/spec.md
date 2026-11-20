@@ -1,0 +1,40 @@
+# Dataset types
+
+## ADDED Requirements
+
+### Requirement: A dataset type is a plugin
+
+The system SHALL define a dataset type as a plugin that supplies a parser, a
+de-identification policy, a labeling template and an exporter, and SHALL run every type
+through the same pipeline.
+
+#### Scenario: Add a type
+- **WHEN** a plugin folder for a new type is added with its four parts and tests
+- **THEN** `refinery ingest --type <new-type>` SHALL work
+- **AND** the synthesized infrastructure SHALL be unchanged
+
+#### Scenario: Incomplete plugin
+- **WHEN** a plugin is missing one of the four parts
+- **THEN** registration SHALL fail at import with the name of the missing part
+
+### Requirement: Every record uses the canonical envelope
+
+The system SHALL represent every record, whatever its type, in one envelope carrying record
+id, dataset type, schema version, supplier id, run id, source reference, content,
+de-identification summary, labels and rights.
+
+#### Scenario: Envelope validation
+- **WHEN** a parser emits a record missing a lineage field
+- **THEN** the parse stage SHALL reject the record and count it on the run
+
+#### Scenario: Schema change
+- **WHEN** a plugin changes the shape of `content`
+- **THEN** it SHALL raise its `schema_version`, and earlier published versions SHALL stay readable
+
+### Requirement: The first plugin ships with the platform
+
+The system SHALL include a `support-tickets` plugin as the reference implementation.
+
+#### Scenario: Reference fixtures
+- **WHEN** the test suite runs
+- **THEN** the plugin's parser and exporter SHALL be checked against known-answer fixtures

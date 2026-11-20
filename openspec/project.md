@@ -1,0 +1,89 @@
+# refinery
+
+## What this is
+
+Refinery turns business text into licensed training data. A company (the supplier) hands over
+text it has the right to license. Refinery removes personal information, sends the cleaned
+records to human labelers, and publishes versioned JSONL datasets that an AI developer (the
+buyer) can train on. It can also run a short training job on a dataset to prove the data is
+useful, then remove the training infrastructure.
+
+The business goal is a data brokerage. The platform therefore has two customers with opposite
+worries: a supplier who needs proof nothing personal left the building, and a buyer who needs
+proof of where every record came from and that it may be used for training.
+
+It runs on AWS, costs close to nothing while idle, and is built from
+[espin086/template-python-cli](https://github.com/espin086/template-python-cli).
+
+## Where things live
+
+| Thing | Path |
+|---|---|
+| Specs and changes | `openspec/` |
+| Architecture diagrams (C4 levels 1 to 3, deployment, run sequence) | `docs/architecture/c4.md` |
+| Architecture decision records | `docs/decisions/` |
+| Package (after the scaffold task lands) | `src/refinery/` (`core/` pure, `cli/`, `aws/`, `handlers/` adapters) |
+| Dataset type plugins | `src/refinery/dataset_types/<type>/` |
+| Infrastructure as code | `infra/` (AWS CDK, Python) |
+| Gates and release | `.github/workflows/`, inherited from the template |
+
+## The five rules
+
+Every proposal, design and review is checked against these. Each has an ADR with the options
+that were rejected.
+
+### 1. Zero idle cost
+
+A resource that bills by the hour while no data is moving is not allowed in the platform
+stacks. That rules out NAT gateways, load balancers, provisioned databases, OpenSearch
+domains, EKS clusters, SageMaker endpoints and notebook instances. Pay-per-request services
+(S3, Lambda, Step Functions, SQS, EventBridge, DynamoDB on-demand, Fargate tasks that exit,
+SageMaker training jobs) are the default. An exception needs its own ADR with the monthly
+cost. A test over the synthesized CloudFormation enforces the list.
+See [ADR 0001](../docs/decisions/0001-aws-serverless-zero-idle-cost.md).
+
+### 2. The PII boundary
+
+Raw supplier text exists only in the quarantine zone, encrypted with that supplier's key.
+The de-identification stage is the only compute that reads it. Labelers, exporters, training
+jobs and operators' ad hoc queries read the clean zone only. A record crosses the boundary
+only after the detectors ran and the batch passed its measured recall gate.
+See [ADR 0005](../docs/decisions/0005-pii-removal-open-source-detectors.md).
+
+### 3. The rights gate
+
+Every pipeline run starts by checking that the supplier has an active rights grant covering
+the requested use. No grant, expired grant or revoked grant means the run stops before it
+reads data. Exports check again, against the buyer's license.
+See [ADR 0009](../docs/decisions/0009-rights-gate-keys-and-audit.md).
+
+### 4. Dataset types are plugins
+
+The pipeline knows stages, not formats. A dataset type (support tickets, chat threads,
+documents, code review, call transcripts) is one plugin that supplies a parser, a
+de-identification policy, a labeling template and an exporter. Adding a type adds a plugin
+folder and its tests. It does not add a state machine, a bucket or a Lambda.
+See [ADR 0007](../docs/decisions/0007-dataset-type-plugins-and-jsonl.md).
+
+### 5. Ports and adapters
+
+Logic in `core/` is pure and tested against known answers. It depends on ports the project
+owns (`ObjectStore`, `Detector`, `LabelingBackend`, `TrainingBackend`, `GrantLedger`). AWS
+services sit behind adapters. This is what lets a managed service be swapped for a cheaper
+one when volume changes the math, and it is inherited from the template's layering test.
+
+## Contribution sequence
+
+GitHub issue, then an OpenSpec planning PR merged by the maintainer, then small implementation
+PRs of one to three tasks each. A change that adds or replaces a major service also adds or
+supersedes an ADR, and updates the C4 file in the same PR.
+
+## Outside this repo
+
+Two things decide whether the brokerage earns money and neither is code: a clean chain of
+rights from each supplier to each buyer, and a signed buyer. Selling personal information of
+people with no direct relationship to the seller can make a business a registered data broker
+in California ([CPPA data broker registry](https://cppa.ca.gov/data_brokers)). Counsel rules
+on the rights chain and on registration before any real supplier data is ingested. The
+platform's job is to make the answer provable: grants, lineage and de-identification
+measurements are records, not promises.
