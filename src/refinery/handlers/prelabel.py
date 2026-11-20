@@ -24,10 +24,8 @@ MAX_CHARS = 4000
 
 
 def _data_session(supplier_id: str, run_id: str, settings: Settings) -> Any:
-    try:
-        from refinery.aws.tenant import session_for  # built by the adapter layer
-    except ImportError:  # adapter not present (local runs, early builds): plain credentials
-        return boto3.Session()
+    from refinery.aws.tenant import session_for  # tenant isolation; never fall back
+
     return session_for(supplier_id, run_id, settings)
 
 

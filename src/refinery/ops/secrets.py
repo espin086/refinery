@@ -43,7 +43,29 @@ def set_secret(ctx: Context, name: str, value: str) -> dict:
     key = _guard.settings_or_refuse(ctx).extra.get("platform_kms_key_arn")
     if not key:
         raise Refused("the platform key is unknown: bring `core` up first")
-    if ctx.dry_run:
+    exists = True
+    try:
+        _ssm(ctx).get_parameter(Name=param, WithDecryption=False)
+    except ClientError as e:
+        if e.response["Error"]["Code"] != "ParameterNotFound":
+            raise
+        exists = False
+    plan = None
+    if exists:  # replacing a key is class 1: the old value is gone
+        account = _guard.identity(ctx)["account"]
+        from refinery.cli import safety
+
+        safety.check_account(account, ctx.stage_settings.account_id)
+        plan = _guard.make_plan(
+            ctx,
+            f"secrets set {name} (replace)",
+            Level.RECOVERABLE,
+            account,
+            [("parameter", param), ("effect", "the current value is replaced")],
+        )
+        if not _guard.run_guard(ctx, plan):
+            return {"dry_run": True, "name": name}
+    elif ctx.dry_run:
         return {"dry_run": True, "name": name}
     _ssm(ctx).put_parameter(
         Name=param,
@@ -53,7 +75,9 @@ def set_secret(ctx: Context, name: str, value: str) -> dict:
         Overwrite=True,
         Description=f"refinery {ctx.stage} secret"[:1024],
     )
-    return {"name": name, "stored": True}
+    if plan is not None:
+        _guard.audit(ctx, plan, "replaced")
+    return {"name": name, "stored": True, "replaced": exists}
 
 
 def get_secret(ctx: Context, name: str) -> str:

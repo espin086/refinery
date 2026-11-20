@@ -34,7 +34,7 @@ def kctx(env, tmp_path, monkeypatch):
 # -- secrets ----------------------------------------------------------------------------------
 def test_secret_roundtrip_is_securestring_under_the_platform_key(kctx):
     res = ops_secrets.set_secret(kctx, "gemini_api_key", SECRET)
-    assert res == {"name": "gemini_api_key", "stored": True}
+    assert res == {"name": "gemini_api_key", "stored": True, "replaced": False}
     assert SECRET not in json.dumps(res)
     ssm = boto3.client("ssm", region_name=oh.REGION)
     p = ssm.describe_parameters()["Parameters"][0]
@@ -44,6 +44,19 @@ def test_secret_roundtrip_is_securestring_under_the_platform_key(kctx):
     listed = ops_secrets.list_secrets(kctx)
     assert [r["name"] for r in listed["secrets"]] == ["gemini_api_key"]
     assert SECRET not in json.dumps(listed, default=str)
+
+
+def test_replacing_a_secret_asks_first(kctx, monkeypatch):
+    ops_secrets.set_secret(kctx, "gemini_api_key", SECRET)
+    monkeypatch.setattr("refinery.ops._guard.interactive", lambda: False)
+    kctx.assume_yes = False
+    with pytest.raises(Refused):
+        ops_secrets.set_secret(kctx, "gemini_api_key", "new-value")
+    assert ops_secrets.get_secret(kctx, "gemini_api_key") == SECRET
+    kctx.assume_yes = True
+    res = ops_secrets.set_secret(kctx, "gemini_api_key", "new-value")
+    assert res["replaced"] is True
+    assert ops_secrets.get_secret(kctx, "gemini_api_key") == "new-value"
 
 
 def test_secret_falls_back_to_the_environment_then_fails_clearly(kctx, monkeypatch):

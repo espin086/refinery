@@ -4,6 +4,15 @@ Two ways to run it.
 
 ## Guided (you act where a person would)
 
+Before a run with `--train`, set the evaluation keys (runbook 09 step 1); `poc run` checks them
+first and stops if one is missing, so a long training run never ends in a missing-key error:
+
+```bash
+refinery secrets set gemini_api_key
+refinery secrets set fireworks_api_key
+refinery secrets set fireworks_account_id
+```
+
 ```bash
 refinery poc download && refinery poc prepare
 refinery model import google/gemma-4-E4B-it@4ecc2ba63bcac23ba4a767fc87025b1450f84c9c   # 16 GB, verified, to S3
@@ -33,7 +42,7 @@ refinery poc run --auto --train
 
 Uploads through the same link service from the CLI and skips human labeling (model labels are
 consolidated), so it proves everything except the people steps. Use it first, to check the
-deployment. Evaluation needs the secrets in runbook 09 step 1 and a digest in `vllm.toml`.
+deployment. Evaluation needs the secrets above; the vLLM image is already pinned by digest in `vllm.toml`.
 
 ## The report
 

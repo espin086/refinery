@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 from datetime import UTC, datetime, timedelta
 
@@ -23,11 +24,14 @@ def clear_cache() -> None:
 def session_for(supplier_id: str, run_id: str, settings: Settings) -> boto3.Session:
     """Session scoped to one supplier through `sts:AssumeRole` with a `supplier_id` session tag.
 
-    With no data role configured (local tests, moto) the default session is returned.
+    With no data role configured the default session is returned ONLY outside Lambda (local
+    tests, moto). Inside Lambda a missing data role is a deployment error and fails closed.
     """
     if not is_valid(supplier_id, "sup"):
         raise ValueError("invalid supplier id")
     if not settings.data_role_arn:
+        if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+            raise RuntimeError("REFINERY_DATA_ROLE_ARN is not set: refusing to touch supplier data")
         return boto3.Session(region_name=settings.region)
     key = (settings.data_role_arn, supplier_id)
     now = datetime.now(UTC)

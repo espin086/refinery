@@ -598,9 +598,11 @@ def test_export_default_profile_and_s3_destinations(pctx, gt):
     assert res["dry_run"] and not (pctx.config_dir / "dry").exists()
 
 
-def test_export_refuses_a_split_too_small_for_fireworks(pctx, gt):
+def test_export_refuses_a_split_too_small_for_fireworks(pctx, gt, monkeypatch):
     _ctl, _sid, _g, rid, _ = approved(pctx, gt, n=12)
     datasets.publish(pctx, "support-tickets", "2026.12.1", [rid])
+    # Record ids are time-based, so pin the split: every record lands in train, eval is empty.
+    monkeypatch.setattr(datasets, "_split_bucket", lambda rid: 0.99)
     with pytest.raises(Refused, match="at least 3"):
         datasets.export(
             pctx, "support-tickets", "2026.12.1", split="eval", dest=str(pctx.config_dir / "e")

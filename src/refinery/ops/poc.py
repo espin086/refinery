@@ -55,7 +55,7 @@ def download(directory: str | Path = "poc-data/source") -> list[str]:
 
 
 def prepare(
-    source_dir: str | Path = "/tmp/hf2/data",  # noqa: S108
+    source_dir: str | Path = "poc-data/source",
     out_dir: str | Path = "poc-data",
     seed: str | None = None,
 ) -> dict:
@@ -154,7 +154,7 @@ def run(
     *,
     skip_upload: bool = False,
     workdir: str | Path = "poc-data",
-    source_dir: str | Path = "/tmp/hf2/data",  # noqa: S108
+    source_dir: str | Path = "poc-data/source",
     base: str | None = None,
     volume: float = 1_000_000,
     models: tuple[str, ...] = ("tuned-fireworks", "gemini"),
@@ -165,6 +165,24 @@ def run(
     from refinery.hosting.fireworks import load_vllm_spec  # noqa: F401 - fail early if missing
     from refinery.models import security
 
+    if train:  # fail now, not after hours of training, if evaluation keys are missing
+        from refinery.ops import secrets as _secrets
+
+        needed = ["gemini_api_key"] if "gemini" in models else []
+        if any(m.endswith("fireworks") for m in models):
+            needed += ["fireworks_api_key", "fireworks_account_id"]
+        missing = []
+        for name in needed:
+            try:
+                if not _secrets.get_secret(ctx, name):
+                    missing.append(name)
+            except Exception:
+                missing.append(name)
+        if missing:
+            raise ValueError(
+                "set these secrets first (runbook 09 step 1): "
+                + ", ".join(f"refinery secrets set {m}" for m in missing)
+            )
     wd = Path(workdir)
     state = load_state(wd) if skip_upload else {}
     state.setdefault("started", datetime.now(UTC).isoformat())

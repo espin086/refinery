@@ -109,4 +109,4 @@ Cost Explorer lags about a day. The draft sees only `report.json`.
   an Interactions API; the endpoint is a setting in `prices.toml`).
 - The Bedrock evaluation-job request shape.
 - Every price marked `verified = false` in `src/refinery/prices.toml`.
-- The commit hashes in `models.toml` (empty until you pin them).
+- Gemma 4 E4B is pinned in `models.toml`; E2B and 12B are empty until you pin them with `refinery model resolve`.
