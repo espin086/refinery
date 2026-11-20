@@ -49,8 +49,8 @@ scored exactly instead of estimated.
 | De-identify | Detector chain on `text`; `spans` held back as truth | Recall and precision per entity type; zero original span values in the clean zone above the threshold |
 | Surrogates | Same entity value across records | Same surrogate every time |
 | Pre-label | Predict `document_type` from clean text | Accuracy against the field |
-| Verify | 500-record Ground Truth job | Job completes; agreement recorded |
-| Publish | Version `poc-business-documents@2026.12.0` at the `model-labeled` tier | `refinery dataset verify` passes; card credits the source dataset |
+| Human labels | At least 5,000 records: 500 by the owner (private tier, the audit set) and at least 4,500 through Mechanical Turk with 3 workers each. That is 13,500 crowd judgments, about 170 worker-hours at an assumed 80 per hour, spread across many workers; the owner's 500 take about 6 hours | Accuracy per tier against `document_type`; at least 5,000 records published at the `human-verified` tier |
+| Publish | Version `poc-business-documents@2026.12.0`, at least 5,000 records at the `human-verified` tier and the rest `model-labeled` | `refinery dataset verify` passes; card credits the source dataset |
 | Train | QLoRA on `gemma-4-E4B-it`, task: clean document to `domain` and `document_type` | Tuned accuracy on the test split above base accuracy |
 | Throughput | Records resampled to 1 GB of text | Clean within 15 minutes; measured characters per second |
 

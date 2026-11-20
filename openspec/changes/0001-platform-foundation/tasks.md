@@ -124,8 +124,8 @@ resources names how they are destroyed. Tests named here are the proof for the t
       expertise never public).
 - [ ] 5.9 Mechanical Turk path: excerpt builder, stricter second scan, consensus, gold
       questions, qualification test, PII flag pauses the batch. Proof:
-      `tests/core/test_excerpts.py` (no names, no ids), and a 100-item real job on the PoC
-      dataset with agreement reported.
+      `tests/core/test_excerpts.py` (no names, no ids), and the PoC's public-tier job of at
+      least 4,500 records with agreement reported.
 - [ ] 5.10 Independent clean room drill: deploy `refinery-cleanroom` into a second account
       and run the PoC through it. Proof: plan test that our roles cannot read it, and the run id.
 
@@ -196,7 +196,8 @@ resources names how they are destroyed. Tests named here are the proof for the t
       seed per-supplier canaries, run both at once through publish and delivery manifests.
       Proof: `tests/poc/test_canary_leak.py` on the fixture, and the real-account run in 9.5.
 - [ ] 9.5 Run the PoC in a real account, including the 1 GB resampled throughput run, the
-      500-record verification job and one Gemma run. Proof: the report in the PR with run
+      at least 5,000 human-labeled records (500 by the owner, the rest through Mechanical Turk)
+      and one Gemma run. Proof: the report in the PR with run
       ids, every measure and the cost by tag.
 
 ## 10. Cost controls and first real run

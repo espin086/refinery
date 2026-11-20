@@ -7,6 +7,7 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 33 | 2026-11-20 | The proof run must produce at least 5,000 human-labeled records: 500 by the owner as the audit set, the rest through Mechanical Turk on the synthetic public data | Owner set the 5,000; split proposed by the plan | [PoC dataset note](2026-11-19-poc-dataset-candidates.md) |
 | 32 | 2026-11-20 | Redaction and labeling can be outsourced: an independent party may run the clean room in its own AWS account; labeling routes by tier (private, vendor, Mechanical Turk for low-expertise tasks on cleaned excerpts) within each supplier's grant | Owner asked, plan proposes | [ADR 0016](decisions/0016-outsourcing-redaction-and-labeling.md) |
 | 31 | 2026-11-20 | Suppliers upload by opening a link in a browser and choosing files; data goes straight into our own S3 bucket and they install nothing. A script stays optional for very large archives | Owner | [ADR 0014](decisions/0014-supplier-intake-by-signed-links.md) |
 | 30 | 2026-11-20 | Tenant isolation is project rule 6: the supplier is the boundary, enforced by addressing, a key per supplier, a per-shard data role and process rules, proven by a two-supplier canary test | Owner asked, plan proposes | [ADR 0015](decisions/0015-tenant-isolation.md) |
@@ -14,7 +15,7 @@ options.
 | 28 | 2026-11-20 | Draft the questions for a privacy lawyer; nothing real is ingested before counsel answers | Owner | Brief kept in the owner's notes, not in this repo |
 | 27 | 2026-11-20 | Track the build on one Kanban card linked to issue #1 | Owner | Owner's board |
 | 26 | 2026-11-20 | Delivery to buyers by time-limited signed download links from our bucket | Owner | [design, Delivery](../openspec/changes/0001-platform-foundation/design.md) |
-| 25 | 2026-11-20 | The owner labels the proof run's 500 records; then 2 to 3 contractors under NDA before real supplier data; no vendor team | Owner | [design, decisions table](../openspec/changes/0001-platform-foundation/design.md) |
+| 25 | 2026-11-20 | The owner labels the proof run's 500-record audit set (amended by 33); then 2 to 3 contractors under NDA before real supplier data; no vendor team | Owner | [design, decisions table](../openspec/changes/0001-platform-foundation/design.md) |
 | 24 | 2026-11-20 | The clean room stays in the same AWS account until a supplier asks for an independent party | Owner | [ADR 0005](decisions/0005-pii-removal-open-source-detectors.md) |
 | 23 | 2026-11-20 | Pre-labels by a mid-size Claude model on Amazon Bedrock, exact model chosen by a cost and accuracy test; a model may read cleaned text | Owner | [ADR 0006](decisions/0006-labeling-on-aws-services.md) |
 | 22 | 2026-11-20 | Support tickets are the first real dataset type; the proof run uses business documents | Owner | [design, decisions table](../openspec/changes/0001-platform-foundation/design.md) |

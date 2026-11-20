@@ -11,7 +11,7 @@ real supplier data is ingested.
 #### Scenario: End-to-end run
 - **WHEN** `make poc` runs in a real AWS account
 - **THEN** the dataset SHALL be ingested as supplier `poc-synthetic`, de-identified,
-  pre-labeled, verified on a sample, published as `poc-business-documents@<version>` and
+  pre-labeled, human-labeled on at least 5,000 records, published as `poc-business-documents@<version>` and
   used for one Gemma training run
 - **AND** a PoC report SHALL record every measure below with the run ids
 
@@ -48,10 +48,30 @@ The system SHALL score model pre-labels against the dataset's `document_type` fi
 - **THEN** the report SHALL state accuracy against `document_type` and the share of records
   below the confidence threshold
 
-#### Scenario: Human verification path
-- **WHEN** a 500-record verification job is completed by the private workforce
-- **THEN** human and model agreement SHALL be recorded and the judgments SHALL appear in
+#### Scenario: Human labels reach their check
+- **WHEN** the human labels for the PoC are consolidated
+- **THEN** human and model agreement SHALL be recorded and every judgment SHALL appear in
   the label ledger
+
+### Requirement: The PoC produces at least 5,000 human-labeled records
+
+The system SHALL produce at least 5,000 PoC records carrying a human label, published at the
+`human-verified` tier, labeled by two tiers: at least 500 by the private tier as the audit
+set, and the rest through the public (Mechanical Turk) tier with several workers per item.
+
+#### Scenario: Count
+- **WHEN** the PoC report is written
+- **THEN** it SHALL state the number of human-labeled records, and the PoC SHALL fail if it is below 5,000
+
+#### Scenario: Accuracy per tier
+- **WHEN** human labels are compared with the dataset's `document_type` field
+- **THEN** the report SHALL state accuracy for the private tier, the public tier and the
+  model, and the agreement between them
+
+#### Scenario: Public tier on synthetic data
+- **WHEN** PoC records are sent to the public tier
+- **THEN** they SHALL be excerpts that passed the recall gate and the second scan, as for any
+  supplier that allows the public tier
 
 ### Requirement: The training proof shows a measured gain
 

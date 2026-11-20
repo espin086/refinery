@@ -292,7 +292,7 @@ The full list of decisions, including the ADRs, is the [decision log](../../../c
 | 4 | First real dataset type | Support tickets. The PoC uses `business-documents` |
 | 5 | Pre-label model | A mid-size Claude model on Bedrock batch, with the exact model confirmed by a cost and accuracy test in task 5.3. The owner accepts a model reading cleaned text |
 | 6 | Clean room operator | Same AWS account for now; a separate account when a supplier asks for an independent party |
-| 7 | Labelers | The owner for the PoC's 500-record job, then 2 to 3 contractors under NDA before any real supplier data. A vendor team is not planned |
+| 7 | Labelers | The PoC needs at least 5,000 human-labeled records (owner, 2026-11-20): the owner labels 500 as the audit set and Mechanical Turk the rest, which the synthetic public data allows. Then then 2 to 3 contractors under NDA before any real supplier data. A vendor team is not planned |
 | 8 | Delivery | Signed download links from our bucket, issued by the link broker (Delivery section) |
 | 9 | Kanban card | One card on the JJ board linked to issue #1 |
 | 11 | Upload experience | The supplier opens a link and chooses files; data goes straight into our own S3 bucket and they install nothing |
