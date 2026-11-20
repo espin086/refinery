@@ -55,8 +55,16 @@ refinery destroy                                    # remove everything except r
 - **Throughput.** Sharded fan-out sized by a formula, targets of 15 minutes for 1 GB and
   4 hours for 100 GB, a quotable sample within an hour, and per-stage rate metrics.
   [ADR 0010](../../../context-lake/decisions/0010-throughput-targets-and-scaling.md).
+- **Supplier intake by link.** `refinery intake create` issues a one-time token; the supplier
+  uploads large files in parallel parts through short-lived signed links from a link broker,
+  with no AWS credentials.
+  [ADR 0014](../../../context-lake/decisions/0014-supplier-intake-by-signed-links.md).
+- **Tenant isolation.** The supplier is the boundary, enforced by addressing, per-supplier
+  keys, per-shard data roles with session tags and process rules, and proven by policy tests,
+  negative tests and a canary leak test.
+  [ADR 0015](../../../context-lake/decisions/0015-tenant-isolation.md).
 - **Delivery.** `refinery dataset share` issues per-buyer signed download links and a delivery
-  manifest with checksums, after a license check.
+  manifest with checksums, after a license check; the same link broker issues each download link on demand.
 - **Governance.** A rights gate before every run, supplier approval before publish, an
   append-only audit trail and supplier-level deletion.
   [ADR 0009](../../../context-lake/decisions/0009-rights-gate-keys-and-audit.md).
@@ -90,6 +98,7 @@ New capabilities, one spec each under `specs/`:
 | `dataset-export` | A published dataset version is immutable, checksummed JSONL with lineage |
 | `training-jobs` | A training run creates its infrastructure and leaves none behind |
 | `governance` | Nothing runs without a rights grant, and everything that ran is on record |
+| `tenant-isolation` | Suppliers' data never mixes, and the platform proves it on every deploy |
 | `observability` | The operator is told when a human is needed, and telemetry never contains record text |
 | `poc-validation` | The whole path is proven and scored on a public synthetic dataset before real data |
 | `cost-controls` | The platform bills close to nothing while idle, and a test keeps it that way |

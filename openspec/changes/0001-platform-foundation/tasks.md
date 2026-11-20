@@ -35,6 +35,15 @@ resources names how they are destroyed. Tests named here are the proof for the t
       Destroy: `refinery destroy --include-data` after emptying buckets; default keeps them.
 - [ ] 2.2 `GrantLedger` port, DynamoDB adapter and `refinery grant add|list|revoke`.
       Proof: `tests/core/test_grants.py`, `tests/aws/test_grant_ledger.py` (moto).
+- [ ] 2.5 Tenant addressing: the one key-building function with fuzz tests (traversal,
+      look-alikes, wrong length). Proof: `tests/core/test_tenant_keys.py`.
+- [ ] 2.6 Data role per supplier with session tags: execution roles with no data access, the
+      assumable data role, KMS key policies keyed on the tag, DynamoDB leading-key condition,
+      audit event on every assumption. Proof: `tests/infra/test_tenant_policies.py` (plan) and
+      the IAM policy simulator for two test suppliers.
+- [ ] 2.7 Negative functional tests: each stage with supplier A credentials against supplier B
+      objects and items must fail. Proof: `tests/aws/test_cross_tenant_denied.py` (marked,
+      real account).
 - [ ] 2.3 Supplier profile fields and per-supplier KMS key created by `refinery supplier add`, with a key policy that
       lets only the ingest role encrypt and only the de-identify role decrypt.
       Proof: `tests/infra/test_key_policy.py`. Destroy: `refinery supplier remove` schedules key deletion.
@@ -50,6 +59,16 @@ resources names how they are destroyed. Tests named here are the proof for the t
       Proof: `tests/infra/test_pipeline_stack.py`. Destroy: `refinery destroy`.
 - [ ] 3.3 `refinery status <run-id>` and run state transitions in the control table.
       Proof: `tests/core/test_run_state.py`.
+
+- [ ] 3.4 Link broker: function URL, hashed one-time tokens, per-supplier scope, multipart part
+      links, write-only and key-bound links, identical failure responses, reserved
+      concurrency, audit events. Confirm how link lifetime behaves with temporary credentials.
+      Proof: `tests/handlers/test_link_broker.py`, `tests/infra/test_broker_stack.py`.
+- [ ] 3.5 `refinery intake create|revoke|status` and the supplier upload script
+      (stdlib only, resumable, parallel parts, SHA-256 manifest). Proof: `tests/cli/test_intake.py`,
+      `tests/upload/test_script.py` against the stubbed broker.
+- [ ] 3.6 Hostile-archive limits and integrity check in the parse stage.
+      Proof: `tests/core/test_archive_limits.py` (zip bomb, deep nesting, huge entry count).
 
 ## 4. Dataset types and PII removal
 
@@ -101,10 +120,9 @@ resources names how they are destroyed. Tests named here are the proof for the t
 
 - [ ] 6.0 `refinery review export|approve`: sample package, scorecard, recorded approval.
       Proof: `tests/cli/test_review.py`.
-- [ ] 6.3 `refinery dataset share`: license check, per-shard signed links, delivery manifest,
-      `--refresh`, audit events, access logging on the datasets bucket. Confirm link lifetime
-      limits with temporary credentials and decide whether a link-issuing function or
-      CloudFront signed URLs is needed. Proof: `tests/cli/test_share.py` (no license, expiry,
+- [ ] 6.3 `refinery dataset share`: license check, delivery manifest, per-shard links issued on
+      demand by the link broker, audit events, access logging on the datasets bucket, and a
+      buyer download script that verifies checksums. Pooling check in publish. Proof: `tests/cli/test_share.py` (no license, expiry,
       refresh), `tests/infra/test_datasets_logging.py`.
 - [ ] 6.1 `refinery dataset publish`: label tiers, shards, checksums, manifest, dataset card,
       quality scorecard, source manifest, audit extract, lineage, refusal to overwrite a
@@ -161,6 +179,9 @@ resources names how they are destroyed. Tests named here are the proof for the t
       Proof: `tests/poc/test_scorers.py` on the fixture.
 - [ ] 9.4 `make poc` and the PoC report; the ingest gate that refuses real suppliers until a
       passing report exists. Proof: `tests/cli/test_poc_gate.py`.
+- [ ] 9.6 Two-tenant canary leak test: split the PoC dataset into two synthetic suppliers,
+      seed per-supplier canaries, run both at once through publish and delivery manifests.
+      Proof: `tests/poc/test_canary_leak.py` on the fixture, and the real-account run in 9.5.
 - [ ] 9.5 Run the PoC in a real account, including the 1 GB resampled throughput run, the
       500-record verification job and one Gemma run. Proof: the report in the PR with run
       ids, every measure and the cost by tag.

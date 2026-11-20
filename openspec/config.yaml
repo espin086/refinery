@@ -18,6 +18,7 @@ context: |
   3. Rights gate. No stage runs for a supplier without an active rights grant.
   4. Dataset types are plugins. A new type adds a plugin, not a pipeline.
   5. Ports and adapters. Core depends on owned ports; AWS services sit behind adapters.
+  6. Tenants never mix. Four layers isolate each supplier; a canary leak test proves it.
 
   Tests: pytest, known-answer fixtures, moto or LocalStack for adapters, assertions over
   `terraform show -json` plan output for infrastructure. Tests that touch a real AWS account are marked and excluded from CI.
@@ -36,6 +37,7 @@ rules:
     - Link every prior change and external source relied on; no bare names.
   design:
     - Update context-lake/architecture/c4.md in the same PR when a container or an external system is added, removed or renamed.
+    - Say which tenant-isolation layers a change touches (addressing, keys, data role, process).
     - Say which data zone each new component reads and writes, and why it never reads the quarantine zone if it sits after de-identification.
     - Give every price as a rate with its source URL and fetch date, or mark it unverified.
   tasks:

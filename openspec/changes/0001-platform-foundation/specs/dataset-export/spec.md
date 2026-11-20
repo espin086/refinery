@@ -40,6 +40,10 @@ scorecard, a source manifest and an audit trail extract.
 The system SHALL deliver a published version to a buyer through time-limited signed download
 links for each shard, issued only after checking that the buyer's license covers the version.
 
+#### Scenario: Links made on demand
+- **WHEN** a buyer's download tool asks the link broker for a shard
+- **THEN** the broker SHALL issue a link for that shard only, valid for minutes
+
 #### Scenario: Share
 - **WHEN** an operator runs `refinery dataset share support-tickets@2026.12.0 --buyer <id>`
   and the buyer's license covers that version
@@ -57,6 +61,19 @@ links for each shard, issued only after checking that the buyer's license covers
 #### Scenario: Downloads are visible
 - **WHEN** a buyer downloads a shard
 - **THEN** the datasets bucket access log SHALL record the request
+
+### Requirement: A version is single-supplier unless pooling is granted
+
+The system SHALL build a dataset version from one supplier's records unless every
+contributing supplier's grant includes the `pooling` use.
+
+#### Scenario: Pooled without grants
+- **WHEN** a publish includes records from two suppliers and one grant lacks `pooling`
+- **THEN** the command SHALL exit non-zero and name the supplier
+
+#### Scenario: Pooled with grants
+- **WHEN** every contributing grant includes `pooling`
+- **THEN** the version SHALL be flagged `pooled` in its manifest and scorecard, with its suppliers listed in the lineage file
 
 ### Requirement: Each line is a training example in the type's delivery layout
 

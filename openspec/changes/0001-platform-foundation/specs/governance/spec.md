@@ -58,6 +58,10 @@ changes to existing events.
 The system SHALL support removing a supplier: raw data becomes unreadable, derived records
 are deleted from the clean and labeled zones, and affected published versions are listed.
 
+#### Scenario: Models trained on the supplier
+- **WHEN** a supplier is removed
+- **THEN** the command SHALL also list every training run and model whose model card names that supplier
+
 #### Scenario: Supplier removal
 - **WHEN** an operator runs `refinery supplier remove acme`
 - **THEN** the supplier's KMS key SHALL be scheduled for deletion

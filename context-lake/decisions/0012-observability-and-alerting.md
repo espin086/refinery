@@ -40,6 +40,8 @@ goes to email. A chat webhook can subscribe to either.
 |---|---|---|
 | Labeler flagged personal information | PII flag recorded at consolidation | urgent |
 | Unexpected access to quarantine or a supplier key | CloudTrail event from a principal other than the ingest or de-identify role | urgent |
+| Supplier canary found in another tenant's area | Canary leak test failure on a deploy or scheduled check | urgent |
+| Link broker sees many failed tokens | Failed-token count above a threshold for 5 minutes | notice |
 | Supplier key scheduled for deletion | CloudTrail `ScheduleKeyDeletion` not started by `refinery supplier remove` | urgent |
 | Training job past its deadline, or reaper acted | Reaper event | urgent |
 | Budget threshold crossed | AWS Budgets, actual or forecast | urgent |

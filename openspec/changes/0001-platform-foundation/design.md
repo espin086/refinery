@@ -116,7 +116,7 @@ of Lambdas, many types.
 |---|---|---|---|
 | `refinery-cleanroom` | Long | Quarantine zone, supplier KMS keys, de-identifier, its Fargate task definition | No, bucket and keys are retained |
 | `refinery-data` | Long | Clean, labeled, datasets and artifacts zones, control table | No, buckets are retained |
-| `refinery-pipeline` | Long | Queue, state machine, stage Lambdas, reaper, Terraform runner | Yes |
+| `refinery-pipeline` | Long | Queue, state machine, stage Lambdas, link broker, reaper, Terraform runner | Yes |
 | `refinery-observability` | Long | SNS topics, alarms, event rules, dashboard, saved queries | Yes |
 | `refinery-labeling` | Long | Workforce, work team, labeling roles, templates | Yes |
 | `refinery-training-<run>` | One run | Job role, job-scoped policies, log group | Destroyed by the run itself |
@@ -218,28 +218,55 @@ private networking, that is an ADR with its monthly cost.
 
 None. The repository is empty.
 
+## Supplier intake
+
+A supplier can send data without AWS credentials, through links
+([ADR 0014](../../../context-lake/decisions/0014-supplier-intake-by-signed-links.md)).
+`refinery intake create --supplier <id> --type <type>` checks the grant, creates the run and
+prints an intake message with a one-time token, an expiry and a size cap. The supplier runs a
+small script that asks the link broker (one Lambda behind a function URL) for signed upload
+links part by part, uploads a large file as parallel multipart pieces, and finishes with a
+SHA-256 manifest. Links are made at the moment of use and are valid for minutes, can only
+write, and can only write into that supplier's prefix under that supplier's key. The intake
+stage recomputes checksums before the run starts. Everything uploaded is treated as hostile:
+the parse stage limits size, entry count, nesting and compression ratio.
+
 ## Delivery
 
-Version 1 delivers a published dataset version to a buyer by time-limited signed download
-links from the `datasets` zone (owner decision, 2026-11-20). `refinery dataset share
-<type>@<version> --buyer <id>` checks that the buyer's license covers the version, records
-the share and writes a delivery manifest listing every shard with its signed URL, size and
-SHA-256, so the buyer downloads with any HTTP client and verifies checksums.
+Version 1 delivers a published dataset version to a buyer by signed download links from the
+`datasets` zone (owner decision, 2026-11-20). `refinery dataset share <type>@<version>
+--buyer <id>` checks that the buyer's license covers the version, records the share and
+writes a delivery manifest listing every shard with its size and SHA-256. The same link
+broker used for intake issues each shard's download link at the moment the buyer's download
+tool asks for it, so a link only needs to last for one download and never outlives a
+credential. Buyers download with the small script or any HTTP client, and verify checksums.
 
-Things to settle in task 6.3 before relying on it:
-
-- A link signed with temporary role credentials stops working when those credentials expire,
-  whatever expiry was requested (AWS documents this for presigned URLs; to be confirmed
-  against the current docs). So version 1 issues links with short expiry from the operator's
-  session and `--refresh` issues new ones. If buyers need links valid for days, the options
-  are a small link-issuing function behind an authenticated URL, or CloudFront signed URLs
-  (a distribution has no idle cost).
 - We pay data transfer out to the internet. The earlier planning notes used about USD 0.09
   per GB (unverified): about USD 9 for 100 GB and USD 90 for 1 TB. Task 1.4 records the
   current rate, and the price quoted to the buyer should cover it.
 - Requester Pays does not work with signed links, and a link is a bearer credential: anyone
-  holding it can download. Links are per buyer and per shard, logged as audit events at issue
-  time, and S3 server access logs on the datasets bucket record downloads.
+  holding it can download. Tokens are per buyer, links are per shard, each issue is an audit
+  event, and S3 server access logs on the datasets bucket record downloads.
+
+## Tenant isolation
+
+The supplier is the tenant boundary, and nothing mixes suppliers by accident
+([ADR 0015](../../../context-lake/decisions/0015-tenant-isolation.md)). Four independent
+layers each stop a cross-tenant read:
+
+1. **Addressing:** every key is `<zone>/<supplier_id>/<run_id>/...`, built by one function.
+2. **Encryption:** one KMS key per supplier, usable only by principals tagged with that supplier.
+3. **Identity:** functions hold no data permissions; for each shard they assume a data role
+   for that supplier with the supplier id as a session tag, and the role's policy resolves
+   paths and DynamoDB leading keys from that tag.
+4. **Process:** one supplier per labeling job and manifest; dataset versions are single
+   supplier unless every contributing grant allows pooling; model cards list contributing
+   suppliers; surrogates use a per-supplier secret.
+
+Isolation is proven by policy tests on the plan, negative functional tests with one
+supplier's credentials against another's data, and a canary leak test in the PoC: the public
+dataset is split into two synthetic suppliers with seeded canary strings, both run at once,
+and no canary may appear in the other's zones, manifests, ledger, logs or delivery manifests.
 
 ## Decisions made by the owner (2026-11-20)
 
@@ -252,7 +279,7 @@ Things to settle in task 6.3 before relying on it:
 | 5 | Pre-label model | A mid-size Claude model on Bedrock batch, with the exact model confirmed by a cost and accuracy test in task 5.3. The owner accepts a model reading cleaned text |
 | 6 | Clean room operator | Same AWS account for now; a separate account when a supplier asks for an independent party |
 | 7 | Labelers | The owner for the PoC's 500-record job, then 2 to 3 contractors under NDA before any real supplier data. A vendor team is not planned |
-| 8 | Delivery | Signed download links from our bucket (section above) |
+| 8 | Delivery | Signed download links from our bucket, issued by the link broker (Delivery section) |
 | 9 | Kanban card | One card on the JJ board linked to issue #1 |
 | 10 | Counsel | Questions drafted as a brief for a privacy lawyer, saved in the vault, never sent by Claude |
 
@@ -261,6 +288,8 @@ Things to settle in task 6.3 before relying on it:
 1. **The recall figure for a contract.** What a supplier and a buyer will both accept, to be
    set after measuring on real data, not on the synthetic PoC set.
 2. **The exact pre-label model.** Settled by task 5.3.
-3. **Link lifetime for delivery.** Settled by task 6.3.
+3. **Link broker limits.** How long a broker-issued link needs to last for the slowest
+   buyer download, and whether the function URL needs a web firewall in front of it.
+   Settled by tasks 3.4 and 6.3.
 4. **Counsel's answers** on the rights chain and data broker registration, before any real
    supplier data is ingested.

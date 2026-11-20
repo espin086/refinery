@@ -34,6 +34,14 @@ people every record below the confidence threshold plus a random audit sample of
 - **WHEN** a record carries a model label
 - **THEN** the model id and prompt version SHALL be recorded on the record
 
+### Requirement: A labeling job never mixes suppliers
+
+The system SHALL build each labeling input manifest and job from one supplier's records.
+
+#### Scenario: Two suppliers in one run request
+- **WHEN** a verification set would contain records from two suppliers
+- **THEN** it SHALL be split into one job per supplier
+
 ### Requirement: Waiting for people costs nothing
 
 The system SHALL pause the pipeline while a labeling job is open and resume it from the job's

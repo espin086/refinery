@@ -18,6 +18,50 @@ can be made unreadable by deleting one key.
 - **WHEN** the file is larger than a single S3 PUT allows
 - **THEN** the upload SHALL use multipart upload and resume after an interrupted part
 
+### Requirement: Suppliers can upload through signed links
+
+The system SHALL let a supplier upload without AWS credentials, through links issued by a
+link broker against a one-time intake token.
+
+#### Scenario: Create an intake
+- **WHEN** an operator runs `refinery intake create --supplier acme --type support-tickets`
+  and `acme` has an active rights grant
+- **THEN** the command SHALL print a token, an expiry and a size cap
+- **AND** the control table SHALL hold a hashed token scoped to that supplier, run and the upload direction
+
+#### Scenario: No grant
+- **WHEN** the supplier has no active grant for the use
+- **THEN** no intake SHALL be created
+
+#### Scenario: Multipart upload
+- **WHEN** the supplier's script asks the broker for part links for a 100 GB file
+- **THEN** the broker SHALL return signed links for the requested parts only, each valid for
+  minutes, and the object SHALL be assembled when all parts are uploaded
+
+#### Scenario: Write-only and tenant-bound
+- **WHEN** a link is used to read, list or write outside `quarantine/<supplier>/<run>/`
+- **THEN** the request SHALL be denied
+
+#### Scenario: Wrong key
+- **WHEN** an upload does not use the supplier's KMS key
+- **THEN** the request SHALL be denied
+
+#### Scenario: Expired or revoked token
+- **WHEN** a token is expired, revoked or used up
+- **THEN** the broker SHALL return the same response as for an unknown token, and no links
+
+#### Scenario: Integrity
+- **WHEN** the intake stage recomputes a file's SHA-256 and it differs from the supplier's manifest
+- **THEN** the run SHALL stop with status `integrity-failed`
+
+#### Scenario: Hostile archive
+- **WHEN** an uploaded archive exceeds the configured size, entry count, nesting depth or compression ratio
+- **THEN** the run SHALL fail with a recorded reason and the platform SHALL be unaffected
+
+#### Scenario: Audit
+- **WHEN** a token is created, used or revoked
+- **THEN** an audit event SHALL record it
+
 ### Requirement: Ingest starts a pipeline run without a server
 
 The system SHALL start the pipeline from the S3 object-created event, with no polling process

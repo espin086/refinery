@@ -29,7 +29,7 @@ It runs on AWS, costs close to nothing while idle, and is built from
 | Runbooks, one per alert | `context-lake/runbooks/` |
 | Gates and release | `.github/workflows/`, inherited from the template |
 
-## The five rules
+## The six rules
 
 Every proposal, design and review is checked against these. Each has an ADR with the options
 that were rejected.
@@ -74,6 +74,15 @@ Logic in `core/` is pure and tested against known answers. It depends on ports t
 owns (`ObjectStore`, `Detector`, `LabelingBackend`, `TrainingBackend`, `GrantLedger`). AWS
 services sit behind adapters. This is what lets a managed service be swapped for a cheaper
 one when volume changes the math, and it is inherited from the template's layering test.
+
+### 6. Tenants never mix
+
+The supplier is the tenant boundary. Four independent layers (addressing, per-supplier keys,
+per-shard data roles with session tags, and process rules such as one supplier per labeling
+job and single-supplier dataset versions) each stop a cross-tenant read, and a canary leak
+test proves it on every deploy. A proposal that touches storage, identity, jobs or exports
+says which layers it affects.
+See [ADR 0015](../context-lake/decisions/0015-tenant-isolation.md).
 
 ## Throughput
 

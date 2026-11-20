@@ -67,6 +67,16 @@ with the base model on the held-out split.
 - **WHEN** the PoC training run has ended
 - **THEN** no training stack, training job, endpoint or notebook SHALL exist for it
 
+### Requirement: The PoC proves tenant isolation
+
+The system SHALL run the PoC dataset as two synthetic suppliers at the same time, with a unique
+canary string seeded into every record of each, and SHALL find no canary outside its own tenant.
+
+#### Scenario: Canary leak search
+- **WHEN** both PoC suppliers have completed through publish
+- **THEN** a search of every zone, manifest, ledger, log, dataset version and delivery manifest
+  for each supplier's canary SHALL find it only in that supplier's own areas
+
 ### Requirement: Throughput is measured, not assumed
 
 The system SHALL run the pipeline on PoC records resampled to 1 GB of text and record the

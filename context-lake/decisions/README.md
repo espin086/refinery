@@ -25,5 +25,7 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0011](0011-label-store-s3-ledger.md) | Labels in an S3 label ledger; DynamoDB holds only pointers | proposed |
 | [0012](0012-observability-and-alerting.md) | Observability and alerting on CloudWatch with no always-on collector | proposed |
 | [0013](0013-gemma-fine-tuning-on-aws.md) | Fine-tuning Gemma on AWS: QLoRA on SageMaker, weights imported once | proposed |
+| [0014](0014-supplier-intake-by-signed-links.md) | Supplier intake by signed upload links, issued by one small link broker | proposed |
+| [0015](0015-tenant-isolation.md) | Tenant isolation: the supplier is the boundary, enforced in four layers | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).

@@ -15,7 +15,8 @@ withdraws, its raw data must become unreadable quickly and provably.
    SHA-256 of the signed agreement, in the control table.
 2. **The gate is the first state of every run** and the first step of ingest and publish.
    A missing, expired or revoked grant stops the run before data is read.
-3. **One KMS key per supplier on the quarantine zone.** Key policy: the ingest role may
+3. **One KMS key per supplier on the quarantine zone** (the full isolation design is
+   [ADR 0015](0015-tenant-isolation.md)). Key policy: the ingest role may
    encrypt, the de-identify role may decrypt, nobody else. Scheduling the key for deletion
    makes that supplier's raw data unreadable.
 4. **Supplier approval before publish.** The supplier reviews a sample of the clean output
