@@ -4,6 +4,10 @@ resource "aws_dynamodb_table" "control" {
   hash_key     = "pk"
   range_key    = "sk"
 
+  # Protected against accidental deletion. refinery destroy --include-data sets force_destroy,
+  # which lifts this inside the approved action only (CONTRACTS section 13).
+  deletion_protection_enabled = !var.force_destroy
+
   attribute {
     name = "pk"
     type = "S"

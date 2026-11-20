@@ -30,16 +30,46 @@ class PocFile:
 
 
 FILES: tuple[PocFile, ...] = (
-    PocFile("nem_train.parquet", "nvidia/Nemotron-PII", "train",
-            "9cb1a88c339ab84ddbc35ccdde4f6bb713300f5585881f9e02b8db1e0dfdbece", 156334329, "CC-BY-4.0"),
-    PocFile("nem_test.parquet", "nvidia/Nemotron-PII", "test",
-            "1a4b0512ecb5370f0992d29d0f9c07351e6de13f0d7ea33bb18cecb984780247", 150968398, "CC-BY-4.0"),
-    PocFile("gretel_train.parquet", "gretelai/synthetic_pii_finance_multilingual", "train",
-            "89bfe27e37e50098347f47f974e5e43f64a521f38171b618600ea7aa9b4fa430", 48377012, "Apache-2.0"),
-    PocFile("gretel_test.parquet", "gretelai/synthetic_pii_finance_multilingual", "test",
-            "014e1057978f030fce4f4cad7c93b9e3377fd0ded713d2bf4c7de00e3e3c8c72", 5422540, "Apache-2.0"),
-    PocFile("bitext.parquet", "bitext/Bitext-customer-support-llm-chatbot-training-dataset", "train",
-            "b640524f835054627cf9eb0071f456cf3399b8cb7efe0712de426f33ed4bd8b4", 6048908, "CDLA-Sharing-1.0"),
+    PocFile(
+        "nem_train.parquet",
+        "nvidia/Nemotron-PII",
+        "train",
+        "9cb1a88c339ab84ddbc35ccdde4f6bb713300f5585881f9e02b8db1e0dfdbece",
+        156334329,
+        "CC-BY-4.0",
+    ),
+    PocFile(
+        "nem_test.parquet",
+        "nvidia/Nemotron-PII",
+        "test",
+        "1a4b0512ecb5370f0992d29d0f9c07351e6de13f0d7ea33bb18cecb984780247",
+        150968398,
+        "CC-BY-4.0",
+    ),
+    PocFile(
+        "gretel_train.parquet",
+        "gretelai/synthetic_pii_finance_multilingual",
+        "train",
+        "89bfe27e37e50098347f47f974e5e43f64a521f38171b618600ea7aa9b4fa430",
+        48377012,
+        "Apache-2.0",
+    ),
+    PocFile(
+        "gretel_test.parquet",
+        "gretelai/synthetic_pii_finance_multilingual",
+        "test",
+        "014e1057978f030fce4f4cad7c93b9e3377fd0ded713d2bf4c7de00e3e3c8c72",
+        5422540,
+        "Apache-2.0",
+    ),
+    PocFile(
+        "bitext.parquet",
+        "bitext/Bitext-customer-support-llm-chatbot-training-dataset",
+        "train",
+        "b640524f835054627cf9eb0071f456cf3399b8cb7efe0712de426f33ed4bd8b4",
+        6048908,
+        "CDLA-Sharing-1.0",
+    ),
 )
 
 
@@ -59,7 +89,7 @@ def download(directory: Path, opener=urllib.request.urlopen) -> list[Path]:
         path = directory / f.name
         if not path.exists() or sha256_file(path) != f.sha256:
             tmp = path.with_suffix(".part")
-            req = urllib.request.Request(f.url, headers={"User-Agent": "refinery-poc"})
+            req = urllib.request.Request(f.url, headers={"User-Agent": "refinery-poc"})  # noqa: S310 (fixed https URLs)
             with opener(req) as resp, tmp.open("wb") as out:
                 shutil.copyfileobj(resp, out)
             tmp.replace(path)

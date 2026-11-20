@@ -57,7 +57,7 @@ writes `build/lambda.zip` (default `lambda_zip_path` is `../../../build/lambda.z
 function URL, the Cognito domain and the workforce all delete cleanly. `core` keeps its data:
 buckets have `force_destroy = var.force_destroy` (default false), so `refinery destroy
 --include-data` applies `-var force_destroy=true` first, then destroys. The KMS key is
-scheduled for deletion with a 30-day window.
+scheduled for deletion with a 30-day window. The control table has deletion protection (`deletion_protection_enabled = !var.force_destroy`), so a plain `terraform destroy` cannot remove it; the same `force_destroy` apply lifts it inside the approved action.
 
 ## Reviewed exceptions
 

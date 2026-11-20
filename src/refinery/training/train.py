@@ -8,8 +8,11 @@ Never import this module from Lambda code.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import shutil
+import struct
 import sys
 import time
 from pathlib import Path
@@ -23,6 +26,9 @@ except ImportError:  # pragma: no cover
 CHECKPOINT_DIR = "/opt/ml/checkpoints"
 LM_LINEARS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
 NON_TEXT_MARKERS = ("vision", "visual", "image", "audio", "multi_modal", "mm_")
+FORBIDDEN_WEIGHT_SUFFIXES = (".bin", ".pt", ".pth", ".pkl", ".ckpt", ".pickle", ".h5", ".msgpack")
+LORA_RANK_MIN, LORA_RANK_MAX = 4, 64
+ADAPTER_FILES = ("adapter_model.safetensors", "adapter_config.json")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -42,8 +48,79 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--eval_fraction", type=float, default=0.1)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--max_eval", type=int, default=500)
-    p.add_argument("--hf_token_env", default="HF_TOKEN")
-    return p.parse_args(argv)
+    p.add_argument(
+        "--hf_token_env", default="HF_TOKEN", help="unused: weights come from the base channel"
+    )
+    args = p.parse_args(argv)
+    if not LORA_RANK_MIN <= args.lora_r <= LORA_RANK_MAX:
+        p.error(f"--lora_r must be {LORA_RANK_MIN} to {LORA_RANK_MAX} (Fireworks upload limit)")
+    return args
+
+
+class BaseModelError(Exception):
+    """The base model copy failed verification; training refuses to load it."""
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _check_header(path: Path) -> None:
+    size = path.stat().st_size
+    with path.open("rb") as f:
+        raw = f.read(8)
+        if len(raw) < 8:
+            raise BaseModelError(f"{path.name}: shorter than the safetensors length prefix")
+        (hlen,) = struct.unpack("<Q", raw)
+        if hlen == 0 or hlen > 100 * 1024 * 1024 or 8 + hlen > size:
+            raise BaseModelError(f"{path.name}: header length {hlen} does not fit the file")
+        try:
+            header = json.loads(f.read(hlen))
+        except ValueError as exc:
+            raise BaseModelError(f"{path.name}: header is not JSON") from exc
+    for name, info in header.items():
+        if name == "__metadata__":
+            continue
+        a, b = info["data_offsets"]
+        if not 0 <= a <= b <= size - 8 - hlen:
+            raise BaseModelError(f"{path.name}: tensor {name} offsets fall outside the file")
+
+
+def verify_base_dir(directory: str | Path) -> dict:
+    """Guard run before loading: provenance.json hashes, safetensors only, no remote code."""
+    d = Path(directory)
+    prov_path = d / "provenance.json"
+    if not prov_path.exists():
+        raise BaseModelError(f"{d} has no provenance.json: not a verified base-model copy")
+    prov = json.loads(prov_path.read_text(encoding="utf-8"))
+    present = sorted(
+        p.relative_to(d).as_posix()
+        for p in d.rglob("*")
+        if p.is_file() and p.name != "provenance.json"
+    )
+    bad = [
+        p
+        for p in present
+        if p.lower().endswith(FORBIDDEN_WEIGHT_SUFFIXES) or p.lower().endswith(".py")
+    ]
+    if bad:
+        raise BaseModelError(f"refusing non-safetensors or code files in the base copy: {bad}")
+    listed = {f["path"]: f["sha256"] for f in prov["files"]}
+    if set(present) != set(listed):
+        raise BaseModelError("base copy files differ from provenance.json")
+    for path, digest in listed.items():
+        if _sha256(d / path) != digest:
+            raise BaseModelError(f"{path}: SHA-256 differs from provenance.json")
+        if path.endswith(".safetensors"):
+            _check_header(d / path)
+    cfg = d / "config.json"
+    if cfg.exists() and "auto_map" in json.loads(cfg.read_text(encoding="utf-8")):
+        raise BaseModelError("config.json has auto_map: remote code is refused")
+    return prov  # type: ignore[no-any-return]
 
 
 def emit(**metrics: float) -> None:
@@ -52,12 +129,14 @@ def emit(**metrics: float) -> None:
         print(f"{name}={value};", flush=True)
 
 
-def load_model(args: argparse.Namespace) -> tuple[Any, Any]:
+def load_model(base_dir: str | Path) -> tuple[Any, Any]:
+    """Load ONLY from the verified base channel: no Hub, no remote code, safetensors only."""
+    verify_base_dir(base_dir)
     import torch
     from transformers import AutoModel, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-    token = os.environ.get(args.hf_token_env) or None
-    tok = AutoTokenizer.from_pretrained(args.base_model, revision=args.revision, token=token)
+    base_dir = str(base_dir)
+    tok = AutoTokenizer.from_pretrained(base_dir, trust_remote_code=False, local_files_only=True)
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
@@ -79,9 +158,10 @@ def load_model(args: argparse.Namespace) -> tuple[Any, Any]:
     for cls in classes:
         try:
             model = cls.from_pretrained(
-                args.base_model,
-                revision=args.revision,
-                token=token,
+                base_dir,
+                trust_remote_code=False,
+                use_safetensors=True,
+                local_files_only=True,
                 quantization_config=quant,
                 torch_dtype=torch.bfloat16,
                 device_map={"": 0},
@@ -191,6 +271,10 @@ def main(argv: list[str] | None = None) -> None:
     model_dir = Path(os.environ.get("SM_MODEL_DIR", "/opt/ml/model"))
     train_dir = os.environ.get("SM_CHANNEL_TRAIN", "/opt/ml/input/data/train")
     eval_dir = os.environ.get("SM_CHANNEL_EVAL")
+    base_dir = os.environ.get("SM_CHANNEL_BASE")
+    if not base_dir:
+        raise SystemExit("no SM_CHANNEL_BASE: import the base with `refinery model import` first")
+    base_prov = verify_base_dir(base_dir)
     model_dir.mkdir(parents=True, exist_ok=True)
 
     train_records = data.load_records(train_dir)
@@ -209,7 +293,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"need train and eval examples, got {len(train_ex)} and {len(eval_ex)}")
     emit(train_records=len(train_ex), eval_records=len(eval_ex))
 
-    model, tok = load_model(args)
+    model, tok = load_model(base_dir)
     base_acc = evaluate(model, tok, eval_ex, categories)
     emit(base_accuracy=base_acc)
 
@@ -256,8 +340,16 @@ def main(argv: list[str] | None = None) -> None:
     tuned_acc = evaluate(model, tok, eval_ex, categories)
     emit(tuned_accuracy=tuned_acc, delta=tuned_acc - base_acc)
 
-    model.save_pretrained(str(model_dir / "adapter"), safe_serialization=True)
-    tok.save_pretrained(str(model_dir / "adapter"))
+    adapter_dir = model_dir / "adapter"
+    model.save_pretrained(str(adapter_dir), safe_serialization=True)
+    tok.save_pretrained(str(adapter_dir))
+    # Fireworks and S3 hold ONLY these two files; the tokenizer stays in the local adapter folder.
+    for name in ADAPTER_FILES:
+        if not (adapter_dir / name).exists():
+            raise SystemExit(f"adapter save did not produce {name}")
+    shutil.copy2(adapter_dir / ADAPTER_FILES[0], model_dir / ADAPTER_FILES[0])
+    shutil.copy2(adapter_dir / ADAPTER_FILES[1], model_dir / ADAPTER_FILES[1])
+    adapter_sha = {n: _sha256(model_dir / n) for n in ADAPTER_FILES}
     report = {
         "base_model": args.base_model,
         "revision": args.revision,
@@ -270,6 +362,8 @@ def main(argv: list[str] | None = None) -> None:
         "categories": categories,
         "train_records": len(train_ex),
         "seconds": round(time.time() - t0, 1),
+        "base_provenance": {k: base_prov.get(k) for k in ("repo", "revision", "license")},
+        "adapter_sha256": adapter_sha,
     }
     (model_dir / "evaluation.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (model_dir / "model_card.md").write_text(
@@ -278,7 +372,10 @@ def main(argv: list[str] | None = None) -> None:
         f"- Base model: {args.base_model} at revision {args.revision}\n"
         f"- Method: QLoRA (r={args.lora_r}, alpha={args.lora_alpha}), seed {args.seed}\n"
         f"- Held-out accuracy: base {base_acc:.4f}, tuned {tuned_acc:.4f} "
-        f"on {len(eval_ex)} records\n",
+        f"on {len(eval_ex)} records\n"
+        f"- License: {base_prov.get('license')} ({base_prov.get('license_url')})\n"
+        f"- adapter_model.safetensors SHA-256: {adapter_sha['adapter_model.safetensors']}\n"
+        f"- adapter_config.json SHA-256: {adapter_sha['adapter_config.json']}\n",
         encoding="utf-8",
     )
     torch.cuda.empty_cache()

@@ -1,0 +1,31 @@
+# Bring-your-own-container vLLM deployment on Fireworks (CONTRACTS section 16).
+# Running your own container with vLLM on Fireworks is confirmed (owner, 2026-11-20). The exact
+# request field names that carry these values are isolated in
+# refinery.hosting.fireworks.container_deployment_request and are adjusted on the first deploy.
+
+[image]
+repository = "vllm/vllm-openai"
+# Fill with the pinned digest (sha256:...) before the first deploy. Deploying without one is
+# refused: a tag can move.
+digest = ""
+
+[gpu]
+accelerator = "H100"
+count = 1
+
+[server]
+served_model_name = "refinery-base"
+port = 8000
+args = [
+  "--enable-lora",
+  "--max-lora-rank", "64",
+  "--max-model-len", "4096",
+  "--gpu-memory-utilization", "0.90",
+  "--dtype", "bfloat16",
+]
+
+[deployment]
+# Hours a deployment may live before `reap` deletes it.
+default_ttl_hours = 4
+min_replicas = 0
+max_replicas = 1

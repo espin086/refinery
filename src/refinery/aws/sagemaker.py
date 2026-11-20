@@ -43,6 +43,7 @@ def start_training(
     max_hours: float,
     train_s3_uri: str,
     eval_s3_uri: str | None = None,
+    base_s3_uri: str | None = None,
     output_s3_uri: str,
     checkpoint_s3_uri: str,
     source_s3_uri: str,
@@ -55,7 +56,13 @@ def start_training(
         "sagemaker_program": "train.py",
         "sagemaker_submit_directory": source_s3_uri,
     }
-    channels = [("train", train_s3_uri)] + ([("eval", eval_s3_uri)] if eval_s3_uri else [])
+    # `base` is the verified base-model copy (CONTRACTS section 20); train.py reads weights only
+    # from it, so the job needs no Hub access for weights.
+    channels = (
+        [("train", train_s3_uri)]
+        + ([("eval", eval_s3_uri)] if eval_s3_uri else [])
+        + ([("base", base_s3_uri)] if base_s3_uri else [])
+    )
     stopping: dict[str, int] = {"MaxRuntimeInSeconds": max_run}
     if spot:
         stopping["MaxWaitTimeInSeconds"] = max_run + 3600

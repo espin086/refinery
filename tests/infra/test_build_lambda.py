@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.fixture(scope="module")
 def build_lambda():
-    spec = importlib.util.spec_from_file_location("build_lambda", ROOT / "scripts" / "build_lambda.py")
+    spec = importlib.util.spec_from_file_location(
+        "build_lambda", ROOT / "scripts" / "build_lambda.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -42,7 +44,9 @@ def fake_pip(target: Path) -> None:
 
 def test_zip_contents(build_lambda, fake_src, tmp_path, monkeypatch):
     monkeypatch.setattr(build_lambda, "pip_install", fake_pip)
-    monkeypatch.setattr(build_lambda, "collect_package", lambda: _orig_collect(build_lambda)(fake_src))
+    monkeypatch.setattr(
+        build_lambda, "collect_package", lambda: _orig_collect(build_lambda)(fake_src)
+    )
     out = build_lambda.main(tmp_path / "build" / "lambda.zip")
     names = zipfile.ZipFile(out).namelist()
     assert names == sorted(names)
@@ -50,7 +54,9 @@ def test_zip_contents(build_lambda, fake_src, tmp_path, monkeypatch):
     assert "refinery/handlers/web/upload.html" in names
     assert "refinery/core/ids.py" in names
     assert "pydantic/__init__.py" in names
-    assert not any(n.startswith(("refinery/cli/", "refinery/training/", "refinery/poc/")) for n in names)
+    assert not any(
+        n.startswith(("refinery/cli/", "refinery/training/", "refinery/poc/")) for n in names
+    )
     assert not any("__pycache__" in n or n.endswith(".pyc") for n in names)
 
 
@@ -67,7 +73,9 @@ def _orig_collect(build_lambda):
 
 def test_zip_is_deterministic(build_lambda, fake_src, tmp_path, monkeypatch):
     monkeypatch.setattr(build_lambda, "pip_install", fake_pip)
-    monkeypatch.setattr(build_lambda, "collect_package", lambda: _orig_collect(build_lambda)(fake_src))
+    monkeypatch.setattr(
+        build_lambda, "collect_package", lambda: _orig_collect(build_lambda)(fake_src)
+    )
     first = build_lambda.main(tmp_path / "a" / "lambda.zip").read_bytes()
     second = build_lambda.main(tmp_path / "b" / "lambda.zip").read_bytes()
     assert first == second
@@ -87,5 +95,7 @@ def test_pip_command(build_lambda, monkeypatch, tmp_path):
 
 def test_real_package_excludes_cli(build_lambda):
     names = build_lambda.collect_package()
-    assert not any(n.startswith(("refinery/cli/", "refinery/training/", "refinery/poc/")) for n in names)
+    assert not any(
+        n.startswith(("refinery/cli/", "refinery/training/", "refinery/poc/")) for n in names
+    )
     assert not any("__pycache__" in n for n in names)

@@ -16,8 +16,19 @@ FORBIDDEN = [
 ]  # fmt: skip
 
 REQUIRED_OUTPUTS = {
-    "core": {"stage", "account_id", "region", "table", "buckets", "platform_kms_key_arn", "data_role_arn"},
-    "ingestion": {"state_machine_arn", "intake_queue_url", "link_broker_url", "ner", "recall_threshold", "prelabel_model_id"},
+    "core": {
+        "stage",
+        "account_id",
+        "region",
+        "table",
+        "buckets",
+        "platform_kms_key_arn",
+        "data_role_arn",
+    },
+    "ingestion": {
+        "state_machine_arn", "intake_queue_url", "link_broker_url", "ner", "recall_threshold",
+        "prelabel_model_id",
+    },
     "labeling": {
         "private_workteam_arn", "labeling_portal_url", "public_workteam_arn", "labeling_role_arn",
         "gt_pre_lambda_arn", "gt_post_lambda_arn", "cognito_user_pool_id",
@@ -58,7 +69,9 @@ def test_no_hourly_billed_resources():
         bad = [t for t in types if t in FORBIDDEN]
         assert not bad, f"{path}: {bad}"
         if "aws_vpc_endpoint" in types:
-            assert "Interface" not in path.read_text(), f"{path}: interface VPC endpoint bills hourly"
+            assert "Interface" not in path.read_text(), (
+                f"{path}: interface VPC endpoint bills hourly"
+            )
 
 
 def test_every_bucket_goes_through_zone_bucket():
@@ -92,11 +105,21 @@ def test_required_outputs(stack):
 
 def test_core_variables_and_stage_region_everywhere():
     for stack in STACKS:
-        names = set(re.findall(r'^variable\s+"(\w+)"', hcl("stacks", stack, "variables.tf"), flags=re.M))
+        names = set(
+            re.findall(r'^variable\s+"(\w+)"', hcl("stacks", stack, "variables.tf"), flags=re.M)
+        )
         assert {"stage", "region"} <= names, stack
     for stack in ["ingestion", "labeling", "training"]:
-        names = set(re.findall(r'^variable\s+"(\w+)"', hcl("stacks", stack, "variables.tf"), flags=re.M))
-        assert {"table", "buckets", "platform_kms_key_arn", "data_role_arn", "lambda_zip_path"} <= names
+        names = set(
+            re.findall(r'^variable\s+"(\w+)"', hcl("stacks", stack, "variables.tf"), flags=re.M)
+        )
+        assert {
+            "table",
+            "buckets",
+            "platform_kms_key_arn",
+            "data_role_arn",
+            "lambda_zip_path",
+        } <= names
 
 
 def test_no_remote_state_lookups():

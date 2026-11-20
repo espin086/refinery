@@ -40,7 +40,7 @@ class Plan:
     supplier_id: str | None = None
 
 
-class Refused(Exception):
+class Refused(Exception):  # noqa: N818 (name fixed by CONTRACTS section 13)
     """A guard refused the action. The message says why and what to do."""
 
 
@@ -55,14 +55,17 @@ def check_account(live_account: str, recorded_account: str | None) -> None:
 def check_running(running: list[str], stop_running: bool) -> None:
     if running and not stop_running:
         raise Refused(
-            "work is still running: " + ", ".join(running)
+            "work is still running: "
+            + ", ".join(running)
             + ". Wait for it, or pass --stop-running to stop it first."
         )
 
 
 def show(plan: Plan) -> None:
-    t = Table(title=f"{plan.action} (level {int(plan.level)}: "
-              f"{'data loss' if plan.level is Level.DATA_LOSS else 'recoverable'})")
+    t = Table(
+        title=f"{plan.action} (level {int(plan.level)}: "
+        f"{'data loss' if plan.level is Level.DATA_LOSS else 'recoverable'})"
+    )
     t.add_column("What")
     t.add_column("Detail")
     t.add_row("AWS account", plan.account_id)
@@ -78,8 +81,16 @@ def show(plan: Plan) -> None:
     console.print(t)
 
 
-def guard(plan: Plan, *, protected: bool, assume_yes: bool, confirm: str | None,
-          confirm_supplier: str | None, dry_run: bool, interactive: bool = True) -> bool:
+def guard(
+    plan: Plan,
+    *,
+    protected: bool,
+    assume_yes: bool,
+    confirm: str | None,
+    confirm_supplier: str | None,
+    dry_run: bool,
+    interactive: bool = True,
+) -> bool:
     """Return True to proceed, False for a dry run. Raises Refused when a guard says no."""
     show(plan)
     if dry_run:
@@ -87,8 +98,10 @@ def guard(plan: Plan, *, protected: bool, assume_yes: bool, confirm: str | None,
         return False
     if plan.level is Level.DATA_LOSS:
         if protected:
-            raise Refused(f"stage {plan.stage} is protected; run `refinery stage unprotect "
-                          f"{plan.stage}` first (itself a data-loss action).")
+            raise Refused(
+                f"stage {plan.stage} is protected; run `refinery stage unprotect "
+                f"{plan.stage}` first (itself a data-loss action)."
+            )
         if confirm is not None:
             if confirm != plan.stage:
                 raise Refused("--confirm does not match the stage name")
@@ -117,10 +130,17 @@ def guard(plan: Plan, *, protected: bool, assume_yes: bool, confirm: str | None,
 def audit_local(config_dir: Path, plan: Plan, outcome: str) -> Path:
     config_dir.mkdir(parents=True, exist_ok=True)
     p = config_dir / "audit.log"
-    line = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "action": plan.action,
-            "level": int(plan.level), "stage": plan.stage, "account": plan.account_id,
-            "region": plan.region, "items": plan.items, "data_lost": plan.data_lost,
-            "outcome": outcome}
+    line = {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "action": plan.action,
+        "level": int(plan.level),
+        "stage": plan.stage,
+        "account": plan.account_id,
+        "region": plan.region,
+        "items": plan.items,
+        "data_lost": plan.data_lost,
+        "outcome": outcome,
+    }
     with p.open("a") as f:
         f.write(json.dumps(line) + "\n")
     return p

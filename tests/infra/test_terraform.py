@@ -41,12 +41,33 @@ def test_state_machine_template_renders_to_json():
 
     text = (INFRA / "statemachine" / "pipeline.asl.json").read_text()
     names = set(re.findall(r"\$\{(\w+)\}", text))
-    assert names == {"parse_arn", "deidentify_arn", "gate_arn", "prelabel_arn", "finalize_arn", "concurrency"}
-    rendered = re.sub(r"\$\{(\w+)\}", lambda m: "20" if m[1] == "concurrency" else "arn:aws:lambda:x:1:function:f", text)
+    assert names == {
+        "parse_arn",
+        "deidentify_arn",
+        "gate_arn",
+        "prelabel_arn",
+        "finalize_arn",
+        "concurrency",
+    }
+    rendered = re.sub(
+        r"\$\{(\w+)\}",
+        lambda m: "20" if m[1] == "concurrency" else "arn:aws:lambda:x:1:function:f",
+        text,
+    )
     doc = json.loads(rendered)
     states = doc["States"]
     assert doc["StartAt"] == "Defaults"
-    for needed in ["Parse", "Deidentify", "Gate", "Passed", "Prelabel", "FinalizeReady", "FinalizeHeld", "FinalizeFailed", "Failed"]:
+    for needed in [
+        "Parse",
+        "Deidentify",
+        "Gate",
+        "Passed",
+        "Prelabel",
+        "FinalizeReady",
+        "FinalizeHeld",
+        "FinalizeFailed",
+        "Failed",
+    ]:
         assert needed in states
     for name, state in states.items():
         for key in ("Next", "Default"):

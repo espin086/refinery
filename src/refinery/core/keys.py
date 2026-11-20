@@ -22,7 +22,7 @@ _TYPE = re.compile(r"[a-z][a-z0-9-]{1,40}")
 _VERSION = re.compile(r"\d{4}\.\d{2}\.\d+")
 
 
-class KeyError_(ValueError):
+class KeyError_(ValueError):  # noqa: N801,N818 (public name used across the codebase)
     """Raised for any key part that could escape its tenant prefix."""
 
 

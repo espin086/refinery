@@ -11,12 +11,18 @@ it from Lambda code. `data.py` is pure Python and unit-tested locally.
 and sets the hyperparameters `sagemaker_program=train.py` and `sagemaker_submit_directory=<s3 uri>`
 next to the model arguments (`base_model`, `revision`, `task`, `categories`, `dataset_version`,
 `epochs`, `lr`, ...). `requirements.txt` is installed by the training toolkit at job start.
-Channels: `train` (the version's `shards/`), optional `eval`. Without `eval`, `--eval_fraction`
+Channels: `train` (the version's `shards/`), optional `eval`, and `base` (the verified base-model
+copy). The base is loaded only from `SM_CHANNEL_BASE`: `verify_base_dir` re-checks every SHA-256 in
+`provenance.json`, refuses any non-safetensors weight or Python file and `auto_map` configs, and
+loading uses `trust_remote_code=False`, `use_safetensors=True`, `local_files_only=True`. LoRA rank
+must be 4 to 64. Without `eval`, `--eval_fraction`
 of records is held out by hash of `record_id` (deterministic).
 
 ## Outputs (`SM_MODEL_DIR`)
 
-`adapter/` (safetensors), `evaluation.json`, `model_card.md`. Metrics print as `name=value;`
+`adapter/` (safetensors, with the tokenizer), plus at the top level the two files that are uploaded
+and stored (`adapter_model.safetensors`, `adapter_config.json`), `evaluation.json` and
+`model_card.md` (adapter SHA-256s, base revision, license). Metrics print as `name=value;`
 (`base_accuracy`, `tuned_accuracy`, `delta`, `train_loss`, ...) for the job's metric regexes.
 
 ## Instances

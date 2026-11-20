@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "refinery"
 DEFAULT_OUT = ROOT / "build" / "lambda.zip"
-EXCLUDED_DIRS = {"cli", "training", "poc", "__pycache__"}
+EXCLUDED_DIRS = {"cli", "training", "poc", "ops", "hosting", "models", "frontier", "labeling", "__pycache__"}
 FIXED_TIME = (2020, 1, 1, 0, 0, 0)
 DEPENDENCIES = ["pydantic"]
 

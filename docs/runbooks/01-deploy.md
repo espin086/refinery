@@ -16,7 +16,7 @@ Time: about 15 minutes. Prerequisite: [runbook 00](00-aws-account-setup.md).
 ```bash
 refinery infra status                      # what is up, what is down
 refinery infra up ingestion                # one part
-refinery infra down training               # one part (stops running jobs first)
+refinery infra down training               # one part (refuses while a job runs; add --stop-running)
 refinery infra up all                      # everything, in order
 refinery infra down all                    # everything except core's data
 refinery infra down all --include-data     # everything, data too

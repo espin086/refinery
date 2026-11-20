@@ -59,7 +59,10 @@ class Settings:
     @classmethod
     def from_outputs(cls, outputs: dict) -> Settings:
         """Build from `terraform output -json` of infra/platform (values under ["value"])."""
-        v = {k: (o["value"] if isinstance(o, dict) and "value" in o else o) for k, o in outputs.items()}
+        v = {
+            k: (o["value"] if isinstance(o, dict) and "value" in o else o)
+            for k, o in outputs.items()
+        }
         return cls(
             stage=v["stage"],
             account_id=v["account_id"],
@@ -71,7 +74,11 @@ class Settings:
             ner=v.get("ner", "comprehend"),
             recall_threshold=float(v.get("recall_threshold", 0.99)),
             prelabel_model_id=v.get("prelabel_model_id", ""),
-            extra={k: x for k, x in v.items() if k not in {"stage", "account_id", "region", "table", "buckets"}},
+            extra={
+                k: x
+                for k, x in v.items()
+                if k not in {"stage", "account_id", "region", "table", "buckets"}
+            },
         )
 
     @classmethod

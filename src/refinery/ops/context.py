@@ -71,10 +71,19 @@ class Context:
         return self.config_dir / f"{self.stage}.json"
 
 
-def make_context(stage: str = "poc", profile: str | None = None, region: str | None = None,
-                 config_dir: Path = CONFIG_DIR, **flags) -> Context:
+def make_context(
+    stage: str = "poc",
+    profile: str | None = None,
+    region: str | None = None,
+    config_dir: Path = CONFIG_DIR,
+    **flags,
+) -> Context:
     ss = StageSettings.load(stage, config_dir)
     prof = profile or ss.profile
     reg = region or ss.region
-    session = boto3.Session(profile_name=prof, region_name=reg) if prof else boto3.Session(region_name=reg)
+    session = (
+        boto3.Session(profile_name=prof, region_name=reg)
+        if prof
+        else boto3.Session(region_name=reg)
+    )
     return Context(stage=stage, stage_settings=ss, session=session, config_dir=config_dir, **flags)

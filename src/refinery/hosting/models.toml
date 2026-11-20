@@ -1,0 +1,32 @@
+# Allowlist of official base models (CONTRACTS section 20). Only these repositories can be
+# imported, trained on or served. `revision` is the pinned 40-character commit the proof run
+# uses; the operator fills it with `refinery model resolve REPO` and reviews it. It is empty
+# here because no commit hash was read from the Hub when this file was written (UNVERIFIED).
+
+default = "google/gemma-4-E4B-it"
+
+# Bases Fireworks lists as fine-tunable (--backend fireworks). Empty: Fireworks' Gemma 4 E4B
+# page says "Fine-tuning: Not Supported" (research note 2026-11-20).
+fireworks_trainable = []
+
+# Fireworks' own copy of the base, used by `--engine fireworks` adapter uploads.
+[fireworks_base]
+"google/gemma-4-E4B-it" = "accounts/fireworks/models/gemma-4-e4b"
+
+[models."google/gemma-4-E2B-it"]
+publisher = "google"
+license = "Apache-2.0"
+license_url = "https://ai.google.dev/gemma/apache_2"
+revision = ""
+
+[models."google/gemma-4-E4B-it"]
+publisher = "google"
+license = "Apache-2.0"
+license_url = "https://ai.google.dev/gemma/apache_2"
+revision = ""
+
+[models."google/gemma-4-12B-it"]
+publisher = "google"
+license = "Apache-2.0"
+license_url = "https://ai.google.dev/gemma/apache_2"
+revision = ""

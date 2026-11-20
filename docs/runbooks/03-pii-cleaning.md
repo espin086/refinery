@@ -19,7 +19,7 @@ recall once the gate has run.
 | Result | Meaning | What to do |
 |---|---|---|
 | `clean`, recall at or above 0.99 | Cleaned records are released to labeling | Go to [runbook 04](04-labeling.md) |
-| `held`, recall below 0.99 | Nothing left quarantine; an alert was sent | Look at `by_label` in `runs status --json` to see which kinds of detail were missed. Re-run after a detector change with `refinery runs start run_... --from parse` |
+| `held`, recall below 0.99 | Nothing left quarantine; an alert was sent | Look at `by_label` in `runs status --json` to see which kinds of detail were missed. Re-run after a detector change with `refinery runs start run_... --from parse` (it asks first, because it replaces the cleaned shards and pre-labels) |
 | `integrity-failed` | A file's checksum did not match the upload manifest | Ask the supplier to upload again with a new link |
 | `failed` | A step errored | `refinery runs status run_... --json` names the step; CloudWatch logs carry the run id |
 

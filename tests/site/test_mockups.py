@@ -12,10 +12,22 @@ MOCKUPS = Path(__file__).resolve().parents[2] / "site" / "mockups"
 BANNER = "Mock-up, not a working page"
 HEADINGS = {
     "index.html": ["Refinery web product: mock-ups", "Supplier portal", "Operator console"],
-    "supplier.html": ["Supplier portal", "Upload your export", "Run status", "Grant settings", "Remove my data"],
+    "supplier.html": [
+        "Supplier portal",
+        "Upload your export",
+        "Run status",
+        "Grant settings",
+        "Remove my data",
+    ],
     "buyer.html": ["Dataset catalog", "Dataset card", "Model proof", "Download"],
     "labeler.html": ["Labeling task", "Model suggestion", "Quality check"],
-    "operator.html": ["Infrastructure", "Pipeline runs", "Labeling jobs by tier", "Training jobs", "End-to-end cost report"],
+    "operator.html": [
+        "Infrastructure",
+        "Pipeline runs",
+        "Labeling jobs by tier",
+        "Training jobs",
+        "End-to-end cost report",
+    ],
 }
 
 
@@ -65,7 +77,9 @@ def test_page_content_and_no_network(browser, name):
 def test_no_horizontal_scroll_at_390(browser, name):
     ctx, page, errors, _ = _open(browser, name, 390)
     try:
-        widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        widths = page.evaluate(
+            "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+        )
         assert widths[0] <= widths[1], f"{name} scrolls horizontally: {widths}"
         assert errors == []
     finally:
