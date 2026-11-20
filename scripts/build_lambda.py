@@ -17,14 +17,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "refinery"
 DEFAULT_OUT = ROOT / "build" / "lambda.zip"
-EXCLUDED_DIRS = {"cli", "training", "poc", "ops", "hosting", "models", "frontier", "labeling", "__pycache__"}
+EXCLUDED_DIRS = {
+    "cli",
+    "training",
+    "poc",
+    "ops",
+    "hosting",
+    "models",
+    "frontier",
+    "labeling",
+    "__pycache__",
+}
 FIXED_TIME = (2020, 1, 1, 0, 0, 0)
 DEPENDENCIES = ["pydantic"]
 
 
 def pip_install(target: Path) -> None:
     """Install the dependencies for the Lambda runtime (arm64, Python 3.12) into target."""
-    subprocess.run(
+    subprocess.run(  # noqa: S603 - fixed pip arguments, no user input
         [
             sys.executable, "-m", "pip", "install",
             "--platform", "manylinux2014_aarch64",

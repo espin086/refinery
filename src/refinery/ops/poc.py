@@ -38,12 +38,12 @@ def _log(msg: str) -> None:
     print(msg, flush=True)
 
 
-def load_state(workdir: Path) -> dict:
+def load_state(workdir: Path) -> dict[str, Any]:
     p = Path(workdir) / "state.json"
     return dict(json.loads(p.read_text())) if p.exists() else {}
 
 
-def save_state(workdir: Path, state: dict) -> None:
+def save_state(workdir: Path, state: dict[str, Any]) -> None:
     Path(workdir).mkdir(parents=True, exist_ok=True)
     (Path(workdir) / "state.json").write_text(json.dumps(state, indent=2, default=str))
 
@@ -58,7 +58,7 @@ def prepare(
     source_dir: str | Path = "poc-data/source",
     out_dir: str | Path = "poc-data",
     seed: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     from refinery.poc import build_pool
 
     return build_pool.build(Path(source_dir), Path(out_dir), seed or build_pool.SEED)
@@ -83,7 +83,7 @@ def canary_scan(
     *,
     s3: Any = None,
     logs: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     """Search each supplier's zones and the Lambda logs for the OTHER supplier's canary.
 
     `canaries` maps A/B to the string, `suppliers` maps A/B to the supplier id. A hit is the other
@@ -91,7 +91,7 @@ def canary_scan(
     design (both grants allow pooling) and is counted separately.
     """
     s3 = s3 or ctx.session.client("s3")
-    hits: list[dict] = []
+    hits: list[dict[str, Any]] = []
     own_found = {k: 0 for k in canaries}
     scanned = unreadable = 0
 
@@ -159,9 +159,9 @@ def run(
     volume: float = 1_000_000,
     models: tuple[str, ...] = ("tuned-fireworks", "gemini"),
     records: int = 500,
-    wait_fn: Callable[..., dict] | None = None,
+    wait_fn: Callable[..., dict[str, Any]] | None = None,
     s3: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     from refinery.hosting.fireworks import load_vllm_spec  # noqa: F401 - fail early if missing
     from refinery.models import security
 
@@ -310,8 +310,8 @@ def throughput(
     *,
     workdir: str | Path = "poc-data",
     poll_clock: Callable[[], float] = time.monotonic,
-    wait_fn: Callable[..., dict] | None = None,
-) -> dict:
+    wait_fn: Callable[..., dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Resample pool records to `gb` of text, ingest via link, time the move to the clean zone."""
     wd = Path(workdir)
     sources = [wd / "upload" / "supplier-a.jsonl", wd / "upload" / "supplier-b.jsonl"]
@@ -362,19 +362,19 @@ def throughput(
     return res
 
 
-def _measure(name: str, status: str, detail: str) -> dict:
+def _measure(name: str, status: str, detail: str) -> dict[str, Any]:
     return {"measure": name, "status": status, "detail": detail}
 
 
 def evaluate_measures(
-    state: dict,
-    scorecard: dict | None,
-    manifest: dict | None,
-    jobs: list[dict],
+    state: dict[str, Any],
+    scorecard: dict[str, Any] | None,
+    manifest: dict[str, Any] | None,
+    jobs: list[dict[str, Any]],
     recall_threshold: float = 0.99,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """PASS, FAIL or NOT MEASURED for each poc-validation measure."""
-    m: list[dict] = []
+    m: list[dict[str, Any]] = []
     not_measured = "NOT MEASURED"
     m.append(
         _measure(
@@ -503,14 +503,14 @@ def report(
     workdir: str | Path = "poc-data",
     s3: Any = None,
     control: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     from refinery.aws.control import Control
 
     wd = Path(workdir)
     state = load_state(wd)
     s3 = s3 or ctx.session.client("s3")
     scorecard = manifest = None
-    jobs: list[dict] = []
+    jobs: list[dict[str, Any]] = []
     if state.get("dataset"):
         t, v = state["dataset"].split("@")
         bucket = ctx.settings.bucket("datasets")

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -15,12 +15,12 @@ Confirm = Annotated[str | None, typer.Option("--confirm", help="Type the stage n
 
 
 @command(app, "protect")
-def protect(ctx: Context) -> dict:
+def protect(ctx: Context) -> dict[str, Any]:
     """Refuse data-loss commands on this stage."""
     return ops_stage.protect(ctx)
 
 
 @command(app, "unprotect")
-def unprotect(ctx: Context, confirm: Confirm = None) -> dict:
+def unprotect(ctx: Context, confirm: Confirm = None) -> dict[str, Any]:
     """Allow data-loss commands again (itself class 2: type the stage name)."""
     return ops_stage.unprotect(ctx, confirm=confirm)

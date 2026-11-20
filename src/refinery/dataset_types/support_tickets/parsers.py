@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from typing import Any
 
 from refinery.core.models import Record, Span
 from refinery.dataset_types._common import parse_spans
@@ -13,7 +14,10 @@ DATASET = "support-tickets"
 
 
 def _record(
-    ctx: ParseContext, source_ref: str, content: dict, labels: dict | None = None
+    ctx: ParseContext,
+    source_ref: str,
+    content: dict[str, Any],
+    labels: dict[str, Any] | None = None,
 ) -> Record:
     return Record(
         record_id=ctx.record_id,
@@ -28,7 +32,7 @@ def _record(
     )
 
 
-def parse_nemotron(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
+def parse_nemotron(row: dict[str, Any], ctx: ParseContext) -> tuple[Record, list[Span]]:
     text = str(row["text"])
     content = {
         "messages": [{"role": "customer", "text": text}],
@@ -39,7 +43,7 @@ def parse_nemotron(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
     return rec, parse_spans(row.get("spans"), len(text))
 
 
-def parse_gretel(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
+def parse_gretel(row: dict[str, Any], ctx: ParseContext) -> tuple[Record, list[Span]]:
     text = str(row["generated_text"])
     content = {
         "messages": [{"role": "customer", "text": text}],
@@ -50,7 +54,7 @@ def parse_gretel(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
     return _record(ctx, ref, content), parse_spans(row.get("pii_spans"), len(text))
 
 
-def parse_bitext(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
+def parse_bitext(row: dict[str, Any], ctx: ParseContext) -> tuple[Record, list[Span]]:
     instruction, response = str(row["instruction"]), str(row["response"])
     content = {
         "messages": [
@@ -67,7 +71,7 @@ def parse_bitext(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
 _ROLES = {"user": "customer", "customer": "customer", "assistant": "agent", "agent": "agent"}
 
 
-def parse_upload(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
+def parse_upload(row: dict[str, Any], ctx: ParseContext) -> tuple[Record, list[Span]]:
     if row.get("messages"):
         msgs = [
             {
@@ -78,7 +82,7 @@ def parse_upload(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
         ]
     else:
         msgs = [{"role": "customer", "text": str(row.get("text", ""))}]
-    content: dict = {"messages": msgs}
+    content: dict[str, Any] = {"messages": msgs}
     if row.get("subject"):
         content["subject"] = str(row["subject"])
     digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:16]

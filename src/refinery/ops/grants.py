@@ -7,6 +7,7 @@ import os
 import time
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 from refinery.core.ids import new_id
 from refinery.core.models import Grant
@@ -28,14 +29,14 @@ def add_grant(
     ctx: Context,
     supplier_id: str,
     uses: list[str] | tuple[str, ...],
-    agreement_path,
+    agreement_path: Any,
     *,
     starts: date | None = None,
     ends: date | None = None,
-    tiers=("private",),
+    tiers: Any = ("private",),
     pooling: bool = False,
     outside_raw_review: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     ctl = _data.control(ctx)
     suppliers._require(ctl, supplier_id)
     uses = [u.strip() for u in uses if u and u.strip()]
@@ -77,7 +78,7 @@ def add_grant(
     }
 
 
-def list_grants(ctx: Context, supplier_id: str | None = None) -> dict:
+def list_grants(ctx: Context, supplier_id: str | None = None) -> dict[str, Any]:
     ctl = _data.control(ctx)
     sids = [supplier_id] if supplier_id else [s["supplier_id"] for s in ctl.list_suppliers()]
     rows = []
@@ -98,7 +99,7 @@ def list_grants(ctx: Context, supplier_id: str | None = None) -> dict:
     return {"grants": rows}
 
 
-def revoke_grant(ctx: Context, grant_id: str, supplier_id: str | None = None) -> dict:
+def revoke_grant(ctx: Context, grant_id: str, supplier_id: str | None = None) -> dict[str, Any]:
     """Class 1."""
     ctl = _data.control(ctx)
     sids = [supplier_id] if supplier_id else [s["supplier_id"] for s in ctl.list_suppliers()]

@@ -20,19 +20,21 @@ PRICES = Path(__file__).resolve().parents[1] / "prices.toml"
 GEMINI_CUTOVER = date(2027, 1, 1)
 
 
-def load_prices(path: Path = PRICES) -> dict:
+def load_prices(path: Path = PRICES) -> dict[str, Any]:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
-def _p(prices: dict, key: str) -> float:
+def _p(prices: dict[str, Any], key: str) -> float:
     return float(prices[key]["value"])
 
 
-def _v(prices: dict, *keys: str) -> bool:
+def _v(prices: dict[str, Any], *keys: str) -> bool:
     return all(bool(prices[k].get("verified")) for k in keys)
 
 
-def _fig(usd: float, basis: str, prices: dict, *keys: str, note: str = "") -> dict:
+def _fig(
+    usd: float, basis: str, prices: dict[str, Any], *keys: str, note: str = ""
+) -> dict[str, Any]:
     return {
         "usd": round(usd, 4),
         "basis": basis,
@@ -49,7 +51,7 @@ def gather(
     control: Any = None,
     ce: Any = None,
     trn_ids: list[str] | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Usage from the control table, training jobs, evaluation summaries and Cost Explorer."""
     from boto3.dynamodb.conditions import Attr
 
@@ -125,7 +127,7 @@ def gather(
     }
 
 
-def cost_explorer(ctx: Any, start: datetime, ce: Any = None) -> dict:
+def cost_explorer(ctx: Any, start: datetime, ce: Any = None) -> dict[str, Any]:
     ce = ce or ctx.session.client("ce")
     end = datetime.now(UTC).date() + timedelta(days=1)
     try:
@@ -142,7 +144,8 @@ def cost_explorer(ctx: Any, start: datetime, ce: Any = None) -> dict:
             "note": f"Cost Explorer unavailable ({type(exc).__name__}). Activate the "
             "refinery:stage and refinery:run cost allocation tags; data lags about a day.",
         }
-    total, by_run = 0.0, {}
+    total = 0.0
+    by_run: dict[str, float] = {}
     for period in r.get("ResultsByTime", []):
         for g in period.get("Groups", []):
             amt = float(g["Metrics"]["UnblendedCost"]["Amount"])
@@ -152,10 +155,12 @@ def cost_explorer(ctx: Any, start: datetime, ce: Any = None) -> dict:
     return {"available": True, "total_usd": round(total, 4), "by_run": by_run, "note": note}
 
 
-def build_report(data: dict, prices: dict, *, volume: float, as_of: date | None = None) -> dict:
+def build_report(
+    data: dict[str, Any], prices: dict[str, Any], *, volume: float, as_of: date | None = None
+) -> dict[str, Any]:
     as_of = as_of or datetime.now(UTC).date()
     u = data["usage"]
-    stages: dict[str, dict] = {}
+    stages: dict[str, dict[str, Any]] = {}
     notes: list[str] = []
 
     # Clean
@@ -226,7 +231,7 @@ def build_report(data: dict, prices: dict, *, volume: float, as_of: date | None 
 
     # Evaluation, serving
     ev = data["evals"][-1] if data["evals"] else None
-    models: dict[str, dict] = {}
+    models: dict[str, dict[str, Any]] = {}
     g_in = _p(
         prices,
         "gemini_3_8_flash_input_2026" if as_of < GEMINI_CUTOVER else "gemini_3_8_flash_input_2027",
@@ -363,7 +368,7 @@ def _usd(x: Any) -> str:
     return "n/a" if x is None else f"USD {x:,.2f}"
 
 
-def render_md(rep: dict) -> str:
+def render_md(rep: dict[str, Any]) -> str:
     lines = [
         "# Refinery cost and value report",
         "",
@@ -464,8 +469,8 @@ def build(
     volume: float = 1_000_000,
     out_dir: str | Path | None = None,
     eval_id: str | None = None,
-    data: dict | None = None,
-) -> dict:
+    data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     prices = load_prices()
     data = data if data is not None else gather(ctx, eval_id=eval_id)
     rep = build_report(data, prices, volume=volume)
@@ -493,7 +498,7 @@ def draft(
     with_bedrock: bool = False,
     model: str | None = None,
     client: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     d = Path(report_dir)
     rep = (d / "report.json").read_text(encoding="utf-8")
     prompt = f"{DRAFT_RULES}\n\nreport.json:\n{rep}\n"

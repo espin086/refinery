@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
+from typing import Any
 
 import boto3
 
@@ -12,7 +13,7 @@ from refinery.ops._guard import Level, Refused
 from refinery.ops.context import Context, StageSettings
 
 
-def protect(ctx: Context) -> dict:
+def protect(ctx: Context) -> dict[str, Any]:
     ss = ctx.stage_settings
     if ctx.dry_run:
         return {"dry_run": True, "stage": ctx.stage, "protected": True}
@@ -21,7 +22,7 @@ def protect(ctx: Context) -> dict:
     return {"stage": ctx.stage, "protected": True}
 
 
-def unprotect(ctx: Context, *, confirm: str | None = None) -> dict:
+def unprotect(ctx: Context, *, confirm: str | None = None) -> dict[str, Any]:
     """Class 2: lifting protection needs the typed stage name, even while protected."""
     ss = ctx.stage_settings
     if not ss.protected:
@@ -61,7 +62,7 @@ def _child(ctx: Context, name: str) -> Context:
     return child
 
 
-def env_create(ctx: Context, name: str, **overrides) -> dict:
+def env_create(ctx: Context, name: str, **overrides: Any) -> dict[str, Any]:
     """A throwaway stage: every component up, settings copied from the current stage."""
     child = _child(ctx, name)
     if StageSettings.path(name, Path(ctx.config_dir)).exists():
@@ -74,7 +75,7 @@ def env_create(ctx: Context, name: str, **overrides) -> dict:
 
 def env_delete(
     ctx: Context, name: str, *, confirm: str | None = None, stop_running: bool = False
-) -> dict:
+) -> dict[str, Any]:
     """Class 2: every component down with its data. The stage name is typed to confirm."""
     ss = StageSettings.load(name, Path(ctx.config_dir))
     child = Context(

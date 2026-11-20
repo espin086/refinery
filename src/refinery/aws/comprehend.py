@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any, cast
 
 import boto3
 from botocore.exceptions import ClientError
@@ -47,21 +48,24 @@ class ComprehendDetector:
         self,
         session: boto3.Session | None = None,
         language: str = "en",
-        client=None,
+        client: Any = None,
         workers: int = 8,
-        sleep=time.sleep,
+        sleep: Any = time.sleep,
     ) -> None:
         self.client = client or (session or boto3.Session()).client("comprehend")
         self.language = language
         self.workers = workers
         self._sleep = sleep
 
-    def _call(self, text: str) -> list[dict]:
+    def _call(self, text: str) -> list[dict[str, Any]]:
         for attempt in range(6):
             try:
-                return self.client.detect_pii_entities(Text=text, LanguageCode=self.language)[
-                    "Entities"
-                ]
+                return cast(
+                    list[dict[str, Any]],
+                    self.client.detect_pii_entities(Text=text, LanguageCode=self.language)[
+                        "Entities"
+                    ],
+                )
             except ClientError as e:
                 if e.response["Error"]["Code"] in _THROTTLE and attempt < 5:
                     self._sleep(min(8.0, 0.25 * 2**attempt))

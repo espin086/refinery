@@ -6,6 +6,7 @@ import ast
 import html
 import json
 import re
+from typing import Any
 
 from refinery.core.models import Span
 from refinery.dataset_types.registry import PII_OPTION
@@ -62,7 +63,7 @@ def gt_template(header: str, categories: tuple[str, ...]) -> str:
     )
 
 
-def parse_spans(raw: object, text_len: int) -> list[Span]:
+def parse_spans(raw: Any, text_len: int) -> list[Span]:
     if isinstance(raw, str):
         raw = raw.strip()
         if not raw:

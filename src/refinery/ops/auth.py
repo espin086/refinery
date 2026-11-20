@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import configparser
 from pathlib import Path
+from typing import Any
 
 from refinery.ops import _guard, terraform
 from refinery.ops._guard import Refused
@@ -26,7 +27,7 @@ def profile_uses_sso(profile: str | None, path: Path | None = None) -> bool:
     return False
 
 
-def login(ctx: Context) -> dict:
+def login(ctx: Context) -> dict[str, Any]:
     prof = _guard.profile_of(ctx)
     sso = profile_uses_sso(prof)
     if sso:
@@ -40,11 +41,11 @@ def login(ctx: Context) -> dict:
     return {"profile": prof or "(default)", "sso": sso, **who}
 
 
-def whoami(ctx: Context) -> dict:
+def whoami(ctx: Context) -> dict[str, Any]:
     from refinery.ops import infra
 
     ss = ctx.stage_settings
-    out: dict = {
+    out: dict[str, Any] = {
         "profile": _guard.profile_of(ctx) or "(default)",
         "region": ss.region,
         "stage": ctx.stage,

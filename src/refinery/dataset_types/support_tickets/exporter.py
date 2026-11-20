@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from refinery.core.models import Record
 from refinery.dataset_types.support_tickets.policy import TASK
 
 _ROLE = {"customer": "user", "agent": "assistant"}
 
 
-def export(record: Record) -> dict:
+def export(record: Record) -> dict[str, Any]:
     """Chat-style row. The label is `record.labels["final"][task]` when consolidated."""
     final = (record.labels or {}).get("final") or {}
     return {

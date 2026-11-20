@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -42,7 +42,7 @@ def add(
     ] = "private",
     pooling: Annotated[bool, typer.Option("--pooling")] = False,
     outside_raw_review: Annotated[bool, typer.Option("--outside-raw-review")] = False,
-) -> dict:
+) -> dict[str, Any]:
     """Record a grant with the sha256 of the agreement."""
     return ops_grants.add_grant(
         ctx,
@@ -58,7 +58,9 @@ def add(
 
 
 @command(app, "list")
-def list_(ctx: Context, supplier: Annotated[str | None, typer.Option("--supplier")] = None) -> dict:
+def list_(
+    ctx: Context, supplier: Annotated[str | None, typer.Option("--supplier")] = None
+) -> dict[str, Any]:
     """Grants, all or for one supplier."""
     return ops_grants.list_grants(ctx, supplier)
 
@@ -68,6 +70,6 @@ def revoke(
     ctx: Context,
     grant_id: Annotated[str, typer.Argument(help="Grant id (grt_...).")],
     supplier: Annotated[str | None, typer.Option("--supplier")] = None,
-) -> dict:
+) -> dict[str, Any]:
     """Revoke a grant (asks first)."""
     return ops_grants.revoke_grant(ctx, grant_id, supplier)

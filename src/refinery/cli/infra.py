@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -39,13 +39,13 @@ StopRunning = Annotated[
 
 
 @command(app, "status")
-def status(ctx: Context) -> dict:
+def status(ctx: Context) -> dict[str, Any]:
     """Each component: up or down, resources, last apply, idle cost."""
     return ops_infra.status(ctx)
 
 
 @command(app, "plan")
-def plan(ctx: Context, components: Components) -> dict:
+def plan(ctx: Context, components: Components) -> dict[str, Any]:
     """Terraform plan for a component or all; nothing is applied."""
     return ops_infra.plan(ctx, components)
 
@@ -58,7 +58,7 @@ def up(
     alert_email: AlertEmail = None,
     labeler_email: LabelerEmails = None,
     budget: Budget = None,
-) -> dict:
+) -> dict[str, Any]:
     """Apply components in order. Settings given here are remembered for the stage."""
     return ops_infra.up(
         ctx,
@@ -77,7 +77,7 @@ def down(
     include_data: IncludeData = False,
     confirm: Confirm = None,
     stop_running: StopRunning = False,
-) -> dict:
+) -> dict[str, Any]:
     """Destroy components in reverse order. `core` needs --include-data and a typed confirmation."""
     return ops_infra.down(
         ctx, components, include_data=include_data, confirm=confirm, stop_running=stop_running

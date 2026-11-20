@@ -42,7 +42,7 @@ def build_request(
     )
 
 
-def parse_response(payload: dict) -> dict:
+def parse_response(payload: dict[str, Any]) -> dict[str, Any]:
     cands = payload.get("candidates") or []
     if not cands:
         raise GeminiError(f"no candidates in response: {json.dumps(payload)[:200]}")
@@ -66,7 +66,7 @@ def generate(
     retries: int = 3,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
-) -> dict:
+) -> dict[str, Any]:
     """One request. Returns text, input_tokens, output_tokens, latency_ms."""
     req = build_request(api_key, prompt, model=model, endpoint=endpoint)
     for attempt in range(retries):

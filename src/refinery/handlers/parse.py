@@ -8,6 +8,7 @@ import json
 import os
 import time
 from collections.abc import Iterator
+from typing import Any, cast
 
 from refinery.aws.control import Control
 from refinery.aws.storage import Storage
@@ -33,11 +34,11 @@ class IntegrityError(Exception):
 class _HashingReader:
     """File-like wrapper that counts and hashes the bytes as they are read."""
 
-    def __init__(self, body) -> None:
+    def __init__(self, body: Any) -> None:
         self.body, self.sha, self.n = body, hashlib.sha256(), 0
 
     def read(self, size: int = -1) -> bytes:
-        data = self.body.read(size) if size and size > 0 else self.body.read()
+        data: bytes = self.body.read(size) if size and size > 0 else self.body.read()
         self.sha.update(data)
         self.n += len(data)
         return data
@@ -46,7 +47,7 @@ class _HashingReader:
 def _lines(reader: _HashingReader, gz: bool, size: int, max_ratio: int) -> Iterator[bytes]:
     if gz:
         total = 0
-        for line in gzip.GzipFile(fileobj=reader):  # type: ignore[arg-type]
+        for line in gzip.GzipFile(fileobj=cast(Any, reader)):
             total += len(line)
             if total > RATIO_FLOOR and total > max_ratio * max(size, 1):
                 raise IntegrityError("expansion-ratio")
@@ -61,7 +62,17 @@ def _lines(reader: _HashingReader, gz: bool, size: int, max_ratio: int) -> Itera
         yield buf
 
 
-def _records(storage, sid, rid, files, dt, grant, source, limits, counters):
+def _records(
+    storage: Any,
+    sid: str,
+    rid: str,
+    files: Any,
+    dt: Any,
+    grant: Any,
+    source: Any,
+    limits: Any,
+    counters: Any,
+) -> Iterator[tuple[dict[str, Any], list[Span]]]:
     max_bytes, max_ratio = limits
     index = 0
     for f in files:
@@ -94,7 +105,7 @@ def _records(storage, sid, rid, files, dt, grant, source, limits, counters):
             raise IntegrityError("sha256")
 
 
-def _fail_integrity(control, storage, sid, rid, reason) -> dict:
+def _fail_integrity(control: Any, storage: Any, sid: str, rid: str, reason: str) -> dict[str, Any]:
     for part in ("shards", "truth"):
         prefix = object_key(Zone.QUARANTINE, sid, rid, part) + "/"
         storage.delete_prefix(Zone.QUARANTINE, prefix)
@@ -104,7 +115,7 @@ def _fail_integrity(control, storage, sid, rid, reason) -> dict:
     return {"ok": False, "reason": reason, "shards": [], "records": 0, "chars": 0}
 
 
-def handler(event, context=None) -> dict:
+def handler(event: Any, context: Any = None) -> dict[str, Any]:
     t0 = time.time()
     settings = c.settings()
     sid, rid, dtype = c.ctx_ids(event)
@@ -141,7 +152,7 @@ def handler(event, context=None) -> dict:
             Zone.QUARANTINE, object_key(Zone.QUARANTINE, sid, rid, "upload", "manifest.json")
         )
 
-        def items() -> Iterator[dict]:
+        def items() -> Iterator[dict[str, Any]]:
             for rec, spans in _records(
                 storage, sid, rid, manifest["files"], dt, grant, source, limits, counters
             ):

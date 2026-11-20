@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+from typing import cast
 
 import boto3
 
@@ -27,7 +28,7 @@ def create_supplier_key(
     )
     with contextlib.suppress(Exception):  # rotation is best effort on emulators
         kms.enable_key_rotation(KeyId=key["KeyId"])
-    return key["Arn"]
+    return cast(str, key["Arn"])
 
 
 def _region(arn: str) -> str | None:
@@ -43,7 +44,7 @@ def new_secret(key_arn: str, session: boto3.Session) -> tuple[bytes, str]:
 
 def decrypt_secret(ciphertext_b64: str, session: boto3.Session) -> bytes:
     kms = session.client("kms")
-    return kms.decrypt(CiphertextBlob=base64.b64decode(ciphertext_b64))["Plaintext"]
+    return cast(bytes, kms.decrypt(CiphertextBlob=base64.b64decode(ciphertext_b64))["Plaintext"])
 
 
 def schedule_deletion(key_arn: str, days: int = 7, session: boto3.Session | None = None) -> None:

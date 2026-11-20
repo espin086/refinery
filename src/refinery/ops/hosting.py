@@ -66,7 +66,7 @@ def _artifacts(ctx: Any, s3: Any) -> tuple[Any, str]:
     return (s3 or ctx.session.client("s3")), ctx.settings.bucket("artifacts")
 
 
-def fetch_adapter(ctx: Any, trn_id: str, dest: Path, *, s3: Any = None) -> dict:
+def fetch_adapter(ctx: Any, trn_id: str, dest: Path, *, s3: Any = None) -> dict[str, Any]:
     """Download only the two adapter files and the run's evaluation.json (for the SHA-256s)."""
     client, bucket = _artifacts(ctx, s3)
     for name in fw.ADAPTER_FILES:
@@ -84,9 +84,9 @@ def deploy(
     ttl_hours: float | None = None,
     client: fw.Client | None = None,
     s3: Any = None,
-    spec: dict | None = None,
+    spec: dict[str, Any] | None = None,
     sleep: Any = time.sleep,
-) -> dict:
+) -> dict[str, Any]:
     if engine not in ENGINES:
         raise ValueError(f"engine must be one of {ENGINES}")
     c = client or get_client(ctx)
@@ -95,7 +95,7 @@ def deploy(
     deadline = int(time.time() + ttl * 3600)
     name = fw.display_name(trn_id, deadline)
     models = security.load_models()
-    run: dict
+    run: dict[str, Any]
     with tempfile.TemporaryDirectory(prefix="refinery-adapter-") as tmp:
         if ctx.dry_run:
             for n in fw.ADAPTER_FILES:
@@ -147,7 +147,7 @@ def deploy(
     }
 
 
-def _dry_adapter(tmp: str, c: fw.Client, trn_id: str, models: dict) -> str:
+def _dry_adapter(tmp: str, c: fw.Client, trn_id: str, models: dict[str, Any]) -> str:
     """In a dry run nothing is uploaded; show the upload requests with a placeholder id."""
     model_id = fw.safe_id(f"{trn_id}-adapter")
     base = models.get("fireworks_base", {}).get(models["default"], "accounts/fireworks/models/base")
@@ -161,7 +161,7 @@ def _dry_adapter(tmp: str, c: fw.Client, trn_id: str, models: dict) -> str:
 
 def undeploy(
     ctx: Any, deployment_id: str, *, client: fw.Client | None = None, force_yes: bool = False
-) -> dict:
+) -> dict[str, Any]:
     c = client or get_client(ctx)
     if not confirm_class1(
         ctx,
@@ -174,7 +174,7 @@ def undeploy(
     return {"deleted": True, "deployment_id": deployment_id}
 
 
-def list_deployments(ctx: Any, *, client: fw.Client | None = None) -> list[dict]:
+def list_deployments(ctx: Any, *, client: fw.Client | None = None) -> list[dict[str, Any]]:
     c = client or get_client(ctx)
     out = []
     for d in fw.list_deployments(c):
@@ -190,13 +190,15 @@ def list_deployments(ctx: Any, *, client: fw.Client | None = None) -> list[dict]
     return out
 
 
-def predict(ctx: Any, model: str, messages: list[dict], *, client: fw.Client | None = None) -> dict:
+def predict(
+    ctx: Any, model: str, messages: list[dict[str, Any]], *, client: fw.Client | None = None
+) -> dict[str, Any]:
     return fw.chat(client or get_client(ctx), model, messages)
 
 
 def reap(
     ctx: Any, *, now: float | None = None, client: fw.Client | None = None, force_yes: bool = False
-) -> dict:
+) -> dict[str, Any]:
     """Delete Refinery deployments whose deadline has passed."""
     c = client or get_client(ctx)
     now = time.time() if now is None else now
@@ -219,7 +221,9 @@ def reap(
     return {"deleted": [d["deployment_id"] for d in overdue], "overdue": len(overdue)}
 
 
-def upload_model(ctx: Any, trn_id: str, *, client: fw.Client | None = None, s3: Any = None) -> dict:
+def upload_model(
+    ctx: Any, trn_id: str, *, client: fw.Client | None = None, s3: Any = None
+) -> dict[str, Any]:
     """Send only the two adapter files to Fireworks (the `--engine fireworks` first step)."""
     c = client or get_client(ctx)
     models = security.load_models()

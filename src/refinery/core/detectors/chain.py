@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from refinery.core.models import Entity
 
 _MAP = {
@@ -89,7 +91,7 @@ def normalize_type(t: str) -> str:
     return _MAP.get(key, "OTHER")
 
 
-def _rank(e: Entity) -> tuple:
+def _rank(e: Entity) -> tuple[Any, ...]:
     return (e.type == "SECRET", e.end - e.start, e.score)
 
 

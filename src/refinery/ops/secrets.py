@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+from typing import Any, cast
 
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -32,11 +33,11 @@ def env_name(name: str) -> str:
     return f"REFINERY_{name.upper()}"
 
 
-def _ssm(ctx: Context):
+def _ssm(ctx: Context) -> Any:
     return ctx.session.client("ssm", region_name=ctx.stage_settings.region)
 
 
-def set_secret(ctx: Context, name: str, value: str) -> dict:
+def set_secret(ctx: Context, name: str, value: str) -> dict[str, Any]:
     param = parameter_name(ctx, name)
     if not value:
         raise Refused("an empty value is not stored")
@@ -84,7 +85,9 @@ def get_secret(ctx: Context, name: str) -> str:
     """Parameter Store first; the REFINERY_<NAME> environment variable when it has nothing."""
     param = parameter_name(ctx, name)
     try:
-        return _ssm(ctx).get_parameter(Name=param, WithDecryption=True)["Parameter"]["Value"]
+        return cast(
+            str, _ssm(ctx).get_parameter(Name=param, WithDecryption=True)["Parameter"]["Value"]
+        )
     except (ClientError, BotoCoreError):
         fallback = os.environ.get(env_name(name))
         if fallback:
@@ -95,13 +98,13 @@ def get_secret(ctx: Context, name: str) -> str:
         ) from None
 
 
-def list_secrets(ctx: Context) -> dict:
+def list_secrets(ctx: Context) -> dict[str, Any]:
     """Names and last change only; the stored values are never read."""
     prefix = f"/refinery/{ctx.stage}/secrets/"
     rows = []
     token = None
     while True:
-        kw: dict = {"Path": prefix, "Recursive": True, "WithDecryption": False}
+        kw: dict[str, Any] = {"Path": prefix, "Recursive": True, "WithDecryption": False}
         if token:
             kw["NextToken"] = token
         r = _ssm(ctx).get_parameters_by_path(**kw)
@@ -119,7 +122,7 @@ def list_secrets(ctx: Context) -> dict:
     return {"stage": ctx.stage, "secrets": sorted(rows, key=lambda x: x["name"])}
 
 
-def delete_secret(ctx: Context, name: str) -> dict:
+def delete_secret(ctx: Context, name: str) -> dict[str, Any]:
     """Class 1."""
     param = parameter_name(ctx, name)
     account = _guard.identity(ctx)["account"]

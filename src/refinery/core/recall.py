@@ -9,6 +9,7 @@ counts.
 from __future__ import annotations
 
 import re
+from typing import Any, cast
 
 from refinery.core.models import Entity, Span
 
@@ -52,10 +53,10 @@ def score(
     found: list[Entity],
     min_overlap: float = 0.5,
     ignore_labels: frozenset[str] = DEFAULT_IGNORE,
-) -> dict:
+) -> dict[str, Any]:
     """Recall of `found` against `truth`. A truth span is caught when enough of it is covered."""
     merged = _merged([(f.start, f.end) for f in found])
-    by_label: dict[str, dict] = {}
+    by_label: dict[str, dict[str, Any]] = {}
     n = caught = 0
     for sp in truth:
         if sp.label in ignore_labels or sp.end <= sp.start:
@@ -78,11 +79,11 @@ def score(
     }
 
 
-def combine(scores: list[dict]) -> dict:
+def combine(scores: list[dict[str, Any]]) -> dict[str, Any]:
     """Micro-average: sum the counts, then divide."""
     n = sum(s["truth"] for s in scores)
     c = sum(s["caught"] for s in scores)
-    by: dict[str, dict] = {}
+    by: dict[str, dict[str, Any]] = {}
     for s in scores:
         for label, b in s.get("by_label", {}).items():
             t = by.setdefault(label, {"truth": 0, "caught": 0})
@@ -99,8 +100,8 @@ def combine(scores: list[dict]) -> dict:
     }
 
 
-def gate(summary: dict, threshold: float) -> bool:
-    return summary.get("recall", 0.0) >= threshold
+def gate(summary: dict[str, Any], threshold: float) -> bool:
+    return cast(bool, summary.get("recall", 0.0) >= threshold)
 
 
 def _canon(s: str) -> str:

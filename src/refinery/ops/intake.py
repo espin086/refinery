@@ -13,6 +13,7 @@ import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, cast
 
 from refinery.core.ids import new_id
 from refinery.core.models import Run
@@ -43,7 +44,7 @@ def create_intake(
     *,
     max_gb: float = 20,
     expires_days: float = 7,
-) -> dict:
+) -> dict[str, Any]:
     """A run in status `created` and a one-time upload link for it."""
     ctl = _data.control(ctx)
     sup = suppliers._require(ctl, supplier_id)
@@ -85,7 +86,7 @@ def create_intake(
     }
 
 
-def revoke_intake(ctx: Context, run_id: str) -> dict:
+def revoke_intake(ctx: Context, run_id: str) -> dict[str, Any]:
     """Class 1."""
     ctl = _data.control(ctx)
     run = _data.find_run(ctx, run_id, ctl)
@@ -105,7 +106,7 @@ def revoke_intake(ctx: Context, run_id: str) -> dict:
     return {"run_id": run_id, "revoked_links": n}
 
 
-def ingest_file(ctx: Context, file: Path, supplier_id: str, dataset_type: str) -> dict:
+def ingest_file(ctx: Context, file: Path, supplier_id: str, dataset_type: str) -> dict[str, Any]:
     """Operator upload: the same path a supplier takes, through a link made on the spot."""
     path = Path(file)
     if not path.is_file():
@@ -128,7 +129,9 @@ def _safe_name(name: str) -> str:
     return re.sub(r"^\.+", "_", _SAFE.sub("_", name))[:200]
 
 
-def _call(method: str, url: str, body: dict | None = None, tries: int = 1) -> dict:
+def _call(
+    method: str, url: str, body: dict[str, Any] | None = None, tries: int = 1
+) -> dict[str, Any]:
     data = json.dumps(body).encode() if body is not None else None
     headers = {"content-type": "application/json"} if body is not None else {}
     last: Exception | None = None
@@ -136,7 +139,7 @@ def _call(method: str, url: str, body: dict | None = None, tries: int = 1) -> di
         req = urllib.request.Request(url, data=data, method=method, headers=headers)  # noqa: S310
         try:
             with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310
-                return json.loads(r.read() or b"{}")
+                return cast(dict[str, Any], json.loads(r.read() or b"{}"))
         except urllib.error.HTTPError as e:
             raise UploadError("the link was rejected (expired, used or revoked?)") from e
         except (urllib.error.URLError, TimeoutError) as e:
@@ -166,7 +169,7 @@ def upload_via_link(
     files: list[Path],
     part_size: int = 64 * 2**20,
     progress: Callable[[str, int, int], None] | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Upload files through a one-time link: start, part URLs, PUT parts, complete, finish.
 
     The finish call carries the whole-file SHA-256 the pipeline checks before parsing.

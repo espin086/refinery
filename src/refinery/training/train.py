@@ -21,7 +21,7 @@ from typing import Any
 try:  # local tests import it as a package; SageMaker runs it flat from the source dir
     from refinery.training import data
 except ImportError:  # pragma: no cover
-    import data  # type: ignore[no-redef]
+    import data  # type: ignore[no-redef,import-not-found]
 
 CHECKPOINT_DIR = "/opt/ml/checkpoints"
 LM_LINEARS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
@@ -90,7 +90,7 @@ def _check_header(path: Path) -> None:
             raise BaseModelError(f"{path.name}: tensor {name} offsets fall outside the file")
 
 
-def verify_base_dir(directory: str | Path) -> dict:
+def verify_base_dir(directory: str | Path) -> dict[str, Any]:
     """Guard run before loading: provenance.json hashes, safetensors only, no remote code."""
     d = Path(directory)
     prov_path = d / "provenance.json"
@@ -203,17 +203,19 @@ def encode_example(tok: Any, example: dict[str, Any], max_len: int) -> dict[str,
     return {"input_ids": f_ids, "attention_mask": [1] * len(f_ids), "labels": labels}
 
 
-def build_train_dataset(tok: Any, examples: list[dict[str, Any]], max_len: int) -> list[dict]:
+def build_train_dataset(
+    tok: Any, examples: list[dict[str, Any]], max_len: int
+) -> list[dict[str, Any]]:
     rows = [encode_example(tok, e, max_len) for e in examples]
     kept = [r for r in rows if r is not None]
     print(f"train_rows_kept={len(kept)} dropped_too_long={len(rows) - len(kept)}", flush=True)
     return kept
 
 
-def collate(tok: Any):
+def collate(tok: Any) -> Any:
     import torch
 
-    def fn(batch: list[dict]) -> dict[str, Any]:
+    def fn(batch: list[dict[str, Any]]) -> dict[str, Any]:
         width = max(len(b["input_ids"]) for b in batch)
         pad = tok.pad_token_id
 
@@ -230,7 +232,7 @@ def collate(tok: Any):
 
 
 def evaluate(
-    model: Any, tok: Any, examples: list[dict], categories: list[str], bs: int = 8
+    model: Any, tok: Any, examples: list[dict[str, Any]], categories: list[str], bs: int = 8
 ) -> float:
     import torch
 

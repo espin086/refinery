@@ -37,7 +37,7 @@ class EvaluationError(RuntimeError):
     pass
 
 
-def settings_from_prices() -> dict:
+def settings_from_prices() -> dict[str, Any]:
     return dict(tomllib.loads(PRICES.read_text(encoding="utf-8")).get("settings", {}))
 
 
@@ -61,7 +61,7 @@ def check_external_grants(ctx: Any, dtype: str, version: str, models: tuple[str,
 
 def load_eval_records(
     ctx: Any, dtype: str, version: str, categories: list[str], limit: int, dest: str
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """The dataset's eval split, ordered by record id so the cap picks the same rows every time."""
     _platform.datasets_export(ctx, dtype, version, profile="default", split="eval", dest=dest)
     examples = train_data.build_examples(train_data.load_records(dest), categories)
@@ -69,7 +69,7 @@ def load_eval_records(
     return examples[:limit]
 
 
-def build_prompt(plugin: Any, example: dict, style: str) -> str:
+def build_prompt(plugin: Any, example: dict[str, Any], style: str) -> str:
     if style == "training":
         return str(train_data.build_messages(example, include_target=False)[0]["content"])
     return str(plugin.prelabel_prompt(example["text"]))
@@ -83,15 +83,15 @@ def parse_answer(plugin: Any, text: str, style: str, categories: list[str]) -> s
 
 def _run_model(
     name: str,
-    examples: list[dict],
-    call: Callable[[str], dict],
+    examples: list[dict[str, Any]],
+    call: Callable[[str], dict[str, Any]],
     plugin: Any,
     style: str,
     categories: list[str],
     concurrency: int,
     clock: Callable[[], float] = time.monotonic,
-) -> tuple[list[dict], float]:
-    def one(ex: dict) -> dict:
+) -> tuple[list[dict[str, Any]], float]:
+    def one(ex: dict[str, Any]) -> dict[str, Any]:
         row = {"record_id": ex["record_id"], "gold": ex["label"], "model": name}
         try:
             out = call(build_prompt(plugin, ex, style))
@@ -112,10 +112,10 @@ def _run_model(
     return rows, clock() - t0
 
 
-def bedrock_call(session: Any, model_id: str) -> Callable[[str], dict]:
+def bedrock_call(session: Any, model_id: str) -> Callable[[str], dict[str, Any]]:
     client = session.client("bedrock-runtime")
 
-    def call(prompt: str) -> dict:
+    def call(prompt: str) -> dict[str, Any]:
         t0 = time.monotonic()
         r = client.converse(
             modelId=model_id,
@@ -149,7 +149,7 @@ def run(
     bedrock_model: str | None = None,
     s3: Any = None,
     opener: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     from refinery.ops.training import parse_dataset
 
     unknown = set(models) - set(KNOWN_MODELS)
@@ -171,7 +171,7 @@ def run(
     if not examples:
         raise EvaluationError("the dataset's eval split has no labeled records")
     prices = settings_from_prices()
-    summary: dict = {
+    summary: dict[str, Any] = {
         "eval_id": eval_id,
         "dataset": dataset,
         "trn_id": trn_id,
@@ -194,6 +194,7 @@ def run(
             summary["training_job"] = None
     for name in models:
         deployment = None
+        call: Callable[[str], dict[str, Any]]
         try:
             if name == "gemini":
                 key = _platform.get_secret(ctx, "gemini_api_key")
@@ -202,19 +203,27 @@ def run(
                 kw = {"opener": opener} if opener else {}
                 label = f"gemini:{gm}"
 
-                def call(
-                    p: str, key: str = key, gm: str = gm, endpoint: str = endpoint, kw: dict = kw
-                ) -> dict:
+                def gemini_call(
+                    p: str,
+                    key: str = key,
+                    gm: str = gm,
+                    endpoint: str = endpoint,
+                    kw: dict[str, Any] = kw,
+                ) -> dict[str, Any]:
                     return gemini.generate(key, p, model=gm, endpoint=endpoint, **kw)
+
+                call = gemini_call
             elif name == "tuned-fireworks":
                 deployment = ops_hosting.deploy(ctx, trn_id or "", engine=engine, wait=True)
                 client = ops_hosting.get_client(ctx, opener=opener)
                 label = f"fireworks:{deployment['model']}"
 
-                def call(
+                def fireworks_call(
                     p: str, client: fw.Client = client, model: str = deployment["model"]
-                ) -> dict:
+                ) -> dict[str, Any]:
                     return fw.chat(client, model, [{"role": "user", "content": p}])
+
+                call = fireworks_call
             else:
                 mid = bedrock_model or ctx.stage_settings.prelabel_model_id
                 if not mid:
@@ -248,7 +257,7 @@ def run(
     return summary
 
 
-def results(ctx: Any, eval_id: str, *, s3: Any = None) -> dict:
+def results(ctx: Any, eval_id: str, *, s3: Any = None) -> dict[str, Any]:
     s3 = s3 or ctx.session.client("s3")
     body = s3.get_object(
         Bucket=ctx.settings.bucket("artifacts"), Key=f"evals/{eval_id}/summary.json"
@@ -258,7 +267,7 @@ def results(ctx: Any, eval_id: str, *, s3: Any = None) -> dict:
 
 def judge_request(
     eval_id: str, bucket: str, role_arn: str, judge_model: str, model_names: list[str]
-) -> dict:
+) -> dict[str, Any]:
     """Bedrock model-evaluation job with bring-your-own responses (UNVERIFIED shape)."""
     base = f"s3://{bucket}/evals/{eval_id}"
     return {
@@ -299,14 +308,14 @@ def judge(
     judge_model: str,
     confirm_cost: bool = False,
     s3: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     """Optional LLM-as-a-judge for generative tasks. Writes the input; starts a job only with
     confirm_cost (Bedrock bills judge tokens)."""
     s3 = s3 or ctx.session.client("s3")
     art = ctx.settings.bucket("artifacts")
     summary = results(ctx, eval_id, s3=s3)
     names = list(summary["models"])
-    rows: dict[str, dict[str, dict]] = {}
+    rows: dict[str, dict[str, dict[str, Any]]] = {}
     for n in names:
         raw = s3.get_object(Bucket=art, Key=f"evals/{eval_id}/requests-{n}.jsonl")["Body"].read()
         rows[n] = {r["record_id"]: r for r in map(json.loads, raw.decode().splitlines())}

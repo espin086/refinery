@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -23,7 +23,7 @@ def add(
     profile_file: Annotated[
         Path | None, typer.Option("--profile-file", help="JSON file with profile details.")
     ] = None,
-) -> dict:
+) -> dict[str, Any]:
     """Create the supplier, its KMS key and its surrogate secret."""
     profile = None
     if profile_file is not None:
@@ -37,7 +37,7 @@ def add(
 
 
 @command(app, "list")
-def list_(ctx: Context) -> dict:
+def list_(ctx: Context) -> dict[str, Any]:
     """All suppliers."""
     return ops_suppliers.list_suppliers(ctx)
 
@@ -50,7 +50,7 @@ def remove(
     confirm_supplier: Annotated[
         str | None, typer.Option("--confirm-supplier", help="Type the supplier id.")
     ] = None,
-) -> dict:
+) -> dict[str, Any]:
     """Disable the key now, delete it in 30 days, delete cleaned data (class 2)."""
     return ops_suppliers.remove_supplier(
         ctx, supplier, confirm=confirm, confirm_supplier=confirm_supplier
@@ -58,6 +58,8 @@ def remove(
 
 
 @command(app, "restore")
-def restore(ctx: Context, supplier: Annotated[str, typer.Argument(help="Supplier id.")]) -> dict:
+def restore(
+    ctx: Context, supplier: Annotated[str, typer.Argument(help="Supplier id.")]
+) -> dict[str, Any]:
     """Undo a removal inside the 30-day window."""
     return ops_suppliers.restore_supplier(ctx, supplier)

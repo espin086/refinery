@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from typing import Any
 
 from refinery.core.models import Grant
 
@@ -23,10 +24,10 @@ def manifest(
     version: str,
     created_iso: str,
     label_tier: str,
-    shards: list[dict],
+    shards: list[dict[str, Any]],
     suppliers: list[str],
     pooled: bool,
-) -> dict:
+) -> dict[str, Any]:
     return {
         "dataset_type": dataset_type,
         "version": version,
@@ -42,14 +43,14 @@ def manifest(
 
 
 def scorecard(
-    recall: dict,
+    recall: dict[str, Any],
     label_tier: str,
-    agreement: dict,
-    source_mix: dict,
+    agreement: dict[str, Any],
+    source_mix: dict[str, Any],
     duplicate_rate: float,
-    label_accuracy: dict | None = None,
+    label_accuracy: dict[str, Any] | None = None,
     threshold: float = 0.99,
-) -> dict:
+) -> dict[str, Any]:
     out = {
         "recall": {
             "overall": recall.get("recall"),
@@ -66,7 +67,7 @@ def scorecard(
     return out
 
 
-def lineage(shards: list[dict]) -> dict:
+def lineage(shards: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "shards": [
             {
@@ -80,7 +81,9 @@ def lineage(shards: list[dict]) -> dict:
     }
 
 
-def dataset_card(manifest: dict, scorecard: dict, sources: list[dict]) -> str:
+def dataset_card(
+    manifest: dict[str, Any], scorecard: dict[str, Any], sources: list[dict[str, Any]]
+) -> str:
     rec = scorecard.get("recall", {})
     overall = rec.get("overall")
     lines = [

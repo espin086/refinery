@@ -53,7 +53,7 @@ def _table(ctx: Any) -> Any:
     return resource("dynamodb", ctx.settings, ctx.session).Table(ctx.settings.table)
 
 
-def get_item(ctx: Any, trn_id: str) -> dict:
+def get_item(ctx: Any, trn_id: str) -> dict[str, Any]:
     r = _table(ctx).get_item(Key={"pk": f"TRAIN#{trn_id}", "sk": "TRAIN"}).get("Item")
     if not r:
         raise TrainingError(f"unknown training run {trn_id}")
@@ -93,7 +93,7 @@ def check_backend(backend: str, base: str) -> None:
 
 def finalize_outputs(
     ctx: Any, trn_id: str, job_name: str, output_uri: str, *, s3: Any = None
-) -> dict:
+) -> dict[str, Any]:
     """Copy only the adapter pair, evaluation.json and model card out of model.tar.gz."""
     s3 = s3 or ctx.session.client("s3")
     bucket, key = parse_s3_uri(f"{output_uri.rstrip('/')}/{job_name}/output/model.tar.gz")
@@ -116,7 +116,9 @@ def finalize_outputs(
     return dict(json.loads(found["evaluation.json"]))
 
 
-def wait_for_job(ctx: Any, job_name: str, *, poll_s: float, sleep: Any, timeout_s: float) -> dict:
+def wait_for_job(
+    ctx: Any, job_name: str, *, poll_s: float, sleep: Any, timeout_s: float
+) -> dict[str, Any]:
     waited = 0.0
     while True:
         d = sm.describe(ctx.session, job_name)
@@ -145,7 +147,7 @@ def run(
     poll_s: float = 60,
     sleep: Any = time.sleep,
     s3: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     models = security.load_models()
     base = base or models["default"]
     entry = security.check_repo(base)
@@ -177,7 +179,7 @@ def run(
     trn_id = ids.new_id("trn", os.urandom(16), int(time.time() * 1000))
     job_name = f"refinery-{ctx.stage}-{trn_id.replace('_', '-').lower()}"
     started = False
-    result: dict = {"trn_id": trn_id, "job_name": job_name, "dataset": dataset}
+    result: dict[str, Any] = {"trn_id": trn_id, "job_name": job_name, "dataset": dataset}
     try:
         if ephemeral:
             _platform.infra_up(ctx, ["training"])
@@ -287,13 +289,13 @@ def run(
                 ctx.assume_yes = prior
 
 
-def status(ctx: Any, trn_id: str) -> dict:
+def status(ctx: Any, trn_id: str) -> dict[str, Any]:
     item = get_item(ctx, trn_id)
     d = sm.describe(ctx.session, item["job_name"])
     return {**item, **{k: v for k, v in d.items() if v is not None}}
 
 
-def stop(ctx: Any, trn_id: str) -> dict:
+def stop(ctx: Any, trn_id: str) -> dict[str, Any]:
     item = get_item(ctx, trn_id)
     if not confirm_class1(
         ctx,
@@ -309,7 +311,7 @@ def stop(ctx: Any, trn_id: str) -> dict:
     return {"stopped": True, "trn_id": trn_id}
 
 
-def results(ctx: Any, trn_id: str, *, s3: Any = None) -> dict:
+def results(ctx: Any, trn_id: str, *, s3: Any = None) -> dict[str, Any]:
     s3 = s3 or ctx.session.client("s3")
     bucket = ctx.settings.bucket("artifacts")
     ev = json.loads(

@@ -24,7 +24,7 @@ def parse_s3_uri(uri: str) -> tuple[str, str]:
     return bucket, key
 
 
-def build_manifest(items: list[dict]) -> bytes:
+def build_manifest(items: list[dict[str, Any]]) -> bytes:
     """JSONL, one `{"source", "record_id"}` per item."""
     lines = [
         json.dumps({"source": it["source"], "record_id": it["record_id"]}, ensure_ascii=False)
@@ -99,7 +99,7 @@ def create_job(
     return str(resp["LabelingJobArn"])
 
 
-def describe(session: Any, job_name: str) -> dict:
+def describe(session: Any, job_name: str) -> dict[str, Any]:
     r = session.client("sagemaker").describe_labeling_job(LabelingJobName=job_name)
     return {
         "status": r["LabelingJobStatus"],

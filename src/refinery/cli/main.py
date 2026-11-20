@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from importlib import import_module
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -120,7 +120,7 @@ def deploy(
     alert_email: Annotated[str | None, typer.Option("--alert-email")] = None,
     labeler_email: Annotated[list[str] | None, typer.Option("--labeler-email")] = None,
     budget: Annotated[float | None, typer.Option("--budget")] = None,
-) -> dict:
+) -> dict[str, Any]:
     """Same as `infra up all`."""
     return ops_infra.up(
         ctx,
@@ -138,7 +138,7 @@ def destroy(
     include_data: Annotated[bool, typer.Option("--include-data")] = False,
     confirm: Annotated[str | None, typer.Option("--confirm", help="Type the stage name.")] = None,
     stop_running: Annotated[bool, typer.Option("--stop-running")] = False,
-) -> dict:
+) -> dict[str, Any]:
     """Same as `infra down all`."""
     return ops_infra.down(
         ctx, ["all"], include_data=include_data, confirm=confirm, stop_running=stop_running

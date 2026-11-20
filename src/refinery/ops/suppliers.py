@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import time
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from botocore.exceptions import ClientError
 
@@ -21,7 +22,7 @@ DELETION_DAYS = 30
 CLEANED_ZONES = (Zone.CLEAN, Zone.LABELED, Zone.ARTIFACTS)
 
 
-def _require(ctl: Control, sid: str) -> dict:
+def _require(ctl: Control, sid: str) -> dict[str, Any]:
     if not is_valid(sid, "sup"):
         raise Refused(f"{sid!r} is not a supplier id")
     sup = ctl.get_supplier(sid)
@@ -30,7 +31,7 @@ def _require(ctl: Control, sid: str) -> dict:
     return sup
 
 
-def add_supplier(ctx: Context, name: str, profile: dict | None = None) -> dict:
+def add_supplier(ctx: Context, name: str, profile: dict[str, Any] | None = None) -> dict[str, Any]:
     name = (name or "").strip()
     if not name:
         raise Refused("a supplier needs a name")
@@ -47,7 +48,7 @@ def add_supplier(ctx: Context, name: str, profile: dict | None = None) -> dict:
     return {"supplier_id": sid, "name": name, "kms_key_arn": arn}
 
 
-def list_suppliers(ctx: Context) -> dict:
+def list_suppliers(ctx: Context) -> dict[str, Any]:
     ctl = _data.control(ctx)
     rows = []
     for s in ctl.list_suppliers():
@@ -121,7 +122,7 @@ def remove_supplier(
     *,
     confirm: str | None = None,
     confirm_supplier: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Class 2. Key disabled now and deleted in 30 days; cleaned data deleted; grants revoked."""
     ctl = _data.control(ctx)
     sup = _require(ctl, sid)
@@ -209,7 +210,7 @@ def remove_supplier(
     }
 
 
-def restore_supplier(ctx: Context, sid: str) -> dict:
+def restore_supplier(ctx: Context, sid: str) -> dict[str, Any]:
     """Bring the key back inside the 30-day window and re-enable the grants removal revoked."""
     ctl = _data.control(ctx)
     sup = _require(ctl, sid)

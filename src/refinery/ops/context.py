@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import boto3
 
@@ -24,7 +25,7 @@ class StageSettings:
     labeler_emails: list[str] = field(default_factory=list)
     budget_usd: float = 100.0
     protected: bool = False
-    extra: dict = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
     @staticmethod
     def path(stage: str, base: Path = CONFIG_DIR) -> Path:
@@ -76,7 +77,7 @@ def make_context(
     profile: str | None = None,
     region: str | None = None,
     config_dir: Path = CONFIG_DIR,
-    **flags,
+    **flags: Any,
 ) -> Context:
     ss = StageSettings.load(stage, config_dir)
     prof = profile or ss.profile

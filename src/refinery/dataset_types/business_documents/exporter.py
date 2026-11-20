@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from refinery.core.models import Record
 from refinery.dataset_types.business_documents.policy import TASK
 
 
-def export(record: Record) -> dict:
+def export(record: Record) -> dict[str, Any]:
     final = (record.labels or {}).get("final") or {}
     return {
         "text": record.content["text"],

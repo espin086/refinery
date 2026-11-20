@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Any
 
 from refinery.aws.clients import client
 from refinery.aws.control import Control
@@ -29,7 +30,7 @@ def _key_from_body(body: str) -> str | None:
     return None
 
 
-def _start_one(body: str, settings, control: Control, sfn) -> dict:
+def _start_one(body: str, settings: Any, control: Control, sfn: Any) -> dict[str, Any]:
     key = _key_from_body(body)
     m = _KEY.match(key or "")
     if not m or not (is_valid(m[1], "sup") and is_valid(m[2], "run")):
@@ -66,7 +67,7 @@ def _start_one(body: str, settings, control: Control, sfn) -> dict:
     return {"started": rid}
 
 
-def handler(event, context=None) -> dict:
+def handler(event: Any, context: Any = None) -> dict[str, Any]:
     settings = c.settings()
     control = Control(settings)
     sfn = client("stepfunctions", settings)

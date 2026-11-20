@@ -18,7 +18,7 @@ from refinery.aws.groundtruth import parse_s3_uri
 ANSWER_FIELD = "category"  # name of the crowd-classifier in dataset_types._common.gt_template
 
 
-def parse_answer(content: str | dict) -> str | None:
+def parse_answer(content: str | dict[str, Any]) -> str | None:
     """`{"category": {"label": "x"}}` -> `x`. Returns None for an unreadable answer."""
     try:
         obj = json.loads(content) if isinstance(content, str) else content
@@ -36,7 +36,7 @@ def majority(labels: list[str]) -> str | None:
     return sorted(v for v, c in counts.items() if c == top)[0]
 
 
-def consolidate_item(item: dict, label_attribute: str) -> dict:
+def consolidate_item(item: dict[str, Any], label_attribute: str) -> dict[str, Any]:
     answers = []
     for ann in item.get("annotations", []):
         label = parse_answer(ann.get("annotationData", {}).get("content", ""))
@@ -55,7 +55,9 @@ def consolidate_item(item: dict, label_attribute: str) -> dict:
     }
 
 
-def handler(event: dict, context: Any = None, s3_client: Any = None) -> list[dict]:
+def handler(
+    event: dict[str, Any], context: Any = None, s3_client: Any = None
+) -> list[dict[str, Any]]:
     bucket, key = parse_s3_uri(event["payload"]["s3Uri"])
     s3 = s3_client or boto3.client("s3")
     items = json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())

@@ -37,7 +37,7 @@ class FireworksError(RuntimeError):
     pass
 
 
-def load_vllm_spec(path: Path = VLLM_TOML) -> dict:
+def load_vllm_spec(path: Path = VLLM_TOML) -> dict[str, Any]:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
@@ -56,7 +56,7 @@ def parse_deadline(name: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def redact_headers(headers: dict) -> dict:
+def redact_headers(headers: dict[str, Any]) -> dict[str, Any]:
     return {k: ("Bearer ***" if k.lower() == "authorization" else v) for k, v in headers.items()}
 
 
@@ -75,16 +75,18 @@ class Client:
         self._open = opener
         self.dry_run = dry_run
         self._clock = clock
-        self.sent: list[dict] = []
+        self.sent: list[dict[str, Any]] = []
 
     @property
     def account_path(self) -> str:
         return f"/v1/accounts/{self.account_id}"
 
-    def _headers(self) -> dict:
+    def _headers(self) -> dict[str, Any]:
         return {"Authorization": f"Bearer {self._key}", "Content-Type": "application/json"}
 
-    def request(self, method: str, path: str, body: dict | None = None, timeout: int = 60) -> dict:
+    def request(
+        self, method: str, path: str, body: dict[str, Any] | None = None, timeout: int = 60
+    ) -> dict[str, Any]:
         url = BASE_URL + path if path.startswith("/") else path
         headers = self._headers()
         self.sent.append(
@@ -115,7 +117,9 @@ class Client:
 
 
 # -- adapter upload -------------------------------------------------------------------------
-def check_adapter_files(directory: Path, expected_sha256: dict[str, str] | None = None) -> dict:
+def check_adapter_files(
+    directory: Path, expected_sha256: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Only the two adapter files may be sent; rank 4..64; SHA-256 must match the model card."""
     from refinery.models.security import (
         ModelSecurityError,
@@ -193,9 +197,9 @@ def container_deployment_request(
     name: str,
     base_model_dir: str,
     adapter_model: str,
-    spec: dict | None = None,
+    spec: dict[str, Any] | None = None,
     base_model_url: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """THE one place the bring-your-own-container vLLM deployment request is built.
 
     A Fireworks deployment running our own container with vLLM is confirmed (owner). The field
@@ -236,7 +240,7 @@ def container_deployment_request(
     }
 
 
-def engine_deployment_request(*, name: str, adapter_model: str, base_model: str) -> dict:
+def engine_deployment_request(*, name: str, adapter_model: str, base_model: str) -> dict[str, Any]:
     """Fallback `--engine fireworks`: Fireworks' own engine, base plus our uploaded adapter.
 
     UNVERIFIED field names (confirm on first deploy).
@@ -251,13 +255,15 @@ def engine_deployment_request(*, name: str, adapter_model: str, base_model: str)
     }
 
 
-def create_deployment(client: Client, deployment_id: str, request: dict) -> dict:
+def create_deployment(
+    client: Client, deployment_id: str, request: dict[str, Any]
+) -> dict[str, Any]:
     body = {k: v for k, v in request.items() if not k.startswith("_")}
     q = urllib.parse.urlencode({"deploymentId": safe_id(deployment_id)})
     return client.request("POST", f"{client.account_path}/deployments?{q}", body)
 
 
-def load_adapter(client: Client, deployment_name: str, adapter_model: str) -> dict:
+def load_adapter(client: Client, deployment_name: str, adapter_model: str) -> dict[str, Any]:
     """Attach an uploaded adapter to a deployment (Fireworks engine). UNVERIFIED path."""
     return client.request(
         "POST",
@@ -266,15 +272,15 @@ def load_adapter(client: Client, deployment_name: str, adapter_model: str) -> di
     )
 
 
-def get_deployment(client: Client, deployment_id: str) -> dict:
+def get_deployment(client: Client, deployment_id: str) -> dict[str, Any]:
     return client.request("GET", f"{client.account_path}/deployments/{deployment_id}")
 
 
-def delete_deployment(client: Client, deployment_id: str) -> dict:
+def delete_deployment(client: Client, deployment_id: str) -> dict[str, Any]:
     return client.request("DELETE", f"{client.account_path}/deployments/{deployment_id}")
 
 
-def list_deployments(client: Client) -> list[dict]:
+def list_deployments(client: Client) -> list[dict[str, Any]]:
     resp = client.request("GET", f"{client.account_path}/deployments")
     return list(resp.get("deployments", []))
 
@@ -285,7 +291,7 @@ def wait_ready(
     timeout_s: int = 1800,
     poll_s: int = 15,
     sleep: Callable[[float], None] = time.sleep,
-) -> dict:
+) -> dict[str, Any]:
     waited = 0
     while True:
         d = get_deployment(client, deployment_id)
@@ -303,11 +309,11 @@ def wait_ready(
 def chat(
     client: Client,
     model: str,
-    messages: list[dict],
+    messages: list[dict[str, Any]],
     *,
     max_tokens: int = 64,
     clock: Callable[[], float] = time.monotonic,
-) -> dict:
+) -> dict[str, Any]:
     """OpenAI-compatible chat completion; returns text, token usage and latency."""
     body = {"model": model, "messages": messages, "temperature": 0, "max_tokens": max_tokens}
     t0 = clock()

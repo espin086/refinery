@@ -15,6 +15,7 @@ import sys
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from typing import Any, cast
 
 from botocore.exceptions import ClientError
 
@@ -35,9 +36,9 @@ def _exec(
     cmd: list[str],
     *,
     cwd: Path | None = None,
-    envvars: dict | None = None,
+    envvars: dict[str, Any] | None = None,
     stream: bool = False,
-) -> subprocess.CompletedProcess:
+) -> subprocess.CompletedProcess[str]:
     """Run a command. `stream` shows its output live on stderr (long applies)."""
     if stream:
         return subprocess.run(  # noqa: S603
@@ -49,8 +50,12 @@ def _exec(
 
 
 def run(
-    cmd: list[str], *, cwd=None, envvars=None, stream: bool = False
-) -> subprocess.CompletedProcess:
+    cmd: list[str],
+    *,
+    cwd: Path | None = None,
+    envvars: dict[str, Any] | None = None,
+    stream: bool = False,
+) -> subprocess.CompletedProcess[str]:
     try:
         r = _exec(cmd, cwd=cwd, envvars=envvars, stream=stream)
     except FileNotFoundError:
@@ -88,7 +93,7 @@ def bootstrap_dir(ctx: Context, account: str) -> Path:
     return Path(ctx.config_dir) / "bootstrap" / f"{account}-{ctx.stage_settings.region}"
 
 
-def process_vars(ctx: Context, extra: dict | None = None) -> dict:
+def process_vars(ctx: Context, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     """Variables for terraform and aws subprocesses: the stage's profile and region."""
     base = dict(os.environ)
     ss = ctx.stage_settings
@@ -180,7 +185,7 @@ def declared_variables(component: str) -> set[str]:
     return set(re.findall(r'^variable\s+"(\w+)"', text, flags=re.M))
 
 
-def write_var_file(ctx: Context, component: str, values: dict) -> Path:
+def write_var_file(ctx: Context, component: str, values: dict[str, Any]) -> Path:
     """One generated -var-file JSON with only the variables the stack declares."""
     declared = declared_variables(component)
     data = {k: v for k, v in values.items() if k in declared and v is not None}
@@ -190,7 +195,7 @@ def write_var_file(ctx: Context, component: str, values: dict) -> Path:
     return p
 
 
-def _cenv(ctx: Context, component: str) -> dict:
+def _cenv(ctx: Context, component: str) -> dict[str, Any]:
     return process_vars(ctx, {"TF_DATA_DIR": str(workdir(ctx) / "data" / component)})
 
 
@@ -214,7 +219,7 @@ def init(ctx: Context, component: str, account: str) -> None:
     )
 
 
-def summarize_plan(plan_json: dict) -> dict:
+def summarize_plan(plan_json: dict[str, Any]) -> dict[str, Any]:
     """Counts like terraform's own line: a replace counts once as add and once as destroy."""
     add = change = destroy = 0
     destroy_types: Counter[str] = Counter()
@@ -238,7 +243,7 @@ def summarize_plan(plan_json: dict) -> dict:
     }
 
 
-def plan(ctx: Context, component: str, var_file: Path, *, destroy: bool = False) -> dict:
+def plan(ctx: Context, component: str, var_file: Path, *, destroy: bool = False) -> dict[str, Any]:
     """terraform plan -out, then summarize `terraform show -json` of the saved plan."""
     pf = workdir(ctx) / f"{component}{'.destroy' if destroy else ''}.tfplan"
     cmd = [
@@ -280,16 +285,16 @@ def apply_plan(ctx: Context, component: str, plan_file: str | Path) -> None:
     )
 
 
-def output(ctx: Context, component: str) -> dict:
+def output(ctx: Context, component: str) -> dict[str, Any]:
     r = run(
         ["terraform", f"-chdir={stack_dir(component)}", "output", "-json", "-no-color"],
         envvars=_cenv(ctx, component),
     )
-    return json.loads(r.stdout or "{}")
+    return cast(dict[str, Any], json.loads(r.stdout or "{}"))
 
 
 # -- state inspection (no terraform needed) ---------------------------------------------------
-def state_info(ctx: Context, account: str, component: str) -> dict:
+def state_info(ctx: Context, account: str, component: str) -> dict[str, Any]:
     """Is the component up? Read its state file from the state bucket."""
     s3 = ctx.session.client("s3", region_name=ctx.stage_settings.region)
     try:
@@ -314,10 +319,13 @@ def state_info(ctx: Context, account: str, component: str) -> dict:
 def read_state_bytes(ctx: Context, account: str, component: str) -> bytes | None:
     s3 = ctx.session.client("s3", region_name=ctx.stage_settings.region)
     try:
-        return s3.get_object(
-            Bucket=state_bucket(account, ctx.stage_settings.region),
-            Key=state_key(ctx.stage, component),
-        )["Body"].read()
+        return cast(
+            bytes,
+            s3.get_object(
+                Bucket=state_bucket(account, ctx.stage_settings.region),
+                Key=state_key(ctx.stage, component),
+            )["Body"].read(),
+        )
     except ClientError:
         return None
 
@@ -327,7 +335,7 @@ def _cache(ctx: Context, component: str) -> Path:
     return workdir(ctx) / f"{component}.outputs.json"
 
 
-def cache_outputs(ctx: Context, component: str, outs: dict) -> None:
+def cache_outputs(ctx: Context, component: str, outs: dict[str, Any]) -> None:
     _cache(ctx, component).write_text(json.dumps(outs))
 
 
@@ -335,14 +343,14 @@ def drop_outputs(ctx: Context, component: str) -> None:
     _cache(ctx, component).unlink(missing_ok=True)
 
 
-def cached_outputs(ctx: Context, component: str) -> dict | None:
+def cached_outputs(ctx: Context, component: str) -> dict[str, Any] | None:
     p = _cache(ctx, component)
     return json.loads(p.read_text()) if p.exists() else None
 
 
 def merge_outputs(ctx: Context, live: list[str]) -> Path:
     """Write ~/.refinery/<stage>.json from the cached outputs of every live component."""
-    merged: dict = {}
+    merged: dict[str, Any] = {}
     for comp in STACK_ORDER:
         if comp in live:
             merged.update(cached_outputs(ctx, comp) or {})
@@ -354,6 +362,6 @@ def merge_outputs(ctx: Context, live: list[str]) -> Path:
     return p
 
 
-def flat(outs: dict) -> dict:
+def flat(outs: dict[str, Any]) -> dict[str, Any]:
     """terraform output -json entries to plain values."""
     return {k: (v["value"] if isinstance(v, dict) and "value" in v else v) for k, v in outs.items()}

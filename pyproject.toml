@@ -98,7 +98,15 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF", "S"]
 ".github/scripts/**" = ["S310"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 packages = ["refinery"]
 strict = true
 warn_unreachable = true
+
+[[tool.mypy.overrides]]
+# Third-party libraries that ship no type stubs here.
+module = [
+    "boto3.*", "botocore.*", "moto.*", "huggingface_hub.*", "pandas.*", "pyarrow.*",
+    "playwright.*", "transformers.*", "peft.*", "trl.*", "torch.*", "datasets.*",
+]
+ignore_missing_imports = true

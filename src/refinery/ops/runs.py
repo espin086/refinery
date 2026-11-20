@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -22,7 +23,7 @@ LABELED_STATES = frozenset({"prelabeled", "verifying", "labeled", "approved", "p
 _sleep = time.sleep
 
 
-def list_runs(ctx: Context, supplier_id: str | None = None) -> dict:
+def list_runs(ctx: Context, supplier_id: str | None = None) -> dict[str, Any]:
     ctl = _data.control(ctx)
     rows = [
         {
@@ -38,7 +39,7 @@ def list_runs(ctx: Context, supplier_id: str | None = None) -> dict:
     return {"runs": rows}
 
 
-def _deid_progress(st, sid: str, rid: str) -> dict:
+def _deid_progress(st: Any, sid: str, rid: str) -> dict[str, Any]:
     keys = [
         k
         for k in st.list_keys(Zone.CLEAN, object_key(Zone.CLEAN, sid, rid, "deid") + "/")
@@ -52,12 +53,12 @@ def _deid_progress(st, sid: str, rid: str) -> dict:
     return {"done": len(keys), "chars": int(chars), "seconds": secs}
 
 
-def _mean_confidence(st, sid: str, rid: str) -> float | None:
+def _mean_confidence(st: Any, sid: str, rid: str) -> float | None:
     conf = [j.confidence for j in _data.read_prelabels(st, sid, rid) if j.confidence is not None]
     return round(sum(conf) / len(conf), 4) if conf else None
 
 
-def _execution(ctx: Context, sid: str, rid: str) -> dict | None:
+def _execution(ctx: Context, sid: str, rid: str) -> dict[str, Any] | None:
     arn = ctx.settings.state_machine_arn
     if not arn:
         return None
@@ -71,7 +72,7 @@ def _execution(ctx: Context, sid: str, rid: str) -> dict | None:
     return None
 
 
-def status(ctx: Context, run_id: str) -> dict:
+def status(ctx: Context, run_id: str) -> dict[str, Any]:
     ctl = _data.control(ctx)
     run = _data.find_run(ctx, run_id, ctl)
     st = _data.storage(ctx)
@@ -123,7 +124,7 @@ def status(ctx: Context, run_id: str) -> dict:
 
 def wait(
     ctx: Context, run_id: str, until: tuple[str, ...], timeout_s: int = 3600, poll_s: int = 15
-) -> dict:
+) -> dict[str, Any]:
     """Poll until the run reaches one of `until`; a stop state ends the wait too (check status)."""
     stop = {"failed", "no-grant", "integrity-failed", "held"}
     deadline = time.monotonic() + timeout_s
@@ -136,7 +137,7 @@ def wait(
         _sleep(poll_s)
 
 
-def start(ctx: Context, run_id: str, from_step: str = "parse") -> dict:
+def start(ctx: Context, run_id: str, from_step: str = "parse") -> dict[str, Any]:
     """Run the pipeline again for an upload. Replaces derived data, so it asks first."""
     if from_step != "parse":
         raise Refused("only `--from parse` is supported: the pipeline always starts at parsing")

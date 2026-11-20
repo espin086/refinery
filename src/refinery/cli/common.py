@@ -112,7 +112,7 @@ def _cell(v: Any) -> str:
     return str(v)
 
 
-def render(result: dict, title: str | None = None) -> None:
+def render(result: dict[str, Any], title: str | None = None) -> None:
     """Scalars as a key/value table; each list of rows as its own table."""
     scalars = {
         k: v
@@ -137,7 +137,7 @@ def render(result: dict, title: str | None = None) -> None:
             out.print(t)
 
 
-def emit(ctx: Context, result: dict, title: str | None = None) -> None:
+def emit(ctx: Context, result: dict[str, Any], title: str | None = None) -> None:
     if ctx.json_output:
         typer.echo(json.dumps(result, default=str))
     elif result:
@@ -157,13 +157,13 @@ def command(
     help: str | None = None,
     skip: tuple[str, ...] = (),
     **typer_kwargs: Any,
-) -> Callable[[Callable[..., dict]], Callable[..., None]]:
+) -> Callable[[Callable[..., dict[str, Any]]], Callable[..., None]]:
     """Register `fn(ctx, **options) -> dict` as a command with the global options added.
 
     `skip` names global options the command defines itself (`dataset export --profile`).
     """
 
-    def deco(fn: Callable[..., dict]) -> Callable[..., None]:
+    def deco(fn: Callable[..., dict[str, Any]]) -> Callable[..., None]:
         sig = inspect.signature(fn)
         hints = typing.get_type_hints(fn, include_extras=True)
         params = list(sig.parameters.values())[1:]  # the first parameter is the Context

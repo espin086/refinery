@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sys
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -26,7 +26,7 @@ def set_(
         bool, typer.Option("--from-stdin", help="Read the value from stdin.")
     ] = False,
     value_argument: Annotated[list[str] | None, typer.Argument(hidden=True)] = None,
-) -> dict:
+) -> dict[str, Any]:
     """Store a secret. The value comes from a hidden prompt or stdin, never from an argument."""
     if value_argument:  # never echo it back (a usage error would print the argument)
         err.print(
@@ -46,12 +46,12 @@ def set_(
 
 
 @command(app, "list")
-def list_(ctx: Context) -> dict:
+def list_(ctx: Context) -> dict[str, Any]:
     """Names and last change; never the values."""
     return ops_secrets.list_secrets(ctx)
 
 
 @command(app, "delete")
-def delete(ctx: Context, name: Name) -> dict:
+def delete(ctx: Context, name: Name) -> dict[str, Any]:
     """Delete a secret (asks first)."""
     return ops_secrets.delete_secret(ctx, name)

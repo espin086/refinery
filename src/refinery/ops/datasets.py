@@ -10,6 +10,7 @@ import time
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, cast
 
 from refinery.core import publish as pub
 from refinery.core import recall as recall_core
@@ -37,7 +38,7 @@ def parse_ref(ref: str) -> tuple[str, str]:
 
 
 # -- publish -----------------------------------------------------------------------------------
-def _final_records(st, sid: str, rid: str) -> tuple[list[Record], str]:
+def _final_records(st: Any, sid: str, rid: str) -> tuple[list[Record], str]:
     """Final records when labels were consolidated; otherwise clean records with model labels."""
     final = _data.read_records(st, Zone.LABELED, sid, rid, "final")
     if final:
@@ -46,7 +47,7 @@ def _final_records(st, sid: str, rid: str) -> tuple[list[Record], str]:
     return clean, "prelabeled"
 
 
-def _with_model_labels(records: list[Record], judgments, task: str) -> list[Record]:
+def _with_model_labels(records: list[Record], judgments: Any, task: str) -> list[Record]:
     best = {}
     for j in sorted(
         (j for j in judgments if j.task == task and j.source == "model"), key=lambda j: j.at
@@ -61,7 +62,7 @@ def _with_model_labels(records: list[Record], judgments, task: str) -> list[Reco
     return out
 
 
-def _combine_recall(runs) -> dict:
+def _combine_recall(runs: Any) -> dict[str, Any]:
     scores = []
     for r in runs:
         by = r.stats.get("recall_by_label") or {}
@@ -79,7 +80,7 @@ def _combine_recall(runs) -> dict:
     return {"recall": min(rec) if rec else None, "by_label": {}}
 
 
-def publish(ctx: Context, dataset_type: str, version: str, run_ids: list[str]) -> dict:
+def publish(ctx: Context, dataset_type: str, version: str, run_ids: list[str]) -> dict[str, Any]:
     if not pub.is_valid_version(version):
         raise Refused(
             f"invalid version {version!r}; versions look like 2026.12.1 (YYYY.MM.N, N >= 1)"
@@ -122,8 +123,8 @@ def publish(ctx: Context, dataset_type: str, version: str, run_ids: list[str]) -
             "runs": [r.run_id for r in runs],
         }
 
-    shards: list[dict] = []
-    lineage_in: list[dict] = []
+    shards: list[dict[str, Any]] = []
+    lineage_in: list[dict[str, Any]] = []
     source_mix: Counter[str] = Counter()
     seen: Counter[str] = Counter()
     total = human = labeled = excluded = 0
@@ -254,11 +255,11 @@ def publish(ctx: Context, dataset_type: str, version: str, run_ids: list[str]) -
 
 
 # -- verify ------------------------------------------------------------------------------------
-def _manifest(st, dataset_type: str, version: str) -> dict:
+def _manifest(st: Any, dataset_type: str, version: str) -> dict[str, Any]:
     key = dataset_key(dataset_type, version, "manifest.json")
     if not st.exists(Zone.DATASETS, key):
         raise Refused(f"{dataset_type}@{version} does not exist")
-    return st.get_json(Zone.DATASETS, key)
+    return cast(dict[str, Any], st.get_json(Zone.DATASETS, key))
 
 
 def _shard_key(dataset_type: str, version: str, name: str) -> str:
@@ -266,7 +267,7 @@ def _shard_key(dataset_type: str, version: str, name: str) -> str:
     return dataset_key(dataset_type, version, *parts)
 
 
-def verify(ctx: Context, dataset_type: str, version: str) -> dict:
+def verify(ctx: Context, dataset_type: str, version: str) -> dict[str, Any]:
     st = _data.storage(ctx)
     man = _manifest(st, dataset_type, version)
     problems, records = [], 0
@@ -292,7 +293,9 @@ def verify(ctx: Context, dataset_type: str, version: str) -> dict:
 
 
 # -- share -------------------------------------------------------------------------------------
-def share(ctx: Context, dataset_type: str, version: str, buyer_id: str, days: float = 7) -> dict:
+def share(
+    ctx: Context, dataset_type: str, version: str, buyer_id: str, days: float = 7
+) -> dict[str, Any]:
     ctl = _data.control(ctx)
     st = _data.storage(ctx)
     _manifest(st, dataset_type, version)
@@ -336,7 +339,9 @@ def _split_bucket(record_id: str) -> float:
     return int.from_bytes(digest[:8], "big") / 2**64
 
 
-def _fireworks_line(row: dict, categories) -> tuple[dict, dict] | None:
+def _fireworks_line(
+    row: dict[str, Any], categories: Any
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
     from refinery.training.data import INSTRUCTION
 
     meta = row.get("metadata") or {}
@@ -362,7 +367,7 @@ def export(
     profile: str = "fireworks",
     split: str = "train",
     dest: str,
-) -> dict:
+) -> dict[str, Any]:
     """Write one split. Files: `<split>.jsonl` and, for fireworks, `<split>.ids.jsonl` beside it."""
     if profile not in {"fireworks", "default"}:
         raise Refused("--profile must be fireworks or default")
@@ -371,7 +376,7 @@ def export(
     plugin = registry.get(dataset_type)
     st = _data.storage(ctx)
     man = _manifest(st, dataset_type, version)
-    rows: list[dict] = []
+    rows: list[dict[str, Any]] = []
     for s in man["shards"]:
         rows.extend(
             sharding.from_jsonl_gz(
@@ -384,8 +389,8 @@ def export(
         is_eval = _split_bucket(rid) < EVAL_FRACTION
         if (split == "eval") == is_eval:
             keep.append(r)
-    lines: list[dict] = []
-    ids: list[dict] = []
+    lines: list[dict[str, Any]] = []
+    ids: list[dict[str, Any]] = []
     if profile == "fireworks":
         for r in keep:
             made = _fireworks_line(r, plugin.categories)
@@ -401,7 +406,7 @@ def export(
     body = "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines).encode()
     ids_body = "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in ids).encode()
     data_name, ids_name = f"{split}.jsonl", f"{split}.ids.jsonl"
-    out: dict = {
+    out: dict[str, Any] = {
         "dataset_type": dataset_type,
         "version": version,
         "profile": profile,

@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass, field
 from enum import IntEnum
 from pathlib import Path
+from typing import Any
 
 import typer
 from rich.console import Console
@@ -146,7 +147,7 @@ def audit_local(config_dir: Path, plan: Plan, outcome: str) -> Path:
     return p
 
 
-def backup_items(config_dir: Path, stage: str, items: list[dict]) -> Path:
+def backup_items(config_dir: Path, stage: str, items: list[dict[str, Any]]) -> Path:
     """Write a control-table export before a data-loss action."""
     d = config_dir / "backups"
     d.mkdir(parents=True, exist_ok=True)

@@ -35,7 +35,7 @@ def supplier_for(key: str, seed: str = SEED) -> str:
     return "A" if hashlib.sha256(f"{seed}:split:{key}".encode()).digest()[0] % 2 == 0 else "B"
 
 
-def _jsonable(row: dict) -> dict:
+def _jsonable(row: dict[str, Any]) -> dict[str, Any]:
     out = {}
     for k, v in row.items():
         out[k] = v.item() if hasattr(v, "item") else v
@@ -62,10 +62,10 @@ def spans_ok(raw: Any, text_len: int) -> bool:
         return False
 
 
-def _load(data_dir: Path):
+def _load(data_dir: Path) -> tuple[Any, Any, Any]:
     import pandas as pd
 
-    def read(*names: str):
+    def read(*names: str) -> Any:
         return pd.concat([pd.read_parquet(data_dir / n) for n in names], ignore_index=True)
 
     return (
@@ -75,7 +75,7 @@ def _load(data_dir: Path):
     )
 
 
-def select(data_dir: Path, seed: str = SEED) -> dict[str, list[tuple[str, dict]]]:
+def select(data_dir: Path, seed: str = SEED) -> dict[str, list[tuple[str, dict[str, Any]]]]:
     """(key, row) lists per source, in a stable order."""
     nem, gre, bit = _load(data_dir)
     nem = nem.drop_duplicates("uid")
@@ -105,7 +105,7 @@ def select(data_dir: Path, seed: str = SEED) -> dict[str, list[tuple[str, dict]]
     return {"nemotron": nem_rows, "gretel": gre_rows, "bitext": bit_rows}
 
 
-def build(data_dir: Path, out_dir: Path, seed: str = SEED) -> dict:
+def build(data_dir: Path, out_dir: Path, seed: str = SEED) -> dict[str, Any]:
     out = Path(out_dir)
     (out / "upload").mkdir(parents=True, exist_ok=True)
     sel = select(Path(data_dir), seed)

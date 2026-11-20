@@ -12,6 +12,7 @@ import json
 import tempfile
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,7 @@ def _hf_token(ctx: Any) -> str | None:
         return None
 
 
-def resolve_revision(repo: str, api: Any = None) -> dict:
+def resolve_revision(repo: str, api: Any = None) -> dict[str, Any]:
     """Current head commit of an allowlisted repo, for the operator to review and pin."""
     entry = security.check_repo(repo)
     if api is None:
@@ -71,12 +72,12 @@ def import_model(
     api: Any = None,
     s3: Any = None,
     download: Callable[..., Path] = _download_default,
-) -> dict:
+) -> dict[str, Any]:
     plan = security.verify_revision(repo, revision, api)
     client, bucket = _artifacts(ctx, s3)
     token = _hf_token(ctx)
     prefix = model_prefix(repo, revision)
-    files: list[dict] = []
+    files: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="refinery-model-") as tmp:
         for info in plan["files"]:
             local = download(repo, info["path"], revision, token, Path(tmp))
@@ -98,7 +99,7 @@ def import_model(
     return {"s3_prefix": f"s3://{bucket}/{prefix}", "provenance": prov}
 
 
-def get_provenance(ctx: Any, repo: str, revision: str, *, s3: Any = None) -> dict | None:
+def get_provenance(ctx: Any, repo: str, revision: str, *, s3: Any = None) -> dict[str, Any] | None:
     client, bucket = _artifacts(ctx, s3)
     try:
         body = client.get_object(
@@ -111,7 +112,7 @@ def get_provenance(ctx: Any, repo: str, revision: str, *, s3: Any = None) -> dic
     return dict(json.loads(body["Body"].read()))
 
 
-def list_models(ctx: Any, *, s3: Any = None) -> list[dict]:
+def list_models(ctx: Any, *, s3: Any = None) -> list[dict[str, Any]]:
     client, bucket = _artifacts(ctx, s3)
     out = []
     pager = client.get_paginator("list_objects_v2")
@@ -127,7 +128,7 @@ def list_models(ctx: Any, *, s3: Any = None) -> list[dict]:
     return out
 
 
-def verify_model(ctx: Any, repo: str, revision: str, *, s3: Any = None) -> dict:
+def verify_model(ctx: Any, repo: str, revision: str, *, s3: Any = None) -> dict[str, Any]:
     """Re-check the S3 copy: file set, names, SHA-256 and safetensors headers."""
     security.check_repo(repo)
     security.check_revision_format(revision)
@@ -149,7 +150,7 @@ def verify_model(ctx: Any, repo: str, revision: str, *, s3: Any = None) -> dict:
     for path, f in listed.items():
         h = hashlib.sha256()
         body = client.get_object(Bucket=bucket, Key=prefix + path)["Body"]
-        for chunk in iter(lambda b=body: b.read(1 << 20), b""):
+        for chunk in iter(partial(body.read, 1 << 20), b""):
             h.update(chunk)
         if h.hexdigest() != f["sha256"]:
             raise ModelSecurityError(f"{path}: SHA-256 differs from provenance.json")

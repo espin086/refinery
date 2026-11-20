@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from typing import Any
 
 from refinery.aws.comprehend import ComprehendDetector
 from refinery.aws.control import Control
@@ -20,12 +21,12 @@ from refinery.dataset_types import registry
 from refinery.handlers import _common as c
 
 
-def _default_factory(settings: Settings) -> list:
+def _default_factory(settings: Settings) -> list[Any]:
     return [ComprehendDetector()] if settings.ner == "comprehend" else []
 
 
 # Tests replace this to inject a stub NER detector.
-detector_factory: Callable[[Settings], list] = _default_factory
+detector_factory: Callable[[Settings], list[Any]] = _default_factory
 
 
 def _local(text: str) -> list[Entity]:
@@ -34,11 +35,11 @@ def _local(text: str) -> list[Entity]:
 
 def deidentify_records(
     records: list[Record],
-    dt,
+    dt: Any,
     secret: bytes,
-    detectors: list,
+    detectors: list[Any],
     truth: dict[str, list[Span]],
-) -> tuple[list[Record], dict, dict | None]:
+) -> tuple[list[Record], dict[str, Any], dict[str, Any] | None]:
     """Pure-ish core of the handler: returns clean records, stats and the recall score."""
     flat: list[str] = []
     spans_of: list[list[str]] = []
@@ -51,7 +52,7 @@ def deidentify_records(
     out: list[Record] = []
     by_type: dict[str, int] = {}
     total = 0
-    scores: list[dict] = []
+    scores: list[dict[str, Any]] = []
     pos = 0
     for r, texts in zip(records, spans_of, strict=True):
         new_texts: list[str] = []
@@ -87,7 +88,7 @@ def deidentify_records(
     return out, stats, (recall.combine(scores) if scores else None)
 
 
-def handler(event, context=None) -> dict:
+def handler(event: Any, context: Any = None) -> dict[str, Any]:
     t0 = time.time()
     settings = c.settings()
     sid, rid, dtype = c.ctx_ids(event)
@@ -153,7 +154,12 @@ def handler(event, context=None) -> dict:
         seconds=round(secs, 3),
     )
     c.emf("deidentify", dtype, records=len(records), chars=chars, seconds=secs)
-    result = {"shard": shard, "records": len(records), "chars": chars, "seconds": round(secs, 3)}
+    result: dict[str, Any] = {
+        "shard": shard,
+        "records": len(records),
+        "chars": chars,
+        "seconds": round(secs, 3),
+    }
     if rec_score is not None:
         result["recall"] = {k: rec_score[k] for k in ("truth", "caught", "recall")}
     return result

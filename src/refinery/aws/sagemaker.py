@@ -47,8 +47,8 @@ def start_training(
     output_s3_uri: str,
     checkpoint_s3_uri: str,
     source_s3_uri: str,
-    hyperparameters: dict,
-    tags: dict,
+    hyperparameters: dict[str, Any],
+    tags: dict[str, Any],
 ) -> str:
     max_run = int(max_hours * 3600)
     hp = {
@@ -106,7 +106,7 @@ def start_training(
     return str(resp["TrainingJobArn"])
 
 
-def describe(session: Any, job_name: str) -> dict:
+def describe(session: Any, job_name: str) -> dict[str, Any]:
     r = session.client("sagemaker").describe_training_job(TrainingJobName=job_name)
     return {
         "status": r["TrainingJobStatus"],
@@ -122,7 +122,7 @@ def stop(session: Any, job_name: str) -> None:
     session.client("sagemaker").stop_training_job(TrainingJobName=job_name)
 
 
-def read_evaluation(session: Any, output_s3_uri: str, job_name: str) -> dict:
+def read_evaluation(session: Any, output_s3_uri: str, job_name: str) -> dict[str, Any]:
     bucket, prefix = parse_s3_uri(f"{output_s3_uri.rstrip('/')}/{job_name}/output/model.tar.gz")
     data = session.client("s3").get_object(Bucket=bucket, Key=prefix)["Body"].read()
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
@@ -134,11 +134,11 @@ def read_evaluation(session: Any, output_s3_uri: str, job_name: str) -> dict:
     raise FileNotFoundError("evaluation.json not found in model.tar.gz")
 
 
-def overdue_jobs(session: Any, name_prefix: str, now: float | None = None) -> list[dict]:
+def overdue_jobs(session: Any, name_prefix: str, now: float | None = None) -> list[dict[str, Any]]:
     """InProgress jobs named `name_prefix*` whose `refinery:deadline` tag is in the past."""
     sm = session.client("sagemaker")
     now = time.time() if now is None else now
-    out: list[dict] = []
+    out: list[dict[str, Any]] = []
     paginator = sm.get_paginator("list_training_jobs")
     for page in paginator.paginate(StatusEquals="InProgress", NameContains=name_prefix):
         for j in page["TrainingJobSummaries"]:

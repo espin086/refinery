@@ -11,6 +11,7 @@ import json
 import os
 import re
 from importlib import resources
+from typing import Any, cast
 from urllib.parse import parse_qs
 
 from refinery.aws.control import Control, is_expired
@@ -56,7 +57,7 @@ class NotFoundError(Exception):
     pass
 
 
-def _resp(status: int, body: str, headers: dict | None = None) -> dict:
+def _resp(status: int, body: str, headers: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
         "statusCode": status,
         "headers": {**_CORS, **(headers or {"Content-Type": "application/json"})},
@@ -65,20 +66,20 @@ def _resp(status: int, body: str, headers: dict | None = None) -> dict:
     }
 
 
-def _json(obj: dict) -> dict:
+def _json(obj: dict[str, Any]) -> dict[str, Any]:
     return _resp(200, json.dumps(obj))
 
 
-def _not_found() -> dict:
+def _not_found() -> dict[str, Any]:
     return _resp(404, '{"error":"not found"}', {"Content-Type": "application/json"})
 
 
-def _page(name: str) -> dict:
+def _page(name: str) -> dict[str, Any]:
     html = resources.files("refinery.handlers").joinpath("web", name).read_text("utf-8")
     return _resp(200, html, _HTML_HEADERS)
 
 
-def _body(event: dict) -> dict:
+def _body(event: dict[str, Any]) -> dict[str, Any]:
     raw = event.get("body") or ""
     if event.get("isBase64Encoded"):
         raw = base64.b64decode(raw).decode("utf-8")
@@ -91,7 +92,7 @@ def _body(event: dict) -> dict:
     return obj
 
 
-def _query(event: dict) -> dict[str, str]:
+def _query(event: dict[str, Any]) -> dict[str, str]:
     q = event.get("queryStringParameters")
     if q is None:
         q = {k: v[0] for k, v in parse_qs(event.get("rawQueryString") or "").items()}
@@ -102,7 +103,7 @@ def _part_size() -> int:
     return max(MIN_PART, int(os.environ.get("REFINERY_PART_SIZE", DEFAULT_PART)))
 
 
-def _name(value) -> str:
+def _name(value: Any) -> str:
     if not isinstance(value, str) or not _SAFE.fullmatch(value) or value.startswith("."):
         raise NotFoundError
     if value in {"manifest.json"} or ".." in value:
@@ -111,40 +112,40 @@ def _name(value) -> str:
 
 
 class Broker:
-    def __init__(self, event: dict) -> None:
+    def __init__(self, event: dict[str, Any]) -> None:
         self.event = event
         self.settings = c.settings()
         self.control = Control(self.settings)
 
     # -- token helpers -----------------------------------------------------------------------
-    def _token(self, raw: str, direction: str) -> dict:
+    def _token(self, raw: str, direction: str) -> dict[str, Any]:
         t = self.control.get_token(raw)
         if t is None or t.get("direction") != direction:
             raise NotFoundError
         return t
 
-    def _upload_storage(self, t: dict) -> Storage:
+    def _upload_storage(self, t: dict[str, Any]) -> Storage:
         return Storage(self.settings, session_for(t["supplier_id"], t["run_id"], self.settings))
 
-    def _kms(self, t: dict) -> str:
+    def _kms(self, t: dict[str, Any]) -> str:
         sup = self.control.get_supplier(t["supplier_id"])
         if not sup:
             raise NotFoundError
-        return sup["kms_key_arn"]
+        return cast(str, sup["kms_key_arn"])
 
-    def _key(self, t: dict, name: str) -> str:
+    def _key(self, t: dict[str, Any], name: str) -> str:
         return object_key(Zone.QUARANTINE, t["supplier_id"], t["run_id"], "upload", name)
 
-    def _registered(self, t: dict, upload_id, key) -> None:
+    def _registered(self, t: dict[str, Any], upload_id: Any, key: Any) -> None:
         if not isinstance(upload_id, str) or t.get("uploads", {}).get(upload_id) != key:
             raise NotFoundError
 
     # -- upload routes -----------------------------------------------------------------------
-    def upload_page(self, raw: str) -> dict:
+    def upload_page(self, raw: str) -> dict[str, Any]:
         self._token(raw, "upload")
         return _page("upload.html")
 
-    def start(self, raw: str) -> dict:
+    def start(self, raw: str) -> dict[str, Any]:
         t = self._token(raw, "upload")
         b = _body(self.event)
         name = _name(b.get("name"))
@@ -156,7 +157,7 @@ class Broker:
         self.control.register_upload(raw, upload_id, key)
         return _json({"uploadId": upload_id, "key": key, "partSize": _part_size()})
 
-    def part(self, raw: str) -> dict:
+    def part(self, raw: str) -> dict[str, Any]:
         t = self._token(raw, "upload")
         b = _body(self.event)
         n = b.get("partNumber")
@@ -166,13 +167,13 @@ class Broker:
         url = self._upload_storage(t).presign_part(Zone.QUARANTINE, b["key"], b["uploadId"], n)
         return _json({"url": url})
 
-    def status(self, raw: str) -> dict:
+    def status(self, raw: str) -> dict[str, Any]:
         t = self._token(raw, "upload")
         q = _query(self.event)
         key = self._key(t, _name(q.get("name")))
         upload_id = q.get("uploadId")
         self._registered(t, upload_id, key)
-        parts = self._upload_storage(t).list_parts(Zone.QUARANTINE, key, upload_id)
+        parts = self._upload_storage(t).list_parts(Zone.QUARANTINE, key, cast(str, upload_id))
         return _json(
             {
                 "key": key,
@@ -181,7 +182,7 @@ class Broker:
             }
         )
 
-    def complete(self, raw: str) -> dict:
+    def complete(self, raw: str) -> dict[str, Any]:
         t = self._token(raw, "upload")
         b = _body(self.event)
         self._registered(t, b.get("uploadId"), b.get("key"))
@@ -198,7 +199,7 @@ class Broker:
         )
         return _json({"ok": True})
 
-    def finish(self, raw: str) -> dict:
+    def finish(self, raw: str) -> dict[str, Any]:
         t = self._token(raw, "upload")
         files = _body(self.event).get("files")
         if not isinstance(files, list) or not files:
@@ -244,11 +245,11 @@ class Broker:
         return _json({"ok": True})
 
     # -- download routes ---------------------------------------------------------------------
-    def download_page(self, raw: str) -> dict:
+    def download_page(self, raw: str) -> dict[str, Any]:
         self._token(raw, "download")
         return _page("download.html")
 
-    def _share(self, raw: str) -> tuple[dict, str]:
+    def _share(self, raw: str) -> tuple[dict[str, Any], str]:
         t = self._token(raw, "download")
         share = self.control.get_share(t["ref_id"])
         if not share or is_expired(share.get("expires")):
@@ -261,7 +262,7 @@ class Broker:
             raise NotFoundError
         return share, share["version"]
 
-    def _files(self, share: dict) -> list[dict]:
+    def _files(self, share: dict[str, Any]) -> list[dict[str, Any]]:
         storage = Storage(self.settings)
         dt, ver = share["dataset_type"], share["version"]
         manifest = storage.get_json(Zone.DATASETS, dataset_key(dt, ver, "manifest.json"))
@@ -278,7 +279,7 @@ class Broker:
                 files.append({"name": extra, "key": key, "bytes": head["ContentLength"]})
         return files
 
-    def files(self, raw: str) -> dict:
+    def files(self, raw: str) -> dict[str, Any]:
         share, _ = self._share(raw)
         return _json(
             {
@@ -288,7 +289,7 @@ class Broker:
             }
         )
 
-    def link(self, raw: str) -> dict:
+    def link(self, raw: str) -> dict[str, Any]:
         share, _ = self._share(raw)
         name = _body(self.event).get("name")
         match = [f for f in self._files(share) if f["name"] == name]
@@ -301,7 +302,7 @@ class Broker:
         return _json({"url": url})
 
 
-def handler(event, context=None) -> dict:
+def handler(event: Any, context: Any = None) -> dict[str, Any]:
     http = (event.get("requestContext") or {}).get("http") or {}
     method, path = http.get("method", ""), event.get("rawPath", "")
     if method == "OPTIONS":
@@ -310,7 +311,7 @@ def handler(event, context=None) -> dict:
         for m, rx, name in _ROUTES:
             hit = rx.match(path)
             if m == method and hit:
-                return getattr(Broker(event), name)(hit["token"])
+                return cast(dict[str, Any], getattr(Broker(event), name)(hit["token"]))
     except NotFoundError:
         pass
     except Exception as e:

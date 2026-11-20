@@ -13,7 +13,9 @@ from refinery.aws import sagemaker
 log = logging.getLogger(__name__)
 
 
-def handler(event: dict | None = None, context: Any = None, session: Any = None) -> dict:
+def handler(
+    event: dict[str, Any] | None = None, context: Any = None, session: Any = None
+) -> dict[str, Any]:
     stage = os.environ.get("REFINERY_STAGE", "poc")
     session = session or boto3.Session()
     stopped = []

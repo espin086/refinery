@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -15,7 +15,7 @@ Supplier = Annotated[str, typer.Option("--supplier", help="Supplier id (sup_...)
 
 
 @command(app, "show")
-def show(ctx: Context, supplier: Supplier) -> dict:
+def show(ctx: Context, supplier: Supplier) -> dict[str, Any]:
     """Current sourcing settings."""
     return ops_sourcing.show(ctx, supplier)
 
@@ -31,7 +31,7 @@ def set_(
         str | None, typer.Option("--rule", help="internal-first|cheapest|fastest")
     ] = None,
     redaction_site: Annotated[str | None, typer.Option("--redaction-site")] = None,
-) -> dict:
+) -> dict[str, Any]:
     """Change sourcing settings."""
     return ops_sourcing.set_sourcing(
         ctx, supplier, workforce=workforce, rule=rule, redaction_site=redaction_site

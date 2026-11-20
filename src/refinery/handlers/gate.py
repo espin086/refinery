@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import re
+from typing import Any
 
 from refinery.aws.control import Control
 from refinery.aws.storage import Storage
@@ -26,7 +27,7 @@ def _prefix(zone: Zone, sid: str, rid: str, part: str) -> str:
     return object_key(zone, sid, rid, part) + "/"
 
 
-def collect_originals(storage: Storage, sid: str, rid: str, dt) -> list[str]:
+def collect_originals(storage: Storage, sid: str, rid: str, dt: Any) -> list[str]:
     """Original strings of the ground-truth spans that count (attribute labels are skipped)."""
     out: list[str] = []
     for key in sorted(
@@ -51,7 +52,7 @@ def collect_originals(storage: Storage, sid: str, rid: str, dt) -> list[str]:
     return out
 
 
-def handler(event, context=None) -> dict:
+def handler(event: Any, context: Any = None) -> dict[str, Any]:
     settings = c.settings()
     sid, rid, dtype = c.ctx_ids(event)
     control = Control(settings)

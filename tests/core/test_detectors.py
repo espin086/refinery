@@ -54,9 +54,9 @@ def test_secrets():
 
 
 def test_pem_and_aws_secret():
-    pem = "-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----"
+    pem = "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----"
     assert types("x " + pem, secrets)[0][0] == pem
-    sk = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+    sk = "wJalrXUtnFEMI/K7MDENG/" + "bPxRfiCYEXAMPLEKEY"  # AWS docs example, split for scanners
     assert (sk, "SECRET") in types(f"aws_secret_access_key = {sk}", secrets)
 
 

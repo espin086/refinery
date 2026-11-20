@@ -7,9 +7,10 @@ code never branches on a dataset type name.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
+from typing import Any
 
 from refinery.core.consolidate import PII_FLAG_VALUE
 from refinery.core.models import Record, Span
@@ -31,7 +32,7 @@ class ParseContext:
         return f"{self.run_id}-{self.index:07d}"
 
     @property
-    def rights(self) -> dict:
+    def rights(self) -> dict[str, Any]:
         return {"grant_id": self.grant_id, "uses": list(self.uses)}
 
 
@@ -43,14 +44,14 @@ class DeidPolicy:
     name: str = "default"
 
 
-Parser = Callable[[dict, ParseContext], tuple[Record, list[Span]]]
+Parser = Callable[[dict[str, Any], ParseContext], tuple[Record, list[Span]]]
 
 
 @dataclass(frozen=True)
 class DatasetType:
     name: str
     schema_version: int
-    parsers: dict[str, Parser]
+    parsers: Mapping[str, Parser]
     get_texts: Callable[[Record], list[str]]
     set_texts: Callable[[Record, list[str]], Record]
     policy: DeidPolicy
@@ -60,8 +61,8 @@ class DatasetType:
     parse_model_output: Callable[[str], tuple[str, float]]
     gt_template: Callable[[tuple[str, ...]], str]
     excerpt: Callable[[Record], str]
-    export: Callable[[Record], dict]
-    extra: dict = field(default_factory=dict)
+    export: Callable[[Record], dict[str, Any]]
+    extra: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         missing = [

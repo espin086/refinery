@@ -39,7 +39,7 @@ def build_verification_set(
     threshold: float = 0.8,
     seed: int = 0,
     available: Iterable[str] = sourcing.TIERS,
-) -> dict:
+) -> dict[str, Any]:
     """Pick records for humans: low-confidence first, then a stable random audit sample.
 
     Raises `sourcing.NotAllowed` when the grant forbids every requested tier.
@@ -60,7 +60,7 @@ def build_verification_set(
     target = records
     if target is None:
         target = len(low) + math.ceil(audit_fraction * len(clean_records))
-    items: list[dict] = []
+    items: list[dict[str, Any]] = []
     dropped = 0
     low_taken = 0
     for r in [*low, *rest]:
@@ -111,7 +111,7 @@ def start_verification(
     price_usd: float | str | None = None,
     workers_per_item: int | None = None,
     available: Iterable[str] = sourcing.TIERS,
-) -> dict:
+) -> dict[str, Any]:
     """Write manifest + template, start the job, return the control-table `JOB#` item."""
     vset = build_verification_set(
         clean_records,

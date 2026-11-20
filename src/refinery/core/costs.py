@@ -6,6 +6,8 @@ read by ops.report, which also tags each figure estimate or actual, verified or 
 
 from __future__ import annotations
 
+from typing import Any
+
 HOURS_PER_MONTH = 730.0
 
 
@@ -48,7 +50,7 @@ def break_even_volume(fixed_monthly_usd: float, api_per_million_usd: float) -> f
     return fixed_monthly_usd / api_per_million_usd * 1_000_000
 
 
-def savings(baseline_usd: float, ours_usd: float) -> dict:
+def savings(baseline_usd: float, ours_usd: float) -> dict[str, Any]:
     diff = baseline_usd - ours_usd
     return {
         "usd": diff,

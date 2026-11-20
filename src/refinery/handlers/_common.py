@@ -8,6 +8,7 @@ import os
 import sys
 import time
 from datetime import UTC, date, datetime
+from typing import Any
 
 from refinery.config import Settings
 from refinery.core.ids import is_valid
@@ -25,7 +26,7 @@ def today() -> date:
     return datetime.now(UTC).date()
 
 
-def log(event: str, **fields) -> None:
+def log(event: str, **fields: Any) -> None:
     """One JSON line. Ids, counts, durations and error classes only."""
     safe = {k: v for k, v in fields.items() if k not in _BLOCKED}
     line = json.dumps({"event": event, "ts": time.time(), **safe}, default=str)
@@ -75,7 +76,7 @@ def emf(
     sys.stdout.flush()
 
 
-def ctx_ids(event: dict) -> tuple[str, str, str]:
+def ctx_ids(event: dict[str, Any]) -> tuple[str, str, str]:
     sid, rid = event.get("supplier_id", ""), event.get("run_id", "")
     if not is_valid(sid, "sup") or not is_valid(rid, "run"):
         raise ValueError("invalid supplier or run id")

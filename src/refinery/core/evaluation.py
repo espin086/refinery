@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from collections.abc import Sequence
+from typing import Any, cast
 
 
 def accuracy(preds: Sequence[str], golds: Sequence[str]) -> float:
@@ -21,7 +22,7 @@ def labels_of(preds: Sequence[str], golds: Sequence[str]) -> list[str]:
 
 def confusion_matrix(
     preds: Sequence[str], golds: Sequence[str], labels: Sequence[str] | None = None
-) -> dict:
+) -> dict[str, Any]:
     """`matrix[i][j]` counts records whose gold is labels[i] and prediction is labels[j]."""
     labs = list(labels) if labels is not None else labels_of(preds, golds)
     idx = {label: i for i, label in enumerate(labs)}
@@ -32,8 +33,8 @@ def confusion_matrix(
     return {"labels": labs, "matrix": m}
 
 
-def per_category(preds: Sequence[str], golds: Sequence[str]) -> dict[str, dict]:
-    out: dict[str, dict] = {}
+def per_category(preds: Sequence[str], golds: Sequence[str]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
     for label in labels_of(preds, golds):
         tp = sum(p == label and g == label for p, g in zip(preds, golds, strict=True))
         fp = sum(p == label and g != label for p, g in zip(preds, golds, strict=True))
@@ -51,7 +52,7 @@ def macro_f1(preds: Sequence[str], golds: Sequence[str]) -> float:
     gold_labels = [label for label, s in stats.items() if s["support"] > 0]
     if not gold_labels:
         return 0.0
-    return sum(stats[label]["f1"] for label in gold_labels) / len(gold_labels)
+    return cast(float, sum(stats[label]["f1"] for label in gold_labels) / len(gold_labels))
 
 
 def percentile(values: Sequence[float], q: float) -> float:
@@ -63,7 +64,7 @@ def percentile(values: Sequence[float], q: float) -> float:
     return float(ordered[rank - 1])
 
 
-def latency_stats(latencies_ms: Sequence[float]) -> dict:
+def latency_stats(latencies_ms: Sequence[float]) -> dict[str, Any]:
     return {
         "p50_ms": percentile(latencies_ms, 50),
         "p95_ms": percentile(latencies_ms, 95),
@@ -72,7 +73,7 @@ def latency_stats(latencies_ms: Sequence[float]) -> dict:
     }
 
 
-def token_totals(rows: Sequence[dict]) -> dict:
+def token_totals(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     n = len(rows)
     tin = sum(int(r.get("input_tokens") or 0) for r in rows)
     tout = sum(int(r.get("output_tokens") or 0) for r in rows)
@@ -85,7 +86,7 @@ def token_totals(rows: Sequence[dict]) -> dict:
     }
 
 
-def summarize(rows: Sequence[dict]) -> dict:
+def summarize(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Rows carry `gold`, `pred`, `latency_ms`, `input_tokens`, `output_tokens`, `error`."""
     ok = [r for r in rows if not r.get("error")]
     golds = [r["gold"] for r in ok]

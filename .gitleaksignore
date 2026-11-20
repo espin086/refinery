@@ -1,0 +1,4 @@
+# Fake fixtures in tests, reviewed 2026-11-20: a made-up API key string and the AWS
+# documentation example secret key plus a 3-character fake PEM used to test the secrets detector.
+ce4488f310abe6716c40b64c5bf8cda1293c0f29:tests/ml/test_hosting_gemini.py:generic-api-key:14
+cecf0b452b0c593feb0347c70a04e4f1a43833d1:tests/core/test_detectors.py:private-key:57

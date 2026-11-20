@@ -7,6 +7,7 @@ import json
 import statistics
 import time
 from datetime import UTC, datetime
+from typing import Any
 
 from refinery.aws import groundtruth
 from refinery.core import consolidate as cons
@@ -34,7 +35,7 @@ def _available_tiers(ctx: Context) -> list[str]:
     return [t for t in sourcing.TIERS if t in tiers]
 
 
-def _already_sent(st, sid: str, rid: str, jobs: list[dict]) -> set[str]:
+def _already_sent(st: Any, sid: str, rid: str, jobs: list[dict[str, Any]]) -> set[str]:
     """Record ids that an earlier job for this run already put in front of people."""
     seen: set[str] = set()
     for j in jobs:
@@ -56,7 +57,7 @@ def verify(
     audit_fraction: float = 0.02,
     threshold: float = 0.8,
     price_usd: float | str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     ctl = _data.control(ctx)
     run = _data.find_run(ctx, run_id, ctl)
     sid = run.supplier_id
@@ -140,15 +141,15 @@ def verify(
     }
 
 
-def _guard_today():
+def _guard_today() -> Any:
     return datetime.now(UTC).date()
 
 
-def _describe(ctx: Context, sid: str, job: dict) -> dict:
+def _describe(ctx: Context, sid: str, job: dict[str, Any]) -> dict[str, Any]:
     return groundtruth.describe(ctx.session, job["job_name"])
 
 
-def status(ctx: Context, job_id: str) -> dict:
+def status(ctx: Context, job_id: str) -> dict[str, Any]:
     ctl = _data.control(ctx)
     sid, job = _data.find_job(ctx, job_id, ctl)
     d = _describe(ctx, sid, job)
@@ -171,7 +172,7 @@ def status(ctx: Context, job_id: str) -> dict:
     }
 
 
-def wait_job(ctx: Context, job_id: str, timeout_s: int = 86400, poll_s: int = 30) -> dict:
+def wait_job(ctx: Context, job_id: str, timeout_s: int = 86400, poll_s: int = 30) -> dict[str, Any]:
     deadline = time.monotonic() + timeout_s
     while True:
         s = status(ctx, job_id)
@@ -182,7 +183,7 @@ def wait_job(ctx: Context, job_id: str, timeout_s: int = 86400, poll_s: int = 30
         _sleep(poll_s)
 
 
-def stop_job(ctx: Context, job_id: str) -> dict:
+def stop_job(ctx: Context, job_id: str) -> dict[str, Any]:
     """Class 1."""
     ctl = _data.control(ctx)
     sid, job = _data.find_job(ctx, job_id, ctl)
@@ -205,13 +206,15 @@ def stop_job(ctx: Context, job_id: str) -> dict:
     return {"job_id": job_id, "stopping": True}
 
 
-def _write_judgments(st, sid: str, rid: str, job_id: str, judgments, kms: str | None) -> str:
+def _write_judgments(
+    st: Any, sid: str, rid: str, job_id: str, judgments: Any, kms: str | None
+) -> str:
     key = object_key(Zone.LABELED, sid, rid, "judgments", job_id, "part-00000.jsonl.gz")
     st.put_bytes(Zone.LABELED, key, gzip.compress(ledger.to_lines(judgments).encode("utf-8")), kms)
     return key
 
 
-def consolidate(ctx: Context, run_id: str) -> dict:
+def consolidate(ctx: Context, run_id: str) -> dict[str, Any]:
     """Merge model and human judgments into one label per record; write labeled `final/` shards."""
     ctl = _data.control(ctx)
     run = _data.find_run(ctx, run_id, ctl)
@@ -257,15 +260,15 @@ def consolidate(ctx: Context, run_id: str) -> dict:
     judgments = _data.read_prelabels(st, sid, run_id) + _data.read_human(st, sid, run_id)
     merged = cons.consolidate(judgments, task)
     truth = {
-        r.record_id: str(r.labels["truth"][task])
+        r.record_id: str((r.labels or {})["truth"][task])
         for r in clean
         if (r.labels or {}).get("truth", {}).get(task)
     }
     tiers = cons.tier_stats(judgments, task, truth or None)
     written = 0
     excluded_pii = 0
-    final_rows: dict[int, list[dict]] = {}
-    shard_of: dict[int, list] = {}
+    final_rows: dict[int, list[dict[str, Any]]] = {}
+    shard_of: dict[int, str] = {}
     # Rebuild the shard layout of the clean zone so final/ mirrors it one to one.
     for key in sorted(st.list_keys(Zone.CLEAN, _data.prefix(Zone.CLEAN, sid, run_id, "shards"))):
         idx = int(key.rsplit("/", 1)[1].split(".")[0])

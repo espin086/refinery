@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 from refinery.dataset_types import registry
 from refinery.ops import _data, _guard
@@ -15,7 +16,7 @@ SAMPLE_SIZE = 50
 REVIEWABLE = {"labeled", "approved", "published"}
 
 
-def _sample(ctx: Context, run) -> tuple[list[dict], bytes]:
+def _sample(ctx: Context, run: Any) -> tuple[list[dict[str, Any]], bytes]:
     """Fifty cleaned records chosen by hash of record id, so every call returns the same bytes."""
     plugin = registry.get(run.dataset_type)
     clean = _data.read_clean(_data.storage(ctx), run.supplier_id, run.run_id)
@@ -33,7 +34,7 @@ def _sample(ctx: Context, run) -> tuple[list[dict], bytes]:
     return rows, body.encode("utf-8")
 
 
-def _scorecard(run) -> dict:
+def _scorecard(run: Any) -> dict[str, Any]:
     s = run.stats
     return {
         "run_id": run.run_id,
@@ -47,7 +48,7 @@ def _scorecard(run) -> dict:
     }
 
 
-def export(ctx: Context, run_id: str, out_dir) -> dict:
+def export(ctx: Context, run_id: str, out_dir: Any) -> dict[str, Any]:
     run = _data.find_run(ctx, run_id)
     if run.status not in REVIEWABLE:
         raise Refused(f"run {run_id} is {run.status}; export after `refinery label consolidate`")
@@ -77,7 +78,7 @@ def export(ctx: Context, run_id: str, out_dir) -> dict:
     }
 
 
-def approve(ctx: Context, run_id: str, by: str) -> dict:
+def approve(ctx: Context, run_id: str, by: str) -> dict[str, Any]:
     by = (by or "").strip()
     if not by:
         raise Refused("--by must name the person who approved")

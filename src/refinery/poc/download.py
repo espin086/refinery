@@ -11,6 +11,7 @@ import shutil
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 _BASE = "https://huggingface.co/datasets/{repo}/resolve/refs%2Fconvert%2Fparquet/default/{split}/0000.parquet"
 
@@ -81,7 +82,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def download(directory: Path, opener=urllib.request.urlopen) -> list[Path]:
+def download(directory: Path, opener: Any = urllib.request.urlopen) -> list[Path]:
     """Download missing files into `directory`, verify every file, return their paths."""
     directory.mkdir(parents=True, exist_ok=True)
     paths = []

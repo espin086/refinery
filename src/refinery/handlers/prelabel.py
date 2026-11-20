@@ -59,8 +59,11 @@ def label_records(
 
 
 def handler(
-    event: dict, context: Any = None, session: Any = None, settings: Settings | None = None
-) -> dict:
+    event: dict[str, Any],
+    context: Any = None,
+    session: Any = None,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
     sid, rid = event["supplier_id"], event["run_id"]
     shard = int(event["shard"])
     settings = settings or Settings.from_env()

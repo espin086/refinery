@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from typing import Any
 
 from refinery.core.models import Judgment
 
@@ -17,20 +18,21 @@ def _group(judgments: list[Judgment], task: str) -> dict[str, list[Judgment]]:
     return by
 
 
-def consolidate(judgments: list[Judgment], task: str) -> dict[str, dict]:
+def consolidate(judgments: list[Judgment], task: str) -> dict[str, dict[str, Any]]:
     """One result per record_id.
 
     Majority of human votes wins. A tie is broken by the model value if it is among the tied
     values, then lexically. With no human vote the model value stands (agreement 1.0).
     A human judgment with `PII_FLAG_VALUE` flags the record and is not a vote.
     """
-    out: dict[str, dict] = {}
+    out: dict[str, dict[str, Any]] = {}
     for rid, js in _group(judgments, task).items():
         humans = [j for j in js if j.source == "human"]
         pii = any(j.value == PII_FLAG_VALUE for j in humans)
         votes = [j.value for j in humans if j.value != PII_FLAG_VALUE]
         models = sorted((j for j in js if j.source == "model"), key=lambda j: j.at)
         model_value = models[-1].value if models else None
+        value: str | None
         if votes:
             counts = Counter(votes)
             top = max(counts.values())
@@ -51,7 +53,9 @@ def consolidate(judgments: list[Judgment], task: str) -> dict[str, dict]:
     return out
 
 
-def tier_stats(judgments: list[Judgment], task: str, truth: dict[str, str] | None = None) -> dict:
+def tier_stats(
+    judgments: list[Judgment], task: str, truth: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Per tier: records, judgments, agreement with the model, accuracy against truth."""
     by_rec = _group(judgments, task)
     model_val: dict[str, str] = {}
@@ -59,7 +63,7 @@ def tier_stats(judgments: list[Judgment], task: str, truth: dict[str, str] | Non
         ms = sorted((j for j in js if j.source == "model"), key=lambda j: j.at)
         if ms:
             model_val[rid] = ms[-1].value
-    acc: dict[str, dict] = {}
+    acc: dict[str, dict[str, Any]] = {}
     for rid, js in by_rec.items():
         for j in js:
             if j.value == PII_FLAG_VALUE:
@@ -83,7 +87,7 @@ def tier_stats(judgments: list[Judgment], task: str, truth: dict[str, str] | Non
             if truth is not None and rid in truth:
                 a["truth_n"] += 1
                 a["correct"] += j.value == truth[rid]
-    result: dict[str, dict] = {}
+    result: dict[str, dict[str, Any]] = {}
     for tier, a in acc.items():
         r = {
             "records": len(a["records"]),

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -20,6 +20,6 @@ def add(
     type_: Annotated[str, typer.Option("--type", help="Dataset type.")],
     use: Annotated[list[str], typer.Option("--use", help="Allowed use, e.g. training (repeat).")],
     versions: Annotated[str, typer.Option("--versions", help="`*` or a comma list.")] = "*",
-) -> dict:
+) -> dict[str, Any]:
     """Let a buyer download versions of a dataset type."""
     return ops_buyers.add_license(ctx, buyer, type_, versions, tuple(use))

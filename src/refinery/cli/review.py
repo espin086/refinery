@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -20,7 +20,7 @@ def export(
     ctx: Context,
     run: Run,
     out: Annotated[Path, typer.Option("--out", help="Directory for the review package.")],
-) -> dict:
+) -> dict[str, Any]:
     """Write a sample of cleaned records and the scorecard."""
     return ops_review.export(ctx, run, out)
 
@@ -30,6 +30,6 @@ def approve(
     ctx: Context,
     run: Run,
     by: Annotated[str, typer.Option("--by", help="Who at the supplier approved.")],
-) -> dict:
+) -> dict[str, Any]:
     """Record the supplier's approval of the sample."""
     return ops_review.approve(ctx, run, by)

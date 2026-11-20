@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -34,10 +34,10 @@ class Record(BaseModel):
     run_id: str
     source: str
     source_ref: str
-    content: dict
-    deid: dict | None = None
-    labels: dict | None = None
-    rights: dict = Field(default_factory=dict)
+    content: dict[str, Any]
+    deid: dict[str, Any] | None = None
+    labels: dict[str, Any] | None = None
+    rights: dict[str, Any] = Field(default_factory=dict)
 
 
 class Grant(BaseModel):
@@ -61,7 +61,7 @@ class Run(BaseModel):
     status: str
     created: datetime
     source: str | None = None
-    stats: dict = Field(default_factory=dict)
+    stats: dict[str, Any] = Field(default_factory=dict)
 
 
 class Judgment(BaseModel):

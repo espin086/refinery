@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from typing import Any
 
 from refinery.aws.clients import client
 from refinery.aws.control import Control
@@ -13,7 +14,9 @@ from refinery.handlers import _common as c
 _PATH_TO_PRELABELED = ["gated", "clean", "prelabeling", "prelabeled"]
 
 
-def _walk_to(control: Control, sid: str, rid: str, current: str, target: str, stats: dict) -> str:
+def _walk_to(
+    control: Control, sid: str, rid: str, current: str, target: str, stats: dict[str, Any]
+) -> str:
     """Step through the status machine one legal move at a time."""
     if current == target:
         control.update_run(sid, rid, stats=stats)
@@ -28,7 +31,7 @@ def _walk_to(control: Control, sid: str, rid: str, current: str, target: str, st
     return target
 
 
-def _notify(settings, subject: str, payload: dict) -> None:
+def _notify(settings: Any, subject: str, payload: dict[str, Any]) -> None:
     arn = os.environ.get("REFINERY_SNS_NOTICE_ARN")
     if not arn:
         return
@@ -37,7 +40,7 @@ def _notify(settings, subject: str, payload: dict) -> None:
     )
 
 
-def handler(event, context=None) -> dict:
+def handler(event: Any, context: Any = None) -> dict[str, Any]:
     settings = c.settings()
     sid, rid, dtype = c.ctx_ids(event)
     mode = event.get("mode")
@@ -49,7 +52,7 @@ def handler(event, context=None) -> dict:
         raise LookupError("unknown run")
     gate = event.get("gate") or {}
     final = {"held": "held", "ready": "prelabeled", "failed": "failed"}[mode]
-    detail: dict = {"run_id": rid, "mode": mode}
+    detail: dict[str, Any] = {"run_id": rid, "mode": mode}
     if mode == "failed":
         err = event.get("error") or {}
         detail["error"] = (

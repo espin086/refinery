@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -16,12 +16,12 @@ from refinery.ops import terraform
 from refinery.ops.context import Context
 
 
-def login(ctx: Context) -> dict:
+def login(ctx: Context) -> dict[str, Any]:
     """Run `aws sso login` for the profile when it uses SSO, then check the identity."""
     return ops_auth.login(ctx)
 
 
-def whoami(ctx: Context) -> dict:
+def whoami(ctx: Context) -> dict[str, Any]:
     """Profile, account, region, stage and which components are up."""
     return ops_auth.whoami(ctx)
 

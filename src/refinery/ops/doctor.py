@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
+from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -24,7 +25,7 @@ def _quota_values(ctx: Context, service: str) -> dict[str, float]:
     out: dict[str, float] = {}
     token = None
     while True:
-        kw: dict = {"ServiceCode": service, "MaxResults": 100}
+        kw: dict[str, Any] = {"ServiceCode": service, "MaxResults": 100}
         if token:
             kw["NextToken"] = token
         r = sq.list_service_quotas(**kw)
@@ -44,8 +45,8 @@ def _aws_cli_version() -> str:
     return m.group(0).removeprefix("aws-cli/")
 
 
-def run(ctx: Context, prelabel_model: str | None = None) -> dict:
-    checks: list[dict] = []
+def run(ctx: Context, prelabel_model: str | None = None) -> dict[str, Any]:
+    checks: list[dict[str, Any]] = []
 
     def add(name: str, status: str, detail: str = "") -> None:
         checks.append({"check": name, "status": status, "detail": detail})
@@ -126,12 +127,12 @@ def run(ctx: Context, prelabel_model: str | None = None) -> dict:
         add("Secrets", CONFIRM, "needs an AWS identity")
     else:
         try:
-            have = {r["name"] for r in secrets.list_secrets(ctx)["secrets"]}
+            have_secrets = {r["name"] for r in secrets.list_secrets(ctx)["secrets"]}
             for n in secrets.KNOWN:
                 add(
                     f"Secret: {n}",
-                    OK if n in have else CONFIRM,
-                    "present" if n in have else "not set",
+                    OK if n in have_secrets else CONFIRM,
+                    "present" if n in have_secrets else "not set",
                 )
         except (ClientError, BotoCoreError) as e:
             add("Secrets", CONFIRM, f"could not list ({type(e).__name__})")

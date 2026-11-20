@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 
-def handler(event: dict, context: Any = None) -> dict:
+def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     obj = event["dataObject"]
     return {
         "taskInput": {"taskObject": obj["source"], "recordId": obj["record_id"]},

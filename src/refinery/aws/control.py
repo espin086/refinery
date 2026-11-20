@@ -8,6 +8,7 @@ import os
 import time
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any, cast
 
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
@@ -28,7 +29,7 @@ DEFAULT_SOURCING = {
 }
 
 
-def _to_ddb(obj):
+def _to_ddb(obj: Any) -> Any:
     if isinstance(obj, float):
         return Decimal(str(obj))
     if isinstance(obj, dict):
@@ -38,7 +39,7 @@ def _to_ddb(obj):
     return obj
 
 
-def _from_ddb(obj):
+def _from_ddb(obj: Any) -> Any:
     if isinstance(obj, Decimal):
         return int(obj) if obj == obj.to_integral_value() else float(obj)
     if isinstance(obj, dict):
@@ -48,7 +49,7 @@ def _from_ddb(obj):
     return obj
 
 
-def _strip(item: dict) -> dict:
+def _strip(item: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in _from_ddb(item).items() if k not in {"pk", "sk"}}
 
 
@@ -60,7 +61,7 @@ def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def _epoch(value) -> float | None:
+def _epoch(value: Any) -> float | None:
     """Accept epoch seconds, an ISO date or an ISO datetime; None means no expiry."""
     if value in (None, "", "*"):
         return None
@@ -81,7 +82,7 @@ def _epoch(value) -> float | None:
     return (d if d.tzinfo else d.replace(tzinfo=UTC)).timestamp()
 
 
-def is_expired(value, now: float | None = None) -> bool:
+def is_expired(value: Any, now: float | None = None) -> bool:
     e = _epoch(value)
     return e is not None and (time.time() if now is None else now) >= e
 
@@ -92,12 +93,12 @@ class Control:
         self.table = resource("dynamodb", settings, session).Table(settings.table)
 
     # -- generic -----------------------------------------------------------------------------
-    def _query(self, pk: str, prefix: str | None = None) -> list[dict]:
+    def _query(self, pk: str, prefix: str | None = None) -> list[dict[str, Any]]:
         cond = Key("pk").eq(pk)
         if prefix:
             cond = cond & Key("sk").begins_with(prefix)
-        out: list[dict] = []
-        kw: dict = {"KeyConditionExpression": cond}
+        out: list[dict[str, Any]] = []
+        kw: dict[str, Any] = {"KeyConditionExpression": cond}
         while True:
             r = self.table.query(**kw)
             out.extend(r["Items"])
@@ -105,9 +106,9 @@ class Control:
                 return out
             kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
 
-    def _scan(self, flt) -> list[dict]:
-        out: list[dict] = []
-        kw: dict = {"FilterExpression": flt}
+    def _scan(self, flt: Any) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        kw: dict[str, Any] = {"FilterExpression": flt}
         while True:
             r = self.table.scan(**kw)
             out.extend(r["Items"])
@@ -115,12 +116,15 @@ class Control:
                 return out
             kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
 
-    def _get(self, pk: str, sk: str) -> dict | None:
-        return self.table.get_item(Key={"pk": pk, "sk": sk}, ConsistentRead=True).get("Item")
+    def _get(self, pk: str, sk: str) -> dict[str, Any] | None:
+        return cast(
+            dict[str, Any] | None,
+            self.table.get_item(Key={"pk": pk, "sk": sk}, ConsistentRead=True).get("Item"),
+        )
 
     # -- suppliers ---------------------------------------------------------------------------
     def put_supplier(
-        self, sid: str, name: str, profile: dict, kms_key_arn: str, secret_ct: str
+        self, sid: str, name: str, profile: dict[str, Any], kms_key_arn: str, secret_ct: str
     ) -> None:
         self.table.put_item(
             Item=_to_ddb(
@@ -138,7 +142,7 @@ class Control:
             )
         )
 
-    def get_supplier(self, sid: str) -> dict | None:
+    def get_supplier(self, sid: str) -> dict[str, Any] | None:
         item = self._get(f"SUP#{sid}", "PROFILE")
         if not item:
             return None
@@ -146,7 +150,7 @@ class Control:
         d["supplier_id"] = sid
         return d
 
-    def list_suppliers(self) -> list[dict]:
+    def list_suppliers(self) -> list[dict[str, Any]]:
         items = self._scan(Attr("sk").eq("PROFILE") & Attr("type").eq("supplier"))
         out = []
         for i in items:
@@ -155,7 +159,7 @@ class Control:
             out.append(d)
         return sorted(out, key=lambda d: d.get("created", ""))
 
-    def set_sourcing(self, sid: str, sourcing: dict) -> dict:
+    def set_sourcing(self, sid: str, sourcing: dict[str, Any]) -> dict[str, Any]:
         sup = self.get_supplier(sid)
         if sup is None:
             raise KeyError(sid)
@@ -198,7 +202,7 @@ class Control:
 
     # -- runs --------------------------------------------------------------------------------
     @staticmethod
-    def _run_from(item: dict) -> Run:
+    def _run_from(item: dict[str, Any]) -> Run:
         d = _strip(item)
         return Run(**{k: v for k, v in d.items() if k in Run.model_fields})
 
@@ -228,7 +232,7 @@ class Control:
         return self.get_run(ptr["supplier_id"], rid) if ptr else None
 
     def update_run(
-        self, sid: str, rid: str, status: str | None = None, stats: dict | None = None
+        self, sid: str, rid: str, status: str | None = None, stats: dict[str, Any] | None = None
     ) -> Run:
         for _ in range(4):
             run = self.get_run(sid, rid)
@@ -266,7 +270,7 @@ class Control:
         return sorted((self._run_from(i) for i in items), key=lambda r: r.created)
 
     # -- audit -------------------------------------------------------------------------------
-    def audit(self, sid: str, action: str, actor: str, detail: dict | None = None) -> str:
+    def audit(self, sid: str, action: str, actor: str, detail: dict[str, Any] | None = None) -> str:
         evt = new_id("evt", os.urandom(10), int(time.time() * 1000))
         ts = _now_iso()
         self.table.put_item(
@@ -286,7 +290,7 @@ class Control:
         )
         return evt
 
-    def list_audit(self, sid: str) -> list[dict]:
+    def list_audit(self, sid: str) -> list[dict[str, Any]]:
         return [_strip(i) for i in self._query(f"SUP#{sid}", "AUDIT#")]
 
     # -- tokens ------------------------------------------------------------------------------
@@ -320,10 +324,10 @@ class Control:
         self.table.put_item(Item=item)
         return raw
 
-    def _token_item(self, raw: str) -> dict | None:
+    def _token_item(self, raw: str) -> dict[str, Any] | None:
         return self._get(f"TOKEN#{_hash_token(raw)}", "TOKEN")
 
-    def get_token(self, raw: str) -> dict | None:
+    def get_token(self, raw: str) -> dict[str, Any] | None:
         if not raw or len(raw) > 128:
             return None
         item = self._token_item(raw)
@@ -334,7 +338,7 @@ class Control:
             return None
         return d
 
-    def update_token(self, raw: str, **fields) -> None:
+    def update_token(self, raw: str, **fields: Any) -> None:
         if not fields:
             return
         names = {f"#f{i}": k for i, k in enumerate(fields)}
@@ -382,16 +386,16 @@ class Control:
         return len(items)
 
     # -- jobs, approvals ---------------------------------------------------------------------
-    def put_job(self, sid: str, job: dict) -> None:
+    def put_job(self, sid: str, job: dict[str, Any]) -> None:
         self.table.put_item(
             Item=_to_ddb({**job, "pk": f"SUP#{sid}", "sk": f"JOB#{job['job_id']}", "type": "job"})
         )
 
-    def get_job(self, sid: str, job_id: str) -> dict | None:
+    def get_job(self, sid: str, job_id: str) -> dict[str, Any] | None:
         item = self._get(f"SUP#{sid}", f"JOB#{job_id}")
         return _strip(item) if item else None
 
-    def list_jobs(self, sid: str, run_id: str | None = None) -> list[dict]:
+    def list_jobs(self, sid: str, run_id: str | None = None) -> list[dict[str, Any]]:
         jobs = [_strip(i) for i in self._query(f"SUP#{sid}", "JOB#")]
         return [j for j in jobs if run_id is None or j.get("run_id") == run_id]
 
@@ -407,7 +411,7 @@ class Control:
             }
         )
 
-    def get_approval(self, sid: str, rid: str) -> dict | None:
+    def get_approval(self, sid: str, rid: str) -> dict[str, Any] | None:
         item = self._get(f"SUP#{sid}", f"APPROVAL#{rid}")
         return _strip(item) if item else None
 
@@ -427,9 +431,9 @@ class Control:
         self,
         buyer_id: str,
         dataset_type: str,
-        versions,
+        versions: Any,
         uses: list[str],
-        expires=None,
+        expires: Any = None,
     ) -> None:
         item = {
             "pk": f"BUYER#{buyer_id}",
@@ -442,11 +446,11 @@ class Control:
             item["expires"] = expires
         self.table.put_item(Item=_to_ddb(item))
 
-    def get_license(self, buyer_id: str, dataset_type: str) -> dict | None:
+    def get_license(self, buyer_id: str, dataset_type: str) -> dict[str, Any] | None:
         item = self._get(f"BUYER#{buyer_id}", f"LICENSE#{dataset_type}")
         return _strip(item) if item else None
 
-    def put_share(self, share: dict) -> None:
+    def put_share(self, share: dict[str, Any]) -> None:
         shr = share.get("share_id") or share["shr"]
         self.table.put_item(
             Item=_to_ddb(
@@ -454,6 +458,6 @@ class Control:
             )
         )
 
-    def get_share(self, shr: str) -> dict | None:
+    def get_share(self, shr: str) -> dict[str, Any] | None:
         item = self._get(f"SHARE#{shr}", "SHARE")
         return _strip(item) if item else None

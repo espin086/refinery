@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from typing import Any
 
 from refinery.core.models import Record, Span
 from refinery.dataset_types._common import parse_spans
@@ -11,7 +12,7 @@ from refinery.dataset_types.registry import ParseContext
 DATASET = "business-documents"
 
 
-def _record(ctx: ParseContext, ref: str, content: dict) -> Record:
+def _record(ctx: ParseContext, ref: str, content: dict[str, Any]) -> Record:
     return Record(
         record_id=ctx.record_id,
         dataset_type=DATASET,
@@ -24,7 +25,7 @@ def _record(ctx: ParseContext, ref: str, content: dict) -> Record:
     )
 
 
-def parse_nemotron(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
+def parse_nemotron(row: dict[str, Any], ctx: ParseContext) -> tuple[Record, list[Span]]:
     text = str(row["text"])
     content = {
         "text": text,
@@ -34,7 +35,7 @@ def parse_nemotron(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
     return _record(ctx, f"nemotron:{row['uid']}", content), parse_spans(row.get("spans"), len(text))
 
 
-def parse_upload(row: dict, ctx: ParseContext) -> tuple[Record, list[Span]]:
+def parse_upload(row: dict[str, Any], ctx: ParseContext) -> tuple[Record, list[Span]]:
     text = str(row.get("text", ""))
     ref = (
         f"upload:{row['id']}"

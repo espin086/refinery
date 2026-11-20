@@ -26,15 +26,15 @@ class ModelSecurityError(Exception):
     """A model, revision or file failed a supply-chain check. Nothing was used."""
 
 
-def load_models(path: Path = MODELS_TOML) -> dict:
+def load_models(path: Path = MODELS_TOML) -> dict[str, Any]:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
-def allowlist(path: Path = MODELS_TOML) -> dict[str, dict]:
+def allowlist(path: Path = MODELS_TOML) -> dict[str, dict[str, Any]]:
     return dict(load_models(path).get("models", {}))
 
 
-def check_repo(repo: str, path: Path = MODELS_TOML) -> dict:
+def check_repo(repo: str, path: Path = MODELS_TOML) -> dict[str, Any]:
     entry = allowlist(path).get(repo)
     if entry is None:
         raise ModelSecurityError(
@@ -76,7 +76,7 @@ def check_file_names(paths: list[str]) -> None:
         raise ModelSecurityError("no .safetensors weight file in this revision")
 
 
-def check_config(config: dict) -> None:
+def check_config(config: dict[str, Any]) -> None:
     if "auto_map" in config:
         raise ModelSecurityError("config.json has auto_map: the model needs remote code")
 
@@ -89,7 +89,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def check_safetensors_header_ranged(read: Callable[[int, int], bytes], size: int) -> dict:
+def check_safetensors_header_ranged(read: Callable[[int, int], bytes], size: int) -> dict[str, Any]:
     """Parse the 8-byte little-endian length and the JSON header; offsets must fit the file."""
     if size < 8:
         raise ModelSecurityError("safetensors file shorter than its 8-byte length prefix")
@@ -118,7 +118,7 @@ def check_safetensors_header_ranged(read: Callable[[int, int], bytes], size: int
     return header
 
 
-def check_safetensors_header(path: Path) -> dict:
+def check_safetensors_header(path: Path) -> dict[str, Any]:
     p = Path(path)
     size = p.stat().st_size
 
@@ -130,7 +130,7 @@ def check_safetensors_header(path: Path) -> dict:
     return check_safetensors_header_ranged(read, size)
 
 
-def list_revision_files(repo: str, revision: str, api: Any = None) -> list[dict]:
+def list_revision_files(repo: str, revision: str, api: Any = None) -> list[dict[str, Any]]:
     """Files at the revision: path, size, lfs sha256 (None for small non-LFS files)."""
     if api is None:
         from huggingface_hub import HfApi
@@ -148,7 +148,7 @@ def list_revision_files(repo: str, revision: str, api: Any = None) -> list[dict]
     return out
 
 
-def verify_revision(repo: str, revision: str, api: Any = None) -> dict:
+def verify_revision(repo: str, revision: str, api: Any = None) -> dict[str, Any]:
     """Allowlist, pinned commit and file-type checks on the Hub listing. Returns the plan."""
     entry = check_repo(repo)
     check_revision_format(revision)
@@ -157,7 +157,7 @@ def verify_revision(repo: str, revision: str, api: Any = None) -> dict:
     return {"repo": repo, "revision": revision, "entry": entry, "files": files}
 
 
-def verify_downloaded_file(info: dict, local: Path) -> str:
+def verify_downloaded_file(info: dict[str, Any], local: Path) -> str:
     """Checksum against the Hub's LFS oid and header check; returns the file's SHA-256."""
     digest = sha256_file(local)
     expected = info.get("lfs_sha256")
@@ -173,8 +173,8 @@ def verify_downloaded_file(info: dict, local: Path) -> str:
 
 
 def build_provenance(
-    repo: str, revision: str, entry: dict, files: list[dict], verified_at: str
-) -> dict:
+    repo: str, revision: str, entry: dict[str, Any], files: list[dict[str, Any]], verified_at: str
+) -> dict[str, Any]:
     return {
         "repo": repo,
         "revision": revision,
@@ -189,13 +189,13 @@ def build_provenance(
     }
 
 
-def verify_local_copy(directory: Path) -> dict:
+def verify_local_copy(directory: Path) -> dict[str, Any]:
     """Re-verify a downloaded copy against its provenance.json (hash every file, check headers)."""
     d = Path(directory)
     prov_path = d / "provenance.json"
     if not prov_path.exists():
         raise ModelSecurityError(f"{d} has no provenance.json")
-    prov = json.loads(prov_path.read_text(encoding="utf-8"))
+    prov: dict[str, Any] = json.loads(prov_path.read_text(encoding="utf-8"))
     listed = {f["path"]: f for f in prov["files"]}
     present = sorted(
         p.relative_to(d).as_posix()

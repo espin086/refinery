@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import boto3
 import typer
@@ -43,9 +44,9 @@ def expand(components: list[str] | tuple[str, ...]) -> list[str]:
 
 
 # -- values handed to each stack ---------------------------------------------------------------
-def _outputs_of(ctx: Context, account: str, comps: list[str]) -> dict[str, dict]:
+def _outputs_of(ctx: Context, account: str, comps: list[str]) -> dict[str, dict[str, Any]]:
     """Plain outputs of every live component, from the cache or (cache miss) terraform."""
-    out: dict[str, dict] = {}
+    out: dict[str, dict[str, Any]] = {}
     for comp in comps:
         cached = terraform.cached_outputs(ctx, comp)
         if cached is None:
@@ -58,16 +59,21 @@ def _outputs_of(ctx: Context, account: str, comps: list[str]) -> dict[str, dict]
     return out
 
 
-def _live_components(ctx: Context, account: str) -> dict[str, dict]:
+def _live_components(ctx: Context, account: str) -> dict[str, dict[str, Any]]:
     return {c: terraform.state_info(ctx, account, c) for c in COMPONENTS}
 
 
 def component_values(
-    ctx: Context, comp: str, outputs: dict[str, dict], zip_path: Path | None, *, force_destroy: bool
-) -> dict:
+    ctx: Context,
+    comp: str,
+    outputs: dict[str, dict[str, Any]],
+    zip_path: Path | None,
+    *,
+    force_destroy: bool,
+) -> dict[str, Any]:
     """Everything a component's -var-file may take. write_var_file keeps declared names only."""
     ss = ctx.stage_settings
-    vals: dict = {}
+    vals: dict[str, Any] = {}
     for other, outs in outputs.items():
         if other != comp:  # a stack never feeds its own outputs back (they would pin its inputs)
             vals.update(outs)
@@ -91,7 +97,7 @@ def component_values(
     return vals
 
 
-def _check_required(ctx: Context, comp: str, vals: dict, *, destroying: bool) -> None:
+def _check_required(ctx: Context, comp: str, vals: dict[str, Any], *, destroying: bool) -> None:
     if destroying:  # terraform wants the variables to exist, not to be meaningful
         vals.setdefault("alert_email", "")
         vals.setdefault("prelabel_model_id", "")
@@ -112,7 +118,7 @@ def _sfn_arn(ctx: Context, account: str) -> str:
     )
 
 
-def _running_executions(ctx: Context, account: str) -> list[dict]:
+def _running_executions(ctx: Context, account: str) -> list[dict[str, Any]]:
     sfn = ctx.session.client("stepfunctions", region_name=ctx.stage_settings.region)
     arn = _sfn_arn(ctx, account)
     try:
@@ -126,18 +132,22 @@ def _running_executions(ctx: Context, account: str) -> list[dict]:
     return [{"kind": "execution", "name": e["name"], "id": e["executionArn"]} for e in rows]
 
 
-def _running_sagemaker(ctx: Context, kind: str) -> list[dict]:
+def _running_sagemaker(ctx: Context, kind: str) -> list[dict[str, Any]]:
     sm = ctx.session.client("sagemaker", region_name=ctx.stage_settings.region)
     labeling = kind == "labeling-job"
     method = "list_labeling_jobs" if labeling else "list_training_jobs"
     prefixes = [p.format(stage=ctx.stage) for p in (LABEL_PREFIXES if labeling else TRAIN_PREFIXES)]
     key = "LabelingJobSummaryList" if labeling else "TrainingJobSummaries"
     name_key = "LabelingJobName" if labeling else "TrainingJobName"
-    found: dict[str, dict] = {}
+    found: dict[str, dict[str, Any]] = {}
     for prefix in prefixes:
         token = None
         while True:
-            kw: dict = {"StatusEquals": "InProgress", "NameContains": prefix, "MaxResults": 100}
+            kw: dict[str, Any] = {
+                "StatusEquals": "InProgress",
+                "NameContains": prefix,
+                "MaxResults": 100,
+            }
             if token:
                 kw["NextToken"] = token
             r = getattr(sm, method)(**kw)
@@ -154,8 +164,8 @@ def _running_sagemaker(ctx: Context, kind: str) -> list[dict]:
     return list(found.values())
 
 
-def running_work(ctx: Context, account: str, comps: list[str]) -> list[dict]:
-    work: list[dict] = []
+def running_work(ctx: Context, account: str, comps: list[str]) -> list[dict[str, Any]]:
+    work: list[dict[str, Any]] = []
     try:
         if "ingestion" in comps:
             work += _running_executions(ctx, account)
@@ -170,7 +180,7 @@ def running_work(ctx: Context, account: str, comps: list[str]) -> list[dict]:
     return work
 
 
-def stop_work(ctx: Context, work: list[dict]) -> list[str]:
+def stop_work(ctx: Context, work: list[dict[str, Any]]) -> list[str]:
     stopped = []
     region = ctx.stage_settings.region
     for w in work:
@@ -218,7 +228,7 @@ def data_inventory(ctx: Context) -> list[tuple[str, str]]:
     try:
         table = ctx.session.resource("dynamodb", region_name=s.region).Table(s.table)
         n = 0
-        kw: dict = {"Select": "COUNT"}
+        kw: dict[str, Any] = {"Select": "COUNT"}
         while True:
             r = table.scan(**kw)
             n += r["Count"]
@@ -256,11 +266,11 @@ def empty_buckets(ctx: Context) -> dict[str, int]:
     return removed
 
 
-def export_table(ctx: Context) -> list[dict]:
+def export_table(ctx: Context) -> list[dict[str, Any]]:
     s = ctx.settings
     table = ctx.session.resource("dynamodb", region_name=s.region).Table(s.table)
-    items: list[dict] = []
-    kw: dict = {}
+    items: list[dict[str, Any]] = []
+    kw: dict[str, Any] = {}
     while True:
         r = table.scan(**kw)
         items.extend(r["Items"])
@@ -270,7 +280,7 @@ def export_table(ctx: Context) -> list[dict]:
 
 
 # -- plans -------------------------------------------------------------------------------------
-def _print_summary(summary: dict) -> None:
+def _print_summary(summary: dict[str, Any]) -> None:
     verb = "destroy plan" if summary.get("destroy_plan") else "plan"
     console.print(
         f"[bold]{summary['component']}[/] {verb}: {summary['add']} to add, "
@@ -282,11 +292,11 @@ def _prepare(
     ctx: Context,
     comp: str,
     account: str,
-    outputs: dict,
-    zip_path,
+    outputs: dict[str, Any],
+    zip_path: Any,
     *,
-    destroy=False,
-    force_destroy=False,
+    destroy: bool = False,
+    force_destroy: bool = False,
 ) -> Path:
     vals = component_values(ctx, comp, outputs, zip_path, force_destroy=force_destroy)
     _check_required(ctx, comp, vals, destroying=destroy)
@@ -298,7 +308,7 @@ def _zip_for(comp: str) -> Path | None:
     return root if comp in terraform.LAMBDA_COMPONENTS else None
 
 
-def plan(ctx: Context, components: list[str]) -> dict:
+def plan(ctx: Context, components: list[str]) -> dict[str, Any]:
     """Terraform plan for each component, nothing applied."""
     comps = expand(components)
     terraform.require_terraform()
@@ -319,7 +329,7 @@ def plan(ctx: Context, components: list[str]) -> dict:
 
 
 # -- up ----------------------------------------------------------------------------------------
-def _apply_overrides(ctx: Context, o: dict) -> None:
+def _apply_overrides(ctx: Context, o: dict[str, Any]) -> None:
     ss = ctx.stage_settings
     if o.get("region") and o["region"] != ss.region:
         ss.region = o["region"]
@@ -334,7 +344,7 @@ def _apply_overrides(ctx: Context, o: dict) -> None:
         ss.budget_usd = float(o["budget"])
 
 
-def _confirm_destroys(ctx: Context, comp: str, summary: dict) -> None:
+def _confirm_destroys(ctx: Context, comp: str, summary: dict[str, Any]) -> None:
     """A plan that destroys something during `up` is never applied silently."""
     if not summary["destroy"]:
         return
@@ -352,7 +362,7 @@ def _confirm_destroys(ctx: Context, comp: str, summary: dict) -> None:
         )
 
 
-def up(ctx: Context, components: list[str], **overrides) -> dict:
+def up(ctx: Context, components: list[str], **overrides: Any) -> dict[str, Any]:
     """Bring components up in order. Settings given here are remembered for the stage."""
     comps = expand(components)
     ss = ctx.stage_settings
@@ -413,7 +423,7 @@ def down(
     include_data: bool = False,
     confirm: str | None = None,
     stop_running: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Destroy components in reverse order. `core` needs include_data and a class 2 confirmation."""
     comps = expand(components)
     skipped: list[str] = []
@@ -434,7 +444,7 @@ def down(
     safety.check_running([f"{w['kind']} {w['name']}" for w in work], stop_running)
     terraform.require_terraform()
     outputs = _outputs_of(ctx, account, list(COMPONENTS))
-    destroy_plans: dict[str, dict] = {}
+    destroy_plans: dict[str, dict[str, Any]] = {}
     items: list[tuple[str, str]] = []
     for comp in order:
         vf = _prepare(
@@ -487,7 +497,7 @@ def down(
     }
 
 
-def _brief(plans: dict[str, dict]) -> list[dict]:
+def _brief(plans: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     return [
         {
             "component": c,
@@ -512,7 +522,7 @@ def _backup(ctx: Context, account: str, comps: list[str]) -> Path:
     return path
 
 
-def _destroy_core(ctx: Context, account: str, outputs: dict[str, dict]) -> None:
+def _destroy_core(ctx: Context, account: str, outputs: dict[str, dict[str, Any]]) -> None:
     """Apply force_destroy=true first (lifts table protection), empty the buckets, destroy."""
     vf = _prepare(ctx, "core", account, outputs, None, destroy=True, force_destroy=True)
     terraform.init(ctx, "core", account)
@@ -525,7 +535,7 @@ def _destroy_core(ctx: Context, account: str, outputs: dict[str, dict]) -> None:
 
 
 # -- status ------------------------------------------------------------------------------------
-def status(ctx: Context) -> dict:
+def status(ctx: Context) -> dict[str, Any]:
     ss = ctx.stage_settings
     try:
         account = _guard.identity(ctx)["account"]

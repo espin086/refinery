@@ -6,6 +6,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from refinery.core.keys import Zone
 
@@ -24,7 +25,7 @@ class Settings:
     ner: str = "comprehend"
     recall_threshold: float = 0.99
     prelabel_model_id: str = ""
-    extra: dict = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
     def bucket(self, zone: Zone | str) -> str:
         return self.buckets[Zone(zone).value]
@@ -57,7 +58,7 @@ class Settings:
         )
 
     @classmethod
-    def from_outputs(cls, outputs: dict) -> Settings:
+    def from_outputs(cls, outputs: dict[str, Any]) -> Settings:
         """Build from `terraform output -json` of infra/platform (values under ["value"])."""
         v = {
             k: (o["value"] if isinstance(o, dict) and "value" in o else o)

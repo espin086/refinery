@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+from typing import Any
 
 from refinery.aws.control import Control
 from refinery.aws.storage import Storage
@@ -63,7 +64,7 @@ def read_human(st: Storage, sid: str, rid: str) -> list[Judgment]:
     return read_ledger(st, sid, rid, "judgments")
 
 
-def find_job(ctx: Context, job_id: str, ctl: Control | None = None) -> tuple[str, dict]:
+def find_job(ctx: Context, job_id: str, ctl: Control | None = None) -> tuple[str, dict[str, Any]]:
     ctl = ctl or control(ctx)
     for sup in ctl.list_suppliers():
         job = ctl.get_job(sup["supplier_id"], job_id)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from refinery.ops import _data, _guard, suppliers
 from refinery.ops._guard import Refused
 from refinery.ops.context import Context
@@ -10,7 +12,7 @@ WORKFORCES = ("auto", "private", "vendor", "public")
 RULES = ("internal-first", "cheapest", "fastest")
 
 
-def show(ctx: Context, supplier_id: str) -> dict:
+def show(ctx: Context, supplier_id: str) -> dict[str, Any]:
     sup = suppliers._require(_data.control(ctx), supplier_id)
     return {"supplier_id": supplier_id, **sup.get("sourcing", {})}
 
@@ -22,10 +24,10 @@ def set_sourcing(
     workforce: str | None = None,
     rule: str | None = None,
     redaction_site: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     ctl = _data.control(ctx)
     suppliers._require(ctl, supplier_id)
-    change: dict = {}
+    change: dict[str, Any] = {}
     if workforce is not None:
         if workforce not in WORKFORCES:
             raise Refused(f"--workforce must be one of {', '.join(WORKFORCES)}")

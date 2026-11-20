@@ -11,11 +11,15 @@ import getpass
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
 
 from refinery.cli import safety
-from refinery.cli.safety import Level, Plan, Refused
+from refinery.cli.safety import Level as Level
+from refinery.cli.safety import Plan
+from refinery.cli.safety import Refused as Refused
+from refinery.config import Settings
 from refinery.ops.context import Context
 
 
@@ -35,7 +39,7 @@ def interactive() -> bool:
     return sys.stdin.isatty()
 
 
-def identity(ctx: Context) -> dict:
+def identity(ctx: Context) -> dict[str, Any]:
     """Live AWS identity from STS. Refuses with a login hint when there are no credentials."""
     try:
         r = ctx.session.client("sts").get_caller_identity()
@@ -50,12 +54,12 @@ def identity(ctx: Context) -> dict:
 
 def check_account(ctx: Context) -> str:
     """Wrong-account guard: the live account must match the one recorded for the stage."""
-    live = identity(ctx)["account"]
+    live: str = identity(ctx)["account"]
     safety.check_account(live, ctx.stage_settings.account_id)
     return live
 
 
-def settings_or_refuse(ctx: Context):
+def settings_or_refuse(ctx: Context) -> Settings:
     try:
         return ctx.settings
     except (FileNotFoundError, KeyError):
@@ -117,8 +121,8 @@ def audit(
     outcome: str,
     *,
     sid: str = "_platform",
-    detail: dict | None = None,
-    control=None,
+    detail: dict[str, Any] | None = None,
+    control: Any = None,
 ) -> None:
     """Local audit line plus a control-table audit event (when the table still exists)."""
     safety.audit_local(Path(ctx.config_dir), plan, outcome)
