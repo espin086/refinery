@@ -22,7 +22,7 @@ The system SHALL tag every resource with project, stack and, where it applies, s
 run, so that cost can be reported per supplier and per run.
 
 #### Scenario: Untagged resource
-- **WHEN** a synthesized taggable resource lacks the project tag
+- **WHEN** a planned taggable resource lacks the project tag
 - **THEN** a test SHALL fail
 
 ### Requirement: The owner hears about overspend

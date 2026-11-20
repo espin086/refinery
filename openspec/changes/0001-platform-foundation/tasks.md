@@ -14,8 +14,10 @@ resources names how they are destroyed. Tests named here are the proof for the t
 
 - [ ] 1.1 Generate the repository from `template-python-cli` and run
       `python scripts/rename.py refinery`. Proof: `make test` passes, `refinery --version` prints.
-- [ ] 1.2 Add `infra/` as a CDK Python app with an empty `refinery-data` stack and a
-      `make synth` target. Proof: `tests/infra/test_synth.py` asserts the app synthesizes.
+- [ ] 1.2 Terraform layout: `infra/bootstrap` (state bucket with native locking, CI deploy
+      role), `infra/modules/`, `infra/stacks/data` empty, `make plan` writing plan JSON, and
+      `terraform fmt`, `validate` and `tflint` in CI. Proof: `tests/infra/test_plan.py`
+      loads the plan JSON. Destroy: `terraform destroy` in `infra/bootstrap` last.
 - [ ] 1.3 Idle-cost policy test. Proof: `tests/infra/test_idle_cost_policy.py` fails on a
       template containing a NAT gateway, a load balancer, an RDS instance, an OpenSearch
       domain, an EKS cluster, a SageMaker endpoint or a notebook instance, and passes on the app.
@@ -29,7 +31,7 @@ resources names how they are destroyed. Tests named here are the proof for the t
 - [ ] 2.1 `refinery-cleanroom` stack (quarantine zone) and `refinery-data` stack (the other
       four zones, control table on-demand), all versioned, public access blocked, TLS only,
       with lifecycle rules. Proof: `tests/infra/test_data_stack.py`,
-      `tests/infra/test_cleanroom_stack.py` (synthesizes for a second account id).
+      `tests/infra/test_cleanroom_stack.py` (plans for a second account id).
       Destroy: `refinery destroy --include-data` after emptying buckets; default keeps them.
 - [ ] 2.2 `GrantLedger` port, DynamoDB adapter and `refinery grant add|list|revoke`.
       Proof: `tests/core/test_grants.py`, `tests/aws/test_grant_ledger.py` (moto).
@@ -64,7 +66,7 @@ resources names how they are destroyed. Tests named here are the proof for the t
       Proof: `tests/core/test_pseudonymize.py` (same input and key give the same surrogate
       in two dataset types; different supplier keys give different ones; amounts untouched).
 - [ ] 4.6 De-identify stage: Distributed Map over shards, Lambda handler, Fargate Spot
-      fallback for large shards. Proof: `tests/handlers/test_deid_handler.py`, synth assertion
+      fallback for large shards. Proof: `tests/handlers/test_deid_handler.py`, plan assertion
       that only the de-identify role can read quarantine.
 - [ ] 4.7 Recall gate with a seeded check set and the `held` run status.
       Proof: `tests/core/test_recall_gate.py`.
@@ -91,6 +93,9 @@ resources names how they are destroyed. Tests named here are the proof for the t
       Proof: `tests/aws/test_ground_truth_adapter.py` (stubbed client).
 - [ ] 5.6 Consolidation: join labels to records, human and model agreement, PII-flag path
       back to clean room review. Proof: `tests/core/test_consolidate.py`.
+- [ ] 5.7 Label ledger: judgment line schema, append-only writer, Parquet copy, Glue table
+      for Athena, per-job pointer item. Proof: `tests/core/test_label_ledger.py` (a
+      correction appends), `tests/infra/test_labeling_stack.py` (no per-record table writes).
 
 ## 6. Dataset export
 
@@ -108,21 +113,58 @@ resources names how they are destroyed. Tests named here are the proof for the t
       Proof: quota value recorded in the PR.
 - [ ] 7.2 `TrainingBackend` port, SageMaker adapter (managed Spot, checkpoints, max runtime,
       network isolation). Proof: `tests/aws/test_sagemaker_adapter.py` asserts the job request.
-- [ ] 7.3 Training launcher state machine and per-run stack. Proof:
+- [ ] 7.2a Training image in ECR with pinned `transformers`, `peft`, `trl`, `bitsandbytes`;
+      `refinery model import` copying Gemma weights at a revision into `artifacts/base-models/`
+      with checksums and license. Proof: `tests/cli/test_model_import.py`.
+- [ ] 7.2b QLoRA training script: chat template through the tokenizer, checkpoints, base
+      against tuned evaluation, adapter and model card outputs.
+      Proof: `tests/training/test_train_script.py` on a tiny random-weight model, CPU only.
+- [ ] 7.3 Terraform runner (CodeBuild), training launcher state machine and per-run stack. Proof:
       `tests/infra/test_training_stack.py` passes the idle-cost policy. Destroy: the run.
 - [ ] 7.4 Reaper: scheduled at run start, deletes the run's stack and stops any job past its
       deadline. Proof: `tests/handlers/test_reaper.py`.
 - [ ] 7.5 `refinery train run|status|down` and the evaluation report in `artifacts/`.
       Proof: `tests/cli/test_train.py`.
+- [ ] 7.6 Smoke run on `gemma-4-E2B-it` in a real account: confirm instance type, memory,
+      time and cost, and whether `ml.g6e` and JumpStart Gemma are available in the region;
+      update ADR 0013's sizing table. Proof: job metrics and cost in the PR.
 
-## 8. Cost controls and first real run
+## 8. Observability and alerting
 
-- [ ] 8.1 Cost allocation tags on every stack and an AWS Budgets alarm with a configurable
+- [ ] 8.1 Logging helper that rejects record content, and the structured fields on every
+      line. Proof: `tests/core/test_logging.py`, `tests/handlers/test_no_content_logged.py`.
+- [ ] 8.2 Embedded Metric Format stage metrics with fixed dimensions; X-Ray tracing on
+      functions and state machines. Proof: `tests/core/test_metrics.py`.
+- [ ] 8.3 `refinery-observability` stack: SNS `urgent` and `notice` topics, alarms, event
+      rules, dashboard, saved Logs Insights queries. Proof: `tests/infra/test_observability_stack.py`
+      asserts every alert in ADR 0012 exists, each has a runbook link, and the alarm and
+      metric caps hold. Destroy: `refinery destroy`.
+- [ ] 8.4 Runbook pages under `context-lake/runbooks/`, one per alert. Proof: link check in CI.
+- [ ] 8.5 Alert drill in a real account: force a failed run, a dead-letter message and a
+      PII flag, and confirm each notification arrives. Proof: screenshots or message ids in the PR.
+
+## 9. Proof of concept on a public dataset
+
+- [ ] 9.1 `business-documents` plugin for `nvidia/Nemotron-PII` (parser, policy, pre-label
+      prompt and template, exporter) and a committed 200-record fixture with attribution.
+      Proof: `tests/dataset_types/test_business_documents.py`.
+- [ ] 9.2 PoC loader: download at a pinned revision, verify checksums, withhold `spans` as
+      truth, ingest as supplier `poc-synthetic` with a grant recording CC BY 4.0.
+      Proof: `tests/poc/test_loader.py`.
+- [ ] 9.3 Scorers: recall and precision per entity type, leak search for original span
+      values, surrogate consistency, pre-label accuracy against `document_type`.
+      Proof: `tests/poc/test_scorers.py` on the fixture.
+- [ ] 9.4 `make poc` and the PoC report; the ingest gate that refuses real suppliers until a
+      passing report exists. Proof: `tests/cli/test_poc_gate.py`.
+- [ ] 9.5 Run the PoC in a real account, including the 1 GB resampled throughput run, the
+      500-record verification job and one Gemma run. Proof: the report in the PR with run
+      ids, every measure and the cost by tag.
+
+## 10. Cost controls and first real run
+
+- [ ] 10.1 Cost allocation tags on every stack and an AWS Budgets alarm with a configurable
       monthly limit. Proof: `tests/infra/test_tags_and_budget.py`.
-- [ ] 8.2 End-to-end run on synthetic tickets in a real account (marked test, not in CI).
-      Proof: run id, published version, measured time against the 1 GB target and the Cost
-      Explorer total for the run in the PR.
-- [ ] 8.3 After 8.2, `refinery destroy` and confirm in the PR that only retained data
+- [ ] 10.2 After 9.5, `refinery destroy` and confirm in the PR that only retained data
       resources remain.
-- [ ] 8.4 Security review of roles, bucket policies and the Fargate network path before any
+- [ ] 10.3 Security review of roles, bucket policies and the Fargate network path before any
       real supplier data.

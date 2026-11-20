@@ -16,9 +16,10 @@ and Supabase, and an earlier design for this business was drawn on Google Cloud.
 3. Hourly-billed resources are forbidden in all stacks: NAT gateways, load balancers,
    provisioned database instances, OpenSearch domains, EKS clusters, SageMaker endpoints,
    notebook instances, interface VPC endpoints.
-4. The rule is enforced by a test over the synthesized CloudFormation, not by review alone.
+4. The rule is enforced by a test over the Terraform plan, not by review alone.
 5. An exception requires a new ADR that states the monthly cost, and an entry in the test's
-   exception list citing that ADR.
+   exception list citing that ADR. The first is [ADR 0012](0012-observability-and-alerting.md):
+   alarms and custom metrics, about USD 11 per month (unverified).
 
 ## Options considered
 

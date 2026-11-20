@@ -57,6 +57,28 @@ number of annotators and their agreement.
 - **THEN** the record SHALL carry an agreement score below 1.0 and SHALL be excluded from
   publishing unless the dataset type's policy allows it
 
+### Requirement: Labels are held in an append-only ledger in object storage
+
+The system SHALL write every model and human judgment as one line in an append-only label
+ledger in the labeled zone, and SHALL NOT store per-record labels in the control table.
+
+#### Scenario: Judgment recorded
+- **WHEN** a model or a person labels a record
+- **THEN** a ledger line SHALL record the record id, task, value, source, model id and
+  prompt version or pseudonymous annotator id, confidence, job id and timestamp
+
+#### Scenario: Correction
+- **WHEN** a label is corrected
+- **THEN** a new judgment SHALL be appended and the earlier one SHALL remain
+
+#### Scenario: Control table stays small
+- **WHEN** a labeling job covering one million records completes
+- **THEN** the control table SHALL have gained items for the job and its run only
+
+#### Scenario: Query without a database
+- **WHEN** an operator queries the ledger for agreement by task
+- **THEN** the query SHALL run through the catalog table over the ledger files
+
 ### Requirement: A labeler can flag residual PII
 
 The system SHALL give every labeling task a way to flag personal information, and SHALL treat

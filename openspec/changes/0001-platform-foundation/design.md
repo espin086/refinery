@@ -61,6 +61,17 @@ able to take a 100 GB export without a redesign.
    SageMaker training job on managed Spot against a dataset version, writes model artifacts
    and an evaluation report to `artifacts/`, and deletes the stack.
 
+## Where labels are held
+
+Not in DynamoDB. Every model and human judgment is one line in an append-only label ledger
+in the labeled zone (compressed JSONL, with a Parquet copy for queries), read through Athena
+when needed. The control table keeps one item per labeling job and run.
+[ADR 0011](../../../context-lake/decisions/0011-label-store-s3-ledger.md) has the measured
+DynamoDB rates: writing two million judgments there would cost about USD 1.25, so price is
+not the problem at pilot size. Labels are written in bulk, read in bulk, never updated and
+shipped as files, which is object storage work, and at a billion judgments S3 storage is
+about a tenth of the price.
+
 ## Canonical record
 
 Every dataset type maps to one envelope. The pipeline reads only the envelope; `content` is
@@ -105,9 +116,15 @@ of Lambdas, many types.
 |---|---|---|---|
 | `refinery-cleanroom` | Long | Quarantine zone, supplier KMS keys, de-identifier, its Fargate task definition | No, bucket and keys are retained |
 | `refinery-data` | Long | Clean, labeled, datasets and artifacts zones, control table | No, buckets are retained |
-| `refinery-pipeline` | Long | Queue, state machine, stage Lambdas, reaper | Yes |
+| `refinery-pipeline` | Long | Queue, state machine, stage Lambdas, reaper, Terraform runner | Yes |
+| `refinery-observability` | Long | SNS topics, alarms, event rules, dashboard, saved queries | Yes |
 | `refinery-labeling` | Long | Workforce, work team, labeling roles, templates | Yes |
-| `refinery-training-<run>` | One run | Job role, job-scoped policies, log group | Deleted by the run itself |
+| `refinery-training-<run>` | One run | Job role, job-scoped policies, log group | Destroyed by the run itself |
+
+Each stack is a Terraform root module under `infra/stacks/` with its own state key
+([ADR 0002](../../../context-lake/decisions/0002-infrastructure-as-code-terraform.md)).
+A CodeBuild project in the pipeline stack runs `terraform apply` and `terraform destroy`
+for the per-run training stack, so teardown does not depend on the operator's machine.
 
 `refinery-cleanroom` is written so it can be deployed to a second AWS account with a
 cross-account event rule and a write-only role into the clean zone. Version 1 deploys it in
@@ -139,6 +156,38 @@ account quotas for Lambda concurrency and Fargate Spot vCPUs.
 People are the one stage that cannot fan out. A model pre-labels everything and people
 verify low-confidence records plus an audit sample, which at the assumed rates is about
 1,750 labeler-hours per million records instead of 25,000.
+
+## Observability and alerting
+
+[ADR 0012](../../../context-lake/decisions/0012-observability-and-alerting.md). Logs are
+structured JSON with run, supplier, type, stage and shard on every line, and never contain
+record text. Metrics come from the same lines in Embedded Metric Format, so no collector
+runs. X-Ray traces the state machines and functions. EventBridge rules watch execution,
+training, labeling and batch job states and CloudTrail events on the clean room.
+
+Two SNS topics carry alerts. `urgent`: a labeler's PII flag, unexpected access to
+quarantine or a supplier key, a training job past its deadline, a budget threshold.
+`notice`: run failed, run held by the recall gate, dead-letter queue not empty, throughput
+below half of plan, labeling overdue, audit agreement below target. Each alert links a
+runbook page. Cost is capped at 20 alarms and 30 custom metrics.
+
+## Gemma training
+
+[ADR 0013](../../../context-lake/decisions/0013-gemma-fine-tuning-on-aws.md). Base weights
+(`google/gemma-4-E4B-it` by default, Apache-2.0 per its model card) are imported once into
+the artifacts zone by `refinery model import`. A training run is a SageMaker job on managed
+Spot using our pinned image, network isolated, that trains a QLoRA adapter on a published
+dataset version, scores base and tuned models on the held-out split, and writes the adapter,
+`evaluation.json` and a model card. Instance sizes are estimates until the first smoke run.
+
+## Proof of concept
+
+[Dataset candidates](../../../context-lake/2026-11-19-poc-dataset-candidates.md). The PoC
+runs the whole path on `nvidia/Nemotron-PII`: 100,000 synthetic business documents across
+50+ industries with character-level PII spans, CC BY 4.0. The spans give exact
+de-identification recall, the `document_type` field gives exact label accuracy, and the
+50,000-record test split is the held-out set for the Gemma comparison. `make poc` produces
+a report with every measure, and real supplier ingest is refused until a passing report exists.
 
 ## Networking
 
@@ -172,11 +221,12 @@ None. The repository is empty.
 ## Open questions
 
 1. **Region.** `us-west-2` is assumed for Spot GPU availability and proximity. Confirm.
-2. **Base model for the proof-of-value training run.** Which open-weights model and which
-   evaluation set. This fixes the instance type and the quota request.
+2. **Gemma size for the proof-of-value run.** `gemma-4-E4B-it` is assumed, with the PoC
+   dataset's test split as the evaluation set. This fixes the instance type and the quota request.
 3. **Recall threshold.** What recall a supplier and a buyer will both accept in contract.
    The gate is configurable; the default needs a number.
-4. **First dataset type.** `support-tickets` is assumed. The owner's earlier notes rank
+4. **First real dataset type.** The PoC uses `business-documents`. For the first real
+   supplier `support-tickets` is assumed. The owner's earlier notes rank
    source repositories, documents and ticketing systems first; pick one for the pilot.
 5. **Pre-label model.** Which Bedrock model, and whether suppliers accept model processing
    of clean text. This sets label cost per record.

@@ -25,7 +25,8 @@ It runs on AWS, costs close to nothing while idle, and is built from
 | Market and research notes | `context-lake/` |
 | Package (after the scaffold task lands) | `src/refinery/` (`core/` pure, `cli/`, `aws/`, `handlers/` adapters) |
 | Dataset type plugins | `src/refinery/dataset_types/<type>/` |
-| Infrastructure as code | `infra/` (AWS CDK, Python) |
+| Infrastructure as code | `infra/` (Terraform: `modules/`, `stacks/`, `bootstrap/`) |
+| Runbooks, one per alert | `context-lake/runbooks/` |
 | Gates and release | `.github/workflows/`, inherited from the template |
 
 ## The five rules
@@ -40,7 +41,7 @@ stacks. That rules out NAT gateways, load balancers, provisioned databases, Open
 domains, EKS clusters, SageMaker endpoints and notebook instances. Pay-per-request services
 (S3, Lambda, Step Functions, SQS, EventBridge, DynamoDB on-demand, Fargate tasks that exit,
 SageMaker training jobs) are the default. An exception needs its own ADR with the monthly
-cost. A test over the synthesized CloudFormation enforces the list.
+cost. A test over the Terraform plan enforces the list.
 See [ADR 0001](../context-lake/decisions/0001-aws-serverless-zero-idle-cost.md).
 
 ### 2. The PII boundary
@@ -82,6 +83,20 @@ to the clean zone, with a quotable sample inside an hour. People verify labels o
 never gate publishing. A proposal that adds a stage states its rate per worker and the first
 quota that limits it.
 See [ADR 0010](../context-lake/decisions/0010-throughput-targets-and-scaling.md).
+
+## Observability
+
+Telemetry never contains record text: logs, metrics and traces carry ids, counts and
+durations only. Every stage reports its rate, every failure that needs a person raises an
+alert, and every alert has a runbook. A proposal that adds a stage says what it logs, what
+it measures and what should page the operator.
+See [ADR 0012](../context-lake/decisions/0012-observability-and-alerting.md).
+
+## Proof before real data
+
+The whole path is proven on a public synthetic dataset with ground truth, and scored, before
+a real supplier's data is ingested. See
+[the PoC dataset note](../context-lake/2026-11-19-poc-dataset-candidates.md).
 
 ## Contribution sequence
 

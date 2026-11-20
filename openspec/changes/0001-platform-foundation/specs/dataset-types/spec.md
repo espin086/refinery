@@ -11,7 +11,7 @@ through the same pipeline.
 #### Scenario: Add a type
 - **WHEN** a plugin folder for a new type is added with its four parts and tests
 - **THEN** `refinery ingest --type <new-type>` SHALL work
-- **AND** the synthesized infrastructure SHALL be unchanged
+- **AND** the Terraform plan SHALL show no infrastructure changes
 
 #### Scenario: Incomplete plugin
 - **WHEN** a plugin is missing one of the four parts
@@ -31,10 +31,11 @@ de-identification summary, labels and rights.
 - **WHEN** a plugin changes the shape of `content`
 - **THEN** it SHALL raise its `schema_version`, and earlier published versions SHALL stay readable
 
-### Requirement: The first plugin ships with the platform
+### Requirement: Reference plugins ship with the platform
 
-The system SHALL include a `support-tickets` plugin as the reference implementation.
+The system SHALL include a `business-documents` plugin, used by the proof of concept, and a
+`support-tickets` plugin as reference implementations.
 
 #### Scenario: Reference fixtures
 - **WHEN** the test suite runs
-- **THEN** the plugin's parser and exporter SHALL be checked against known-answer fixtures
+- **THEN** each plugin's parser and exporter SHALL be checked against known-answer fixtures

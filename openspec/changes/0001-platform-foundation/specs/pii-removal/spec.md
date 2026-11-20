@@ -13,8 +13,8 @@ de-identifier SHALL form a clean room stack that can be deployed to a separate a
 - **WHEN** the labeling role requests an object in the quarantine zone
 - **THEN** the request SHALL be denied
 
-#### Scenario: Policy check at synth
-- **WHEN** the infrastructure is synthesized
+#### Scenario: Policy check at plan
+- **WHEN** the Terraform plan is produced
 - **THEN** a test SHALL fail if any role other than the ingest and de-identification roles
   holds an allow statement on the quarantine bucket or a supplier key
 

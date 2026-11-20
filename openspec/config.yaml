@@ -8,7 +8,8 @@ context: |
 
   Python 3.12 CLI and library built from espin086/template-python-cli. Pure logic in
   src/refinery/core/ (no I/O, no logging, no env, no boto3); thin adapters in cli/, aws/ and
-  handlers/. Infrastructure is AWS CDK in Python under infra/. Typer + Rich for the CLI.
+  handlers/. Infrastructure is Terraform under infra/ (modules, one root module per stack).
+  Typer + Rich for the CLI.
 
   Rules every change is checked against (openspec/project.md has the reasons):
   1. Zero idle cost. No resource that bills by the hour while no data is moving.
@@ -18,8 +19,8 @@ context: |
   4. Dataset types are plugins. A new type adds a plugin, not a pipeline.
   5. Ports and adapters. Core depends on owned ports; AWS services sit behind adapters.
 
-  Tests: pytest, known-answer fixtures, moto or LocalStack for adapters, `cdk synth` assertions
-  for infrastructure. Tests that touch a real AWS account are marked and excluded from CI.
+  Tests: pytest, known-answer fixtures, moto or LocalStack for adapters, assertions over
+  `terraform show -json` plan output for infrastructure. Tests that touch a real AWS account are marked and excluded from CI.
   No change to src/, infra/, .github/, Dockerfile or pyproject.toml ships without a change
   folder here. Architecture decisions live in context-lake/decisions/, diagrams in context-lake/architecture/.
 
@@ -30,6 +31,7 @@ rules:
     - Always include a "Non-goals" section.
     - State the idle cost of every new AWS resource (what it bills when no data moves) and its unit cost driver.
     - State the throughput of every new stage (rate per worker, how it fans out) and the first quota that limits it.
+    - Say what each new stage logs and measures, which alert it raises, and confirm no record text reaches telemetry.
     - Name the ADR each major service choice rests on, or add one in context-lake/decisions/.
     - Link every prior change and external source relied on; no bare names.
   design:
@@ -40,6 +42,7 @@ rules:
     - Break tasks into chunks of at most ~2 hours, each with one coherent commit; group 1 to 3 related tasks per PR.
     - Every capability task names the test that proves it.
     - Every task that creates AWS resources names the command that destroys them.
+    - A capability that changes pipeline behaviour names the PoC measure that proves it on the public dataset.
   specs:
     - Every requirement has at least one "#### Scenario:" with WHEN / THEN lines.
 
@@ -48,7 +51,7 @@ operations:
     guidance:
       - First verify the linked issue and planning PR merged into the default branch.
       - Work one task per coherent commit; run relevant checks before ticking a box.
-      - Run `cdk synth` and the idle-cost policy test before any deploy.
+      - Run `terraform plan` and the plan policy tests (idle cost, quarantine access, tags, alert runbooks) before any apply.
       - Add the CHANGELOG [Unreleased] line in the same commit as the code.
   archive:
     guidance:

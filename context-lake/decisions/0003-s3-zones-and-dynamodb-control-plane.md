@@ -25,6 +25,8 @@ no server.
 4. **One DynamoDB table, on-demand capacity**, single-table design for suppliers, grants,
    runs and audit events, with point-in-time recovery on.
 5. **Analytics, when needed, is Athena over the zones.** No warehouse is provisioned.
+6. **Labels are not stored in DynamoDB.** They live in an S3 label ledger in the labeled
+   zone ([ADR 0011](0011-label-store-s3-ledger.md)); the table holds per-job pointers.
 
 ## Options considered
 
@@ -37,8 +39,9 @@ no server.
 
 ## Consequences
 
-- **Cost:** storage only while idle. DynamoDB on-demand bills per request; grants and runs
-  are thousands of items, not millions. Each supplier key is a flat monthly fee (about one US
+- **Cost:** storage only while idle. DynamoDB on-demand bills per request (USD 0.625 per million
+  writes and USD 0.125 per million reads in `us-west-2`, AWS price list of 2026-11-11);
+  grants, runs and shards are tens of thousands of items, not millions. Each supplier key is a flat monthly fee (about one US
   dollar, unverified).
 - **Scale:** S3 has no practical size limit. The table's partition keys are supplier and run,
   so load spreads with suppliers.

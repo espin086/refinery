@@ -16,16 +16,17 @@ accident.
 2. **Managed Spot by default**, with checkpoints to the artifacts zone so an interrupted job
    resumes. `--on-demand` is an explicit override recorded on the run.
 3. **Hard limits on every job:** maximum runtime, maximum wait, and a run deadline.
-4. **One stack per run** (`refinery-training-<run>`) holding the job role and job-scoped
-   policies. A launcher state machine in the pipeline stack creates it, runs the job and
-   deletes it.
+4. **One stack per run** (`refinery-training-<run>`, the Terraform `training` stack with a
+   state key per run) holding the job role and job-scoped policies. A launcher state machine
+   in the pipeline stack has the Terraform runner apply it, runs the job, and has the
+   runner destroy it ([ADR 0002](0002-infrastructure-as-code-terraform.md)).
 5. **A reaper outside the training stack**, scheduled when the run starts, stops any job
    past its deadline and deletes the run's stack even if the launcher or the operator's
    machine died.
 6. **Network isolation on**, input limited to one published dataset version, output to the
    artifacts zone. No endpoints, no notebooks.
-7. **Training code in `TrainingBackend` adapters**; the first fine-tunes an open-weights
-   model with LoRA using a Hugging Face container.
+7. **Training code in `TrainingBackend` adapters**; the first fine-tunes Gemma with QLoRA
+   as set out in [ADR 0013](0013-gemma-fine-tuning-on-aws.md).
 
 Honest note on "spun down": a finished SageMaker training job already leaves no compute
 behind. The per-run stack and reaper add protection against the failure cases (a stuck job,

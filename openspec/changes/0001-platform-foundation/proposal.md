@@ -16,7 +16,9 @@ refinery grant add --supplier acme --use training   # record the supplier's righ
 refinery ingest ./export.zip --supplier acme --type support-tickets
 refinery status <run-id>                            # ingest -> de-identify -> label -> ready
 refinery dataset publish support-tickets --version 2026.12.0
-refinery train run --dataset support-tickets@2026.12.0 --base <model>   # ephemeral, removed after
+refinery model import google/gemma-4-E4B-it@<revision>            # once per base model
+refinery train run --dataset support-tickets@2026.12.0 --base google/gemma-4-E4B-it@<revision>   # ephemeral, removed after
+make poc                                            # the whole path on a public synthetic dataset
 refinery destroy                                    # remove everything except retained data buckets
 ```
 
@@ -25,9 +27,10 @@ refinery destroy                                    # remove everything except r
 - **Scaffold.** `refinery` is generated from
   [espin086/template-python-cli](https://github.com/espin086/template-python-cli)
   (`python scripts/rename.py refinery`), keeping its layering test, PR gates and release flow.
-- **Infrastructure as code.** An `infra/` AWS CDK app in Python with three long-lived stacks
-  (`cleanroom`, `data`, `pipeline`, `labeling`) and one stack per training run (`training-<run>`).
-  [ADR 0002](../../../context-lake/decisions/0002-infrastructure-as-code-cdk-python.md).
+- **Infrastructure as code.** Terraform under `infra/`, with reusable modules and one root
+  module per long-lived stack (`cleanroom`, `data`, `pipeline`, `labeling`, `observability`)
+  plus a `training` stack applied per run, and policy tests over the plan.
+  [ADR 0002](../../../context-lake/decisions/0002-infrastructure-as-code-terraform.md).
 - **Data zones.** S3 zones `quarantine`, `clean`, `labeled`, `datasets` and `artifacts`, with
   a KMS key per supplier on the quarantine zone, and a DynamoDB on-demand control table.
   Quarantine, keys and the de-identifier form a clean room stack that can sit in its own account.
@@ -55,7 +58,19 @@ refinery destroy                                    # remove everything except r
 - **Governance.** A rights gate before every run, supplier approval before publish, an
   append-only audit trail and supplier-level deletion.
   [ADR 0009](../../../context-lake/decisions/0009-rights-gate-keys-and-audit.md).
-- **Cost controls.** A policy test that fails `cdk synth` output containing an hourly-billed
+- **Label store.** An append-only label ledger in S3, queryable through Athena; DynamoDB
+  keeps per-job pointers only.
+  [ADR 0011](../../../context-lake/decisions/0011-label-store-s3-ledger.md).
+- **Observability and alerting.** Structured logs that never contain record text, fixed
+  cardinality stage metrics, traces, one dashboard, and urgent and notice alerts with runbooks.
+  [ADR 0012](../../../context-lake/decisions/0012-observability-and-alerting.md).
+- **Gemma training.** QLoRA fine-tuning of Gemma 4 models from weights imported once into S3,
+  with a base against tuned evaluation in every run.
+  [ADR 0013](../../../context-lake/decisions/0013-gemma-fine-tuning-on-aws.md).
+- **Proof of concept.** An end-to-end run on the public synthetic dataset
+  `nvidia/Nemotron-PII`, scored against its ground truth, required before real data.
+  [Dataset candidates](../../../context-lake/2026-11-19-poc-dataset-candidates.md).
+- **Cost controls.** A policy test that fails a Terraform plan containing an hourly-billed
   resource, cost allocation tags, and an AWS Budgets alarm.
   [ADR 0001](../../../context-lake/decisions/0001-aws-serverless-zero-idle-cost.md).
 
@@ -73,6 +88,8 @@ New capabilities, one spec each under `specs/`:
 | `dataset-export` | A published dataset version is immutable, checksummed JSONL with lineage |
 | `training-jobs` | A training run creates its infrastructure and leaves none behind |
 | `governance` | Nothing runs without a rights grant, and everything that ran is on record |
+| `observability` | The operator is told when a human is needed, and telemetry never contains record text |
+| `poc-validation` | The whole path is proven and scored on a public synthetic dataset before real data |
 | `cost-controls` | The platform bills close to nothing while idle, and a test keeps it that way |
 
 ## Idle cost and cost drivers
@@ -89,6 +106,10 @@ New capabilities, one spec each under `specs/`:
 | SageMaker training | Nothing (job ends, instances stop) | Instance-seconds, on managed Spot |
 | ECR images | Storage only | GB-month |
 | CloudWatch Logs | Storage only | GB ingested, retention set to 30 days |
+| CloudWatch alarms and custom metrics | A flat monthly fee, capped at 20 alarms and 30 metrics (about USD 11, unverified). Recorded exception in ADR 0012 | Fixed |
+| Athena over the label ledger | Nothing | Data scanned per query |
+| CodeBuild Terraform runner | Nothing | Build minutes per training run |
+| Terraform state bucket | Storage only, kilobytes | Fixed |
 
 Rates are not quoted here. Task 1.4 fetches each rate from its AWS pricing page into
 `context-lake/architecture/cost-model.md` with the URL and fetch date, and computes the cost of a
@@ -115,7 +136,9 @@ targets in this change come from it.
 ## Impact
 
 - New: `src/refinery/`, `infra/`, `tests/`, CI workflows from the template.
-- New external dependency: an AWS account with CDK bootstrap, and a Service Quotas request
+- New external dependencies: Terraform 1.10 or later; the Hugging Face Hub for the one-time
+  import of Gemma weights and the PoC dataset; Amazon Bedrock model access for pre-labels.
+- An AWS account with the Terraform bootstrap stack applied, and a Service Quotas request
   for Spot GPU training instances (new accounts often start at zero; check before task 6.1).
 - The client tech stack names Fly.io, Vercel and Supabase. AWS is new for this project and
   was chosen by the owner for this platform. ADR 0001 records it.

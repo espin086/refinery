@@ -8,6 +8,8 @@ the way it does, kept next to the code but outside the package. The layout follo
 |---|---|
 | [architecture/c4.md](architecture/c4.md) | C4 diagrams: context, containers, components, deployment, run sequences |
 | [decisions/](decisions/README.md) | Architecture decision records, one per major service choice |
+| [2026-11-19-poc-dataset-candidates.md](2026-11-19-poc-dataset-candidates.md) | Public datasets considered for the proof of concept, the one chosen and how each stage is scored with it |
+| `runbooks/` (added with the observability tasks) | One page per alert: what it means and what to do first |
 | [2026-11-19-market-reference-operating-data-broker.md](2026-11-19-market-reference-operating-data-broker.md) | What an existing operating-data broker promises suppliers, with the firm's name removed, and what that means for this design |
 
 ## Conventions

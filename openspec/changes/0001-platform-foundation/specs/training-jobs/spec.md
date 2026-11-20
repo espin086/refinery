@@ -51,10 +51,39 @@ container SHALL have no outbound network access.
 - **WHEN** the `--dataset` value is not a published version
 - **THEN** the command SHALL exit non-zero before creating any infrastructure
 
+### Requirement: Gemma is fine-tuned with adapters from imported weights
+
+The system SHALL fine-tune Gemma models with QLoRA from base weights previously imported
+into the artifacts zone, with the model id and revision recorded on the run.
+
+#### Scenario: Weights not imported
+- **WHEN** `refinery train run --base google/gemma-4-E4B-it@<revision>` is called and that
+  revision is not in the artifacts zone
+- **THEN** the command SHALL exit non-zero and name `refinery model import`
+
+#### Scenario: Import
+- **WHEN** an operator runs `refinery model import google/gemma-4-E4B-it@<revision>`
+- **THEN** the weights, their checksums and the license identifier SHALL be stored under
+  `artifacts/base-models/`
+
+#### Scenario: Chat template
+- **WHEN** training examples are tokenized
+- **THEN** the model's own chat template SHALL be applied through its tokenizer
+
+#### Scenario: Outputs
+- **WHEN** a Gemma run completes
+- **THEN** the artifacts zone SHALL hold the adapter, `evaluation.json` with base and tuned
+  scores on the held-out split, and a model card naming the dataset version and base revision
+
+#### Scenario: Reproducible run
+- **WHEN** a run is recorded
+- **THEN** it SHALL include the dataset version, base revision, image digest,
+  hyperparameters and seed
+
 ### Requirement: No inference infrastructure is created
 
 The system SHALL NOT create endpoints, notebook instances or any resource that outlives the run.
 
 #### Scenario: Policy check
-- **WHEN** the training stack is synthesized
+- **WHEN** the training stack is planned
 - **THEN** it SHALL pass the idle-cost policy test
