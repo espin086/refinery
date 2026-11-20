@@ -20,6 +20,29 @@ step of every ingest, pipeline execution and publish.
 - **THEN** the grant SHALL record supplier, permitted uses, start and end dates, and the
   SHA-256 of the signed agreement
 
+### Requirement: The supplier approves what leaves
+
+The system SHALL require a recorded supplier approval of the clean output before any version
+containing that supplier's records is published.
+
+#### Scenario: No approval
+- **WHEN** a publish would include records from a run with no supplier approval
+- **THEN** those records SHALL be excluded and counted in the publish report
+
+#### Scenario: Approval recorded
+- **WHEN** an operator runs `refinery review approve --run <run-id>`
+- **THEN** the approval SHALL record who approved, when, and the SHA-256 of the sample and
+  scorecard that were reviewed
+
+### Requirement: A supplier has a profile
+
+The system SHALL store, for each supplier, employees, years in business, industry, systems
+in use, expected volume, languages and geography.
+
+#### Scenario: Language drives detection
+- **WHEN** a supplier's profile lists a language with no registered detector
+- **THEN** `refinery ingest` SHALL refuse the run and name the language
+
 ### Requirement: Everything that ran is on record
 
 The system SHALL append an audit event for every grant change, ingest, stage transition,

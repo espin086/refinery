@@ -1,0 +1,18 @@
+# Context lake
+
+Project context that is not software lives here: the durable record of why the code looks
+the way it does, kept next to the code but outside the package. The layout follows
+[espin086/template-python-cli](https://github.com/espin086/template-python-cli).
+
+| Folder or file | Holds |
+|---|---|
+| [architecture/c4.md](architecture/c4.md) | C4 diagrams: context, containers, components, deployment, run sequences |
+| [decisions/](decisions/README.md) | Architecture decision records, one per major service choice |
+| [2026-11-19-market-reference-operating-data-broker.md](2026-11-19-market-reference-operating-data-broker.md) | What an existing operating-data broker promises suppliers, with the firm's name removed, and what that means for this design |
+
+## Conventions
+
+One topic per file, Markdown, lowercase kebab-case names, dated when the content is
+time-bound. Link a page from the OpenSpec proposal that relies on it instead of copying its
+text. No secrets, credentials or supplier data. Market material from third parties is
+summarized in our own words with the firm, its partners and its people removed.

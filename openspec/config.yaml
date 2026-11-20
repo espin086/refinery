@@ -21,7 +21,7 @@ context: |
   Tests: pytest, known-answer fixtures, moto or LocalStack for adapters, `cdk synth` assertions
   for infrastructure. Tests that touch a real AWS account are marked and excluded from CI.
   No change to src/, infra/, .github/, Dockerfile or pyproject.toml ships without a change
-  folder here. Architecture decisions live in docs/decisions/, diagrams in docs/architecture/.
+  folder here. Architecture decisions live in context-lake/decisions/, diagrams in context-lake/architecture/.
 
 rules:
   proposal:
@@ -29,10 +29,11 @@ rules:
     - State the user-visible outcome first, as a command someone can run.
     - Always include a "Non-goals" section.
     - State the idle cost of every new AWS resource (what it bills when no data moves) and its unit cost driver.
-    - Name the ADR each major service choice rests on, or add one in docs/decisions/.
+    - State the throughput of every new stage (rate per worker, how it fans out) and the first quota that limits it.
+    - Name the ADR each major service choice rests on, or add one in context-lake/decisions/.
     - Link every prior change and external source relied on; no bare names.
   design:
-    - Update docs/architecture/c4.md in the same PR when a container or an external system is added, removed or renamed.
+    - Update context-lake/architecture/c4.md in the same PR when a container or an external system is added, removed or renamed.
     - Say which data zone each new component reads and writes, and why it never reads the quarantine zone if it sits after de-identification.
     - Give every price as a rate with its source URL and fetch date, or mark it unverified.
   tasks:

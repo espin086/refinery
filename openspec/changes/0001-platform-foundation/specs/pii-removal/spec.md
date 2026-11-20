@@ -5,8 +5,9 @@
 ### Requirement: Raw text is read by the de-identification stage only
 
 The system SHALL grant read access to the quarantine zone and decrypt access to supplier keys
-to the de-identification role alone. Labeling, export and training roles SHALL have no such
-access.
+to the de-identification role alone. Labeling, export and training roles, and the operator's
+everyday role, SHALL have no such access. The quarantine zone, supplier keys and
+de-identifier SHALL form a clean room stack that can be deployed to a separate account.
 
 #### Scenario: Labeling role reads quarantine
 - **WHEN** the labeling role requests an object in the quarantine zone
@@ -17,19 +18,33 @@ access.
 - **THEN** a test SHALL fail if any role other than the ingest and de-identification roles
   holds an allow statement on the quarantine bucket or a supplier key
 
-### Requirement: Detected entities are replaced with stable typed pseudonyms
+### Requirement: Detected entities are replaced with consistent surrogates
 
-The system SHALL replace each detected entity with a typed placeholder derived from a keyed
-hash that is stable within a supplier, so that conversations stay coherent while the original
-value cannot be read from the output.
+The system SHALL replace each detected entity with a surrogate value derived from a keyed
+hash that is stable within a supplier across every dataset type, so that records stay
+coherent and linked while the original value cannot be read from the output.
 
-#### Scenario: Same person twice
-- **WHEN** the same email address appears in two records from one supplier
-- **THEN** both SHALL be replaced by the same placeholder, such as `<EMAIL_7f3a>`
+#### Scenario: Same person across sources
+- **WHEN** the same person appears in a chat record, an invoice record and a CRM record from
+  one supplier
+- **THEN** all three SHALL carry the same surrogate name and email
 
 #### Scenario: Same value, two suppliers
 - **WHEN** the same email address appears in records from two suppliers
-- **THEN** the placeholders SHALL differ
+- **THEN** the surrogates SHALL differ
+
+#### Scenario: Business facts survive
+- **WHEN** a record contains an amount, a stage or an approval alongside a name
+- **THEN** the name SHALL be replaced and the amount, stage and approval SHALL be unchanged
+
+#### Scenario: Placeholder policy
+- **WHEN** a dataset type's policy selects typed placeholders
+- **THEN** entities SHALL be replaced by placeholders such as `<EMAIL_7f3a>` instead of
+  realistic surrogates
+
+#### Scenario: No lookup table
+- **WHEN** de-identification completes
+- **THEN** no mapping from real values to surrogates SHALL exist outside the clean room
 
 #### Scenario: Secrets
 - **WHEN** a record contains a string matching an API key or credential pattern

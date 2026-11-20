@@ -26,32 +26,38 @@ refinery destroy                                    # remove everything except r
   [espin086/template-python-cli](https://github.com/espin086/template-python-cli)
   (`python scripts/rename.py refinery`), keeping its layering test, PR gates and release flow.
 - **Infrastructure as code.** An `infra/` AWS CDK app in Python with three long-lived stacks
-  (`data`, `pipeline`, `labeling`) and one stack per training run (`training-<run>`).
-  [ADR 0002](../../../docs/decisions/0002-infrastructure-as-code-cdk-python.md).
+  (`cleanroom`, `data`, `pipeline`, `labeling`) and one stack per training run (`training-<run>`).
+  [ADR 0002](../../../context-lake/decisions/0002-infrastructure-as-code-cdk-python.md).
 - **Data zones.** S3 zones `quarantine`, `clean`, `labeled`, `datasets` and `artifacts`, with
   a KMS key per supplier on the quarantine zone, and a DynamoDB on-demand control table.
-  [ADR 0003](../../../docs/decisions/0003-s3-zones-and-dynamodb-control-plane.md).
+  Quarantine, keys and the de-identifier form a clean room stack that can sit in its own account.
+  [ADR 0003](../../../context-lake/decisions/0003-s3-zones-and-dynamodb-control-plane.md).
 - **Pipeline.** S3 events through EventBridge and SQS into one Step Functions state machine
   whose stages are Lambda functions, with Fargate tasks for work that outgrows Lambda.
-  [ADR 0004](../../../docs/decisions/0004-event-driven-orchestration.md).
+  [ADR 0004](../../../context-lake/decisions/0004-event-driven-orchestration.md).
 - **PII removal.** Open-source detectors (rules, secrets scan, named-entity models) running
-  in our own compute behind a `Detector` port, stable pseudonyms, and a measured recall gate.
-  [ADR 0005](../../../docs/decisions/0005-pii-removal-open-source-detectors.md).
-- **Human labeling.** SageMaker Ground Truth with a private workforce behind a
-  `LabelingBackend` port. Labelers see clean text only and can flag residual PII.
-  [ADR 0006](../../../docs/decisions/0006-human-labeling-ground-truth-private-workforce.md).
+  in our own compute behind a `Detector` port, realistic surrogates that stay consistent
+  across a supplier's sources, and a measured recall gate.
+  [ADR 0005](../../../context-lake/decisions/0005-pii-removal-open-source-detectors.md).
+- **Labeling on AWS services.** Amazon Bedrock batch inference pre-labels every clean record;
+  a SageMaker Ground Truth private workforce verifies low-confidence records and an audit
+  sample, behind a `LabelingBackend` port. Labelers see clean text only and can flag residual PII.
+  [ADR 0006](../../../context-lake/decisions/0006-labeling-on-aws-services.md).
 - **Datasets.** A canonical record envelope, dataset type plugins, and immutable JSONL dataset
   versions with checksums, a manifest and a datasheet. First type: `support-tickets`.
-  [ADR 0007](../../../docs/decisions/0007-dataset-type-plugins-and-jsonl.md).
+  [ADR 0007](../../../context-lake/decisions/0007-dataset-type-plugins-and-jsonl.md).
 - **Training.** SageMaker training jobs on managed Spot, launched by a state machine, with a
   hard runtime limit and a reaper that deletes the run's stack.
-  [ADR 0008](../../../docs/decisions/0008-ephemeral-training-sagemaker-spot.md).
-- **Governance.** A rights gate before every run, an append-only audit trail and
-  supplier-level deletion.
-  [ADR 0009](../../../docs/decisions/0009-rights-gate-keys-and-audit.md).
+  [ADR 0008](../../../context-lake/decisions/0008-ephemeral-training-sagemaker-spot.md).
+- **Throughput.** Sharded fan-out sized by a formula, targets of 15 minutes for 1 GB and
+  4 hours for 100 GB, a quotable sample within an hour, and per-stage rate metrics.
+  [ADR 0010](../../../context-lake/decisions/0010-throughput-targets-and-scaling.md).
+- **Governance.** A rights gate before every run, supplier approval before publish, an
+  append-only audit trail and supplier-level deletion.
+  [ADR 0009](../../../context-lake/decisions/0009-rights-gate-keys-and-audit.md).
 - **Cost controls.** A policy test that fails `cdk synth` output containing an hourly-billed
   resource, cost allocation tags, and an AWS Budgets alarm.
-  [ADR 0001](../../../docs/decisions/0001-aws-serverless-zero-idle-cost.md).
+  [ADR 0001](../../../context-lake/decisions/0001-aws-serverless-zero-idle-cost.md).
 
 ## Capabilities
 
@@ -61,7 +67,8 @@ New capabilities, one spec each under `specs/`:
 |---|---|
 | `ingestion` | A supplier file lands encrypted in quarantine and starts a run |
 | `pii-removal` | No record leaves quarantine before detectors ran and the recall gate passed |
-| `human-labeling` | Clean records reach labelers and labels come back joined to records |
+| `human-labeling` | A model pre-labels every record, people verify a slice, labels come back joined to records |
+| `throughput` | A 100 GB archive is clean in hours, a quotable sample in one, and people never gate publishing |
 | `dataset-types` | A new kind of data is a plugin, not a new pipeline |
 | `dataset-export` | A published dataset version is immutable, checksummed JSONL with lineage |
 | `training-jobs` | A training run creates its infrastructure and leaves none behind |
@@ -77,14 +84,22 @@ New capabilities, one spec each under `specs/`:
 | DynamoDB on-demand | Storage only | Read and write requests |
 | EventBridge, SQS, Step Functions, Lambda | Nothing | Events, state transitions, GB-seconds |
 | Fargate de-identification tasks | Nothing (tasks exit) | vCPU-seconds, on Fargate Spot |
-| Ground Truth labeling | Nothing | Objects labeled, labeler time |
+| Bedrock batch pre-labels | Nothing | Tokens processed |
+| Ground Truth verification | Nothing | Objects reviewed, labeler time |
 | SageMaker training | Nothing (job ends, instances stop) | Instance-seconds, on managed Spot |
 | ECR images | Storage only | GB-month |
 | CloudWatch Logs | Storage only | GB ingested, retention set to 30 days |
 
 Rates are not quoted here. Task 1.4 fetches each rate from its AWS pricing page into
-`docs/architecture/cost-model.md` with the URL and fetch date, and computes the cost of a
+`context-lake/architecture/cost-model.md` with the URL and fetch date, and computes the cost of a
 reference 1 GB and 100 GB run.
+
+## Market reference
+
+[context-lake/2026-11-19-market-reference-operating-data-broker.md](../../../context-lake/2026-11-19-market-reference-operating-data-broker.md)
+summarizes what a firm already in this business promises suppliers. Consistent surrogates,
+the clean room stack, supplier approval, the four delivery documents and the throughput
+targets in this change come from it.
 
 ## Non-goals
 

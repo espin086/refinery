@@ -11,6 +11,29 @@ labeling template.
 - **WHEN** a labeling job is started for a run
 - **THEN** every object referenced by its input manifest SHALL be in the clean zone
 
+### Requirement: A model pre-labels every record and people verify a slice
+
+The system SHALL pre-label every clean record with a managed model, and SHALL send to
+people every record below the confidence threshold plus a random audit sample of the rest.
+
+#### Scenario: Confident pre-label
+- **WHEN** a record's pre-label confidence is at or above the threshold and it is not drawn
+  for the audit sample
+- **THEN** the record SHALL keep its model label and SHALL NOT be sent to a person
+
+#### Scenario: Low confidence
+- **WHEN** a record's pre-label confidence is below the threshold
+- **THEN** the record SHALL be included in the human verification job with its pre-label shown
+
+#### Scenario: Audit sample
+- **WHEN** a verification job is built for a dataset version
+- **THEN** it SHALL include a random sample of at least the configured fraction of confident
+  records, and human and model agreement on that sample SHALL be recorded
+
+#### Scenario: Provenance of a label
+- **WHEN** a record carries a model label
+- **THEN** the model id and prompt version SHALL be recorded on the record
+
 ### Requirement: Waiting for people costs nothing
 
 The system SHALL pause the pipeline while a labeling job is open and resume it from the job's

@@ -16,13 +16,23 @@ stage that touches every character, so its unit price sets the platform's cost p
    [Microsoft Presidio](https://github.com/microsoft/presidio) with a spaCy model.
 2. **Runs in our own compute** (container Lambda, Fargate Spot for large shards). Raw text is
    not sent to a per-character managed API by default.
-3. **Replacement, not deletion.** Entities become typed placeholders derived from an HMAC
-   keyed per supplier, so a person is the same placeholder across one supplier's records and
-   different across suppliers. Secrets are removed outright.
+3. **Replacement with consistent surrogates, not deletion.** A name, email, phone number,
+   account id or organization becomes a realistic synthetic value chosen deterministically
+   from an HMAC keyed per supplier. One real person is one synthetic person in every record
+   and every dataset type from that supplier, so a chat message, an invoice and a CRM record
+   still refer to the same fictional contact, and differ across suppliers. Amounts, stages
+   and the links between records are kept. A dataset type's policy can choose typed
+   placeholders (`<EMAIL_7f3a>`) instead. Secrets are removed outright. No lookup table from
+   real to synthetic values is stored.
 4. **Measured recall gate.** Each batch is scored on a labeled check set for its dataset
    type. Below threshold, nothing leaves quarantine. Labeler PII flags from ADR 0006 feed
    the same measurement.
-5. **Managed detectors are optional adapters** for a second opinion on a sample: Amazon
+5. **The clean room is its own stack.** Quarantine, supplier keys and the de-identifier
+   live in `refinery-cleanroom`, which can be deployed to a separate AWS account. The
+   operator's everyday role cannot read it. This lets an independent party operate or audit
+   de-identification, which is what suppliers are promised elsewhere in this market
+   ([market reference](../2026-11-19-market-reference-operating-data-broker.md)).
+6. **Managed detectors are optional adapters** for a second opinion on a sample: Amazon
    Comprehend PII detection and Amazon Macie on the clean zone.
 
 ## Options considered
@@ -44,6 +54,10 @@ stage that touches every character, so its unit price sets the platform's cost p
 - **Risk:** open-source recall on business text is unknown until measured, and no detector
   reaches 100 percent. The gate, the labeler flag and the sampled managed audit are three
   separate checks for that reason. Contracts should state measured recall, not "PII-free".
+- **Risk of realistic surrogates:** a reader cannot tell a replaced name from a missed one,
+  and a synthetic name can coincide with a real person. The manifest states the method and
+  entity counts, surrogate emails use reserved example domains, and the audit sample is
+  checked against the detectors' span log, which stays in the clean room.
 - **Trade-off:** we own the model image, its updates and its evaluation.
 
 ## Revisit when

@@ -1,8 +1,8 @@
 # Design: platform foundation
 
 Diagrams for everything below are in
-[docs/architecture/c4.md](../../../docs/architecture/c4.md). The decisions and their rejected
-options are in [docs/decisions/](../../../docs/decisions/README.md). This file says how the
+[context-lake/architecture/c4.md](../../../context-lake/architecture/c4.md). The decisions and their rejected
+options are in [context-lake/decisions/](../../../context-lake/decisions/README.md). This file says how the
 pieces fit and what is still open.
 
 ## Context
@@ -20,6 +20,8 @@ able to take a 100 GB export without a redesign.
 - A second dataset type added without touching infrastructure.
 - Every managed service replaceable behind a port when volume changes the math.
 - A training run that cannot leave compute running, whatever fails.
+- A 100 GB archive clean within 4 hours and a quotable sample within 1 hour.
+- People verify labels; they never set the pace of the pipeline.
 
 ## The flow
 
@@ -30,23 +32,32 @@ able to take a 100 GB export without a redesign.
 2. **Parse.** The dataset type plugin's parser turns the export into canonical records
    (one JSON object per line), still inside quarantine.
 3. **De-identify.** A Step Functions Distributed Map fans out over record shards. Each shard
-   goes to a container Lambda running the detector chain. Shards too large for Lambda's
-   15 minute limit go to a Fargate Spot task with the same image. Output is written to
-   `clean/`, with entity spans replaced by typed pseudonyms.
+   goes to a container Lambda running the detector chain; when a run needs more workers
+   than the account's Lambda concurrency, Fargate Spot tasks run the same image. A random
+   sample of shards goes first, so a profile and a de-identified sample exist within the
+   hour. Output is written to `clean/`, with entities replaced by surrogates that are
+   consistent across everything from that supplier.
 4. **Recall gate.** A sample of the batch is scored against a labeled check set for that
    dataset type. Below the configured recall, the batch stays in quarantine and the run stops
    with status `held`.
-5. **Label.** The labeling adapter writes a Ground Truth input manifest from `clean/` and
-   starts a labeling job using the plugin's template. Labelers work in the private workforce
-   portal. The state machine waits on a task token and resumes when the job's completion
-   event arrives, so the wait costs nothing.
-6. **Consolidate.** Labels are joined to records in `labeled/`. A record a labeler flagged as
-   containing PII is removed, sent back to quarantine review, and counted against the
-   detector's measured recall.
-7. **Publish.** `refinery dataset publish` writes an immutable version to
-   `datasets/<type>/<version>/`: compressed JSONL shards, a SHA-256 per shard, a manifest,
-   a datasheet and a lineage file listing supplier, grant and run for every shard.
-8. **Train (optional).** `refinery train run` deploys a `training-<run>` stack, starts a
+5. **Pre-label.** An Amazon Bedrock batch inference job runs the plugin's labeling prompt
+   over `clean/` and writes a label and a confidence for every record.
+6. **Verify.** The labeling adapter builds a Ground Truth manifest holding every record
+   below the confidence threshold plus a random audit sample of the rest, and starts a
+   verification job using the plugin's template. Labelers work in the private workforce
+   portal. The state machine waits on a task token and resumes on the job's completion
+   event, so the wait costs nothing.
+7. **Consolidate.** Labels are joined to records in `labeled/` with human and model
+   agreement on the audit sample. A record a labeler flagged as containing PII is removed,
+   sent back to clean room review, and counted against the detector's measured recall.
+8. **Supplier review.** `refinery review export` packages a sample and the quality
+   scorecard for the supplier. `refinery review approve` records the approval.
+9. **Publish.** `refinery dataset publish` writes an immutable version to
+   `datasets/<type>/<version>/` at a label tier (`clean`, `model-labeled` or
+   `human-verified`): compressed JSONL shards, a SHA-256 per shard, a manifest, a dataset
+   card, a quality scorecard, a source manifest, an audit trail extract and a lineage file.
+   The first two tiers do not wait for step 6.
+10. **Train (optional).** `refinery train run` deploys a `training-<run>` stack, starts a
    SageMaker training job on managed Spot against a dataset version, writes model artifacts
    and an evaluation report to `artifacts/`, and deletes the stack.
 
@@ -64,8 +75,9 @@ the plugin's business.
   "run_id": "01JC...",
   "source_ref": "sha256 of the source object and the offset within it",
   "content": {"messages": [{"role": "customer", "text": "..."}, {"role": "agent", "text": "..."}]},
-  "deid": {"policy": "support-tickets/v1", "detectors": ["rules", "secrets", "ner"], "entities": 7},
-  "labels": {"task": "resolution-quality", "value": "resolved", "annotators": 2, "agreement": 1.0},
+  "deid": {"policy": "support-tickets/v1", "detectors": ["rules", "secrets", "ner"], "entities": 7, "mode": "surrogate"},
+  "labels": {"task": "resolution-quality", "value": "resolved", "source": "model+human",
+             "model": "<model id>", "prompt_version": 3, "confidence": 0.91, "annotators": 2, "agreement": 1.0},
   "rights": {"grant_id": "g-0001", "uses": ["training"]}
 }
 ```
@@ -81,7 +93,7 @@ A plugin is a folder `src/refinery/dataset_types/<type>/` that registers four th
 |---|---|---|
 | Parser | `parse(stream) -> Iterator[Record]` | Parse stage |
 | De-identification policy | which fields hold text, which entity types to replace, which to drop | De-identify stage |
-| Labeling template | task definition, instructions, answer schema | Labeling adapter |
+| Labeling template | pre-label prompt, human task template, instructions, answer schema | Labeling adapter |
 | Exporter | `export(record) -> dict` in the delivery layout (for example chat `messages`) | Publish stage |
 
 The stage name and dataset type travel in the state machine input. One state machine, one set
@@ -91,13 +103,42 @@ of Lambdas, many types.
 
 | Stack | Lifetime | Holds | Deleted by `refinery destroy` |
 |---|---|---|---|
-| `refinery-data` | Long | S3 zones, KMS keys, control table | No, buckets and keys are retained |
-| `refinery-pipeline` | Long | Queue, state machine, Lambdas, Fargate task definition, reaper | Yes |
+| `refinery-cleanroom` | Long | Quarantine zone, supplier KMS keys, de-identifier, its Fargate task definition | No, bucket and keys are retained |
+| `refinery-data` | Long | Clean, labeled, datasets and artifacts zones, control table | No, buckets are retained |
+| `refinery-pipeline` | Long | Queue, state machine, stage Lambdas, reaper | Yes |
 | `refinery-labeling` | Long | Workforce, work team, labeling roles, templates | Yes |
 | `refinery-training-<run>` | One run | Job role, job-scoped policies, log group | Deleted by the run itself |
 
+`refinery-cleanroom` is written so it can be deployed to a second AWS account with a
+cross-account event rule and a write-only role into the clean zone. Version 1 deploys it in
+the same account; moving it is a configuration change, and is what lets an independent party
+operate or audit de-identification.
+
 The training launcher and the reaper live in `refinery-pipeline`, not in the training stack,
 so the thing that removes the training stack is never part of what it removes.
+
+## Throughput
+
+Sizing, targets and quotas are in
+[ADR 0010](../../../context-lake/decisions/0010-throughput-targets-and-scaling.md). In short:
+
+| Workload | Text | Target to clean zone | Workers at the assumed rate |
+|---|---|---|---|
+| Pilot | 1 GB | 15 minutes | 60 |
+| Supplier archive | 100 GB | 4 hours | 350 |
+| Multi-supplier burst | 1 TB | 24 hours | 580 |
+
+Wall-clock time is characters divided by (rate per worker times workers). The rate per
+worker is an assumption of 20,000 characters per second until task 4.8 measures it. Shard
+size is derived from the measured rate (default 4 MB) so a shard finishes in minutes.
+Control-plane writes are per shard, so a 100 GB run makes about 25,000 of them. Concurrency
+is capped per run and per supplier, and extra runs wait in the intake queue. Total compute
+is the same at any concurrency, so finishing faster does not cost more; the limits are
+account quotas for Lambda concurrency and Fargate Spot vCPUs.
+
+People are the one stage that cannot fan out. A model pre-labels everything and people
+verify low-confidence records plus an audit sample, which at the assumed rates is about
+1,750 labeler-hours per million records instead of 25,000.
 
 ## Networking
 
@@ -114,7 +155,10 @@ private networking, that is an ADR with its monthly cost.
 | Risk | Mitigation |
 |---|---|
 | Detector recall is lower on real business text than on public benchmarks | Recall is measured per dataset type on a labeled check set, the gate holds batches below threshold, and labeler PII flags feed the measurement |
-| Ground Truth per-object fees dominate at volume | `LabelingBackend` port. ADR 0006 gives the break-even against a self-hosted tool on Fargate |
+| Model pre-labels are consistently wrong | Random audit sample on confident records, agreement published in the scorecard, `human-verified` tier blocked below the agreement level |
+| Throughput assumptions are off | Task 4.8 benchmarks the de-identifier before any target is promised; concurrency is a setting, not a redesign |
+| Account quotas are lower than the defaults assumed | Task 1.4 records actual quotas; requests are filed before the first real run |
+| Realistic surrogates hide a missed name | Method and entity counts in the manifest, reserved example domains for emails, labeler PII flag, sampled managed audit |
 | Spot interruption during de-identification or training | Shards are idempotent and retried; training checkpoints to S3 and resumes |
 | A per-supplier KMS key is a flat monthly fee | Accepted: it buys cryptographic deletion and per-supplier access policies. Revisit past a few hundred suppliers |
 | A training stack survives a crashed CLI | The reaper is scheduled when the run starts and deletes the stack at the deadline regardless of the CLI |
@@ -134,7 +178,11 @@ None. The repository is empty.
    The gate is configurable; the default needs a number.
 4. **First dataset type.** `support-tickets` is assumed. The owner's earlier notes rank
    source repositories, documents and ticketing systems first; pick one for the pilot.
-5. **Workforce.** Who labels in the pilot: the owner, contractors under NDA, or a vendor team.
+5. **Pre-label model.** Which Bedrock model, and whether suppliers accept model processing
+   of clean text. This sets label cost per record.
+6. **Clean room operator.** Same account at first is assumed. Does the first supplier need
+   an independent party to run or attest the scrub?
+7. **Workforce.** Who labels in the pilot: the owner, contractors under NDA, or a vendor team.
    A vendor workforce changes the PII boundary review.
-6. **Delivery target.** Whether the first buyer takes delivery in S3 or another cloud. This
+8. **Delivery target.** Whether the first buyer takes delivery in S3 or another cloud. This
    scopes the next change.

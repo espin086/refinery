@@ -20,8 +20,9 @@ It runs on AWS, costs close to nothing while idle, and is built from
 | Thing | Path |
 |---|---|
 | Specs and changes | `openspec/` |
-| Architecture diagrams (C4 levels 1 to 3, deployment, run sequence) | `docs/architecture/c4.md` |
-| Architecture decision records | `docs/decisions/` |
+| Architecture diagrams (C4 levels 1 to 3, deployment, run sequence) | `context-lake/architecture/c4.md` |
+| Architecture decision records | `context-lake/decisions/` |
+| Market and research notes | `context-lake/` |
 | Package (after the scaffold task lands) | `src/refinery/` (`core/` pure, `cli/`, `aws/`, `handlers/` adapters) |
 | Dataset type plugins | `src/refinery/dataset_types/<type>/` |
 | Infrastructure as code | `infra/` (AWS CDK, Python) |
@@ -40,22 +41,23 @@ domains, EKS clusters, SageMaker endpoints and notebook instances. Pay-per-reque
 (S3, Lambda, Step Functions, SQS, EventBridge, DynamoDB on-demand, Fargate tasks that exit,
 SageMaker training jobs) are the default. An exception needs its own ADR with the monthly
 cost. A test over the synthesized CloudFormation enforces the list.
-See [ADR 0001](../docs/decisions/0001-aws-serverless-zero-idle-cost.md).
+See [ADR 0001](../context-lake/decisions/0001-aws-serverless-zero-idle-cost.md).
 
 ### 2. The PII boundary
 
 Raw supplier text exists only in the quarantine zone, encrypted with that supplier's key.
-The de-identification stage is the only compute that reads it. Labelers, exporters, training
+It lives with the de-identifier in a clean room stack that can sit in its own account.
+The de-identification stage is the only compute that reads it. Labelers, labeling models, exporters, training
 jobs and operators' ad hoc queries read the clean zone only. A record crosses the boundary
 only after the detectors ran and the batch passed its measured recall gate.
-See [ADR 0005](../docs/decisions/0005-pii-removal-open-source-detectors.md).
+See [ADR 0005](../context-lake/decisions/0005-pii-removal-open-source-detectors.md).
 
 ### 3. The rights gate
 
 Every pipeline run starts by checking that the supplier has an active rights grant covering
 the requested use. No grant, expired grant or revoked grant means the run stops before it
 reads data. Exports check again, against the buyer's license.
-See [ADR 0009](../docs/decisions/0009-rights-gate-keys-and-audit.md).
+See [ADR 0009](../context-lake/decisions/0009-rights-gate-keys-and-audit.md).
 
 ### 4. Dataset types are plugins
 
@@ -63,7 +65,7 @@ The pipeline knows stages, not formats. A dataset type (support tickets, chat th
 documents, code review, call transcripts) is one plugin that supplies a parser, a
 de-identification policy, a labeling template and an exporter. Adding a type adds a plugin
 folder and its tests. It does not add a state machine, a bucket or a Lambda.
-See [ADR 0007](../docs/decisions/0007-dataset-type-plugins-and-jsonl.md).
+See [ADR 0007](../context-lake/decisions/0007-dataset-type-plugins-and-jsonl.md).
 
 ### 5. Ports and adapters
 
@@ -71,6 +73,15 @@ Logic in `core/` is pure and tested against known answers. It depends on ports t
 owns (`ObjectStore`, `Detector`, `LabelingBackend`, `TrainingBackend`, `GrantLedger`). AWS
 services sit behind adapters. This is what lets a managed service be swapped for a cheaper
 one when volume changes the math, and it is inherited from the template's layering test.
+
+## Throughput
+
+The platform is sized by a formula, not by guesswork: wall-clock time is characters divided
+by (rate per worker times workers). Targets are 15 minutes for 1 GB and 4 hours for 100 GB
+to the clean zone, with a quotable sample inside an hour. People verify labels on a slice and
+never gate publishing. A proposal that adds a stage states its rate per worker and the first
+quota that limits it.
+See [ADR 0010](../context-lake/decisions/0010-throughput-targets-and-scaling.md).
 
 ## Contribution sequence
 

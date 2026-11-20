@@ -20,6 +20,21 @@ The system SHALL publish a dataset version as compressed JSON Lines shards under
 - **WHEN** `refinery dataset verify` runs on a version whose shard was altered
 - **THEN** it SHALL exit non-zero and name the shard
 
+### Requirement: Every version ships its diligence documents
+
+The system SHALL write, beside the shards of every version, a dataset card, a quality
+scorecard, a source manifest and an audit trail extract.
+
+#### Scenario: Scorecard contents
+- **WHEN** a version is published
+- **THEN** its quality scorecard SHALL state measured de-identification recall, the label
+  tier, human and model agreement on the audit sample, and the duplicate rate
+
+#### Scenario: Tier not met
+- **WHEN** a publish requests the `human-verified` tier and audit agreement is below the
+  configured level
+- **THEN** the command SHALL exit non-zero and name the measured agreement
+
 ### Requirement: Each line is a training example in the type's delivery layout
 
 The system SHALL write each line using the dataset type's exporter, so that a buyer can load

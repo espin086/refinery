@@ -15,6 +15,8 @@ no server.
    `labeled`, `datasets` (published, versioned) and `artifacts` (checkpoints, models,
    reports). One bucket per zone makes the access rule a bucket policy, not a prefix
    convention.
+   The quarantine bucket and supplier keys sit in the `refinery-cleanroom` stack with the
+   de-identifier (ADR 0005); the other zones sit in `refinery-data`.
 2. **Quarantine is encrypted with a KMS key per supplier**, with S3 Bucket Keys enabled to
    cut KMS request volume. Other zones use one platform key.
 3. **Lifecycle rules:** quarantine objects expire a configurable period after their run is

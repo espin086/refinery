@@ -18,11 +18,16 @@ withdraws, its raw data must become unreadable quickly and provably.
 3. **One KMS key per supplier on the quarantine zone.** Key policy: the ingest role may
    encrypt, the de-identify role may decrypt, nobody else. Scheduling the key for deletion
    makes that supplier's raw data unreadable.
-4. **Lineage on every record** (supplier, run, source reference, grant) so derived data can
+4. **Supplier approval before publish.** The supplier reviews a sample of the clean output
+   and the quality scorecard. The approval is a record carrying the SHA-256 of what was
+   reviewed, and publish refuses to run without it.
+5. **Supplier profile.** Employees, years in business, industry, systems in use, volume,
+   languages and geography are stored with the supplier; languages select detectors.
+6. **Lineage on every record** (supplier, run, source reference, grant) so derived data can
    be found and removed, and every published shard lists the grants behind it.
-5. **Append-only audit events** in the control table. Pipeline roles may put new events and
+7. **Append-only audit events** in the control table. Pipeline roles may put new events and
    may not update or delete them. Events are exported daily to an S3 prefix with Object Lock.
-6. **CloudTrail management events on**; S3 data events only on the quarantine bucket.
+8. **CloudTrail management events on**; S3 data events only on the quarantine bucket.
 
 ## Options considered
 

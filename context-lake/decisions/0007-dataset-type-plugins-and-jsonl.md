@@ -24,6 +24,15 @@ they can all read is JSON Lines.
 5. **Manifest fields follow [Croissant](https://github.com/mlcommons/croissant)** so a
    catalog entry can be generated for a buyer or a marketplace without rework.
 
+6. **Every version ships four documents** beside the shards: a dataset card, a quality
+   scorecard (measured de-identification recall, label tier, human and model agreement,
+   duplicate rate), a source manifest and the audit trail extract for its runs.
+7. **Roadmap of types by source family**, each a plugin when a supplier brings it:
+   support and operations (first), internal communications, software development, revenue
+   operations, finance and accounting, knowledge repositories. Structured sources (invoices,
+   CRM rows) put typed fields in `content`; the de-identification policy names which fields
+   are identifiers and which are free text.
+
 ## Options considered
 
 | Option | Why not |
