@@ -252,3 +252,127 @@ Global options on every command: `--stage` (default `poc`), `--config PATH`, `--
 | `refinery poc prepare [--dir DIR] [--seed S]` | Builds the 5,882-record support pool as upload files (one per synthetic supplier) and a 2,000-document Nemotron recall set |
 | `refinery poc run [--auto] [--labelers private,public] [--train] [--skip-upload]` | End to end on the PoC data: suppliers, grants, intake, pipeline, pre-labels, verification, consolidation, approval, publish, training, report. Without `--auto` it pauses where a person acts (upload in a browser, labeling) and prints what to do |
 | `refinery poc report [--out FILE]` | Writes the PoC report with every measure in the poc-validation spec |
+
+## 13. Safety before destructive actions (owner requirement, 2026-11-20)
+
+Every command that deletes, stops, revokes or overwrites goes through one module,
+`refinery.cli.safety`, and no command bypasses it.
+
+| Class | Examples | Before acting | Non-interactive |
+|---|---|---|---|
+| 1. Recoverable | `infra down` of a stateless component, `train stop`, `label stop`, `intake revoke`, `secrets delete`, `fireworks undeploy` | Show what stops or disappears, then a `y/N` prompt (default No) | `--yes` |
+| 2. Data loss | `infra down core --include-data`, `infra down all --include-data`, `destroy --include-data`, `env delete`, `supplier remove`, `dataset delete` | Show account, region, profile, stage, the exact resources and how much data (object counts and bytes per bucket, item counts), then require typing the stage name (and the supplier id for `supplier remove`) | `--confirm <stage>` (and `--confirm-supplier <sid>`); `--yes` alone is refused |
+| 3. Protected stage | any class 2 command on a stage marked protected (`refinery stage protect`) | Refused until `refinery stage unprotect <stage>`, which is itself class 2 | Never automatic |
+
+Guards that apply to every class:
+- **Wrong-account guard:** the live AWS identity must match the account recorded for the stage
+  in `~/.refinery/<stage>.settings.json`; a mismatch refuses the command.
+- **Running-work guard:** taking down ingestion, labeling or training refuses while executions,
+  labeling jobs or training jobs are running, unless `--stop-running` (which stops them first,
+  itself a class 1 action shown in the same prompt).
+- **Dry run:** every destructive command takes `--dry-run`, which prints the plan and exits.
+- **Plan first:** infra changes always show a Terraform plan summary (to add, change, destroy)
+  before the prompt; destroys list each resource type and count.
+- **Backup before data loss:** class 2 commands export the control table to
+  `~/.refinery/backups/<stage>-<utc>.jsonl.gz` and keep Terraform state before acting.
+- **Soft delete where AWS allows it:** supplier removal disables the supplier's KMS key at
+  once (data unreadable immediately) and schedules deletion after 30 days, so a mistaken removal
+  can be undone with `refinery supplier restore` inside that window.
+- **Deletion protection in infrastructure:** the control table has deletion protection, the
+  zone buckets refuse to be destroyed while non-empty unless `force_destroy` is set by the CLI
+  for an approved class 2 action, and the platform key uses a 30-day deletion window.
+- **Audit:** every destructive action writes an audit event to the control table (when it
+  still exists) and a line to `~/.refinery/audit.log`, with who, what, when and the plan shown.
+
+## 14. AWS CLI integration
+
+- Refinery uses the AWS CLI's own profiles and SSO token cache (boto3 reads the same files),
+  so there is one place to manage credentials.
+- `refinery login [--profile P]` runs `aws sso login --profile P` when the profile uses SSO,
+  then checks identity. `refinery whoami` prints profile, account, region, stage and which
+  components are up.
+- The stage remembers its profile, account and region in `~/.refinery/<stage>.settings.json`;
+  every command (including Terraform and `aws` subprocesses) runs with that profile and region.
+- `refinery aws -- <args>` runs the AWS CLI with the stage's profile and region injected, for
+  anything Refinery does not wrap (for example `refinery aws -- s3 ls`).
+- `refinery doctor` requires AWS CLI v2.
+
+## 15. Secrets (Gemini and Fireworks API keys)
+
+- Stored in AWS Systems Manager Parameter Store as `SecureString` parameters named
+  `/refinery/<stage>/secrets/<name>` (`gemini_api_key`, `fireworks_api_key`,
+  `fireworks_account_id`), encrypted with the platform KMS key. Standard parameters have no
+  monthly fee, which keeps the zero-idle-cost rule.
+- `refinery secrets set <name>` reads the value from a hidden prompt or `--from-stdin`, never
+  from a command-line argument (shell history). `refinery secrets list` shows names and last
+  change only. `refinery secrets delete <name>` is a class 1 action.
+- Values are never printed, logged, written to `~/.refinery`, or passed on a command line;
+  they are fetched at the moment of use. A CI run may pass them through environment variables
+  `REFINERY_GEMINI_API_KEY` and `REFINERY_FIREWORKS_API_KEY` instead.
+
+## 16. Model training, storage and hosting backends (owner requirement, 2026-11-20)
+
+Data intake, cleaning, PII redaction and labeling stay on AWS. Training and hosting are
+pluggable backends. Facts below were read from vendor pages on 2026-11-20
+(`context-lake/2026-11-20-fireworks-gemini-evaluation-research.md`).
+
+| Step | Default | Alternative | Why |
+|---|---|---|---|
+| Train | SageMaker training job on managed Spot, ephemeral (`train run --ephemeral`) | Fireworks training (`--backend fireworks`) for base models Fireworks lists as fine-tunable | Fireworks' Gemma 4 E4B page says "Fine-tuning: Not Supported", and its managed SFT jobs "no longer accept new jobs" |
+| Store the model | The LoRA adapter (`adapter_config.json` + `adapter_model.safetensors`), `evaluation.json` and the model card in `artifacts/runs/<trn>/` on S3 | | One durable copy under our keys |
+| Host | Fireworks on-demand deployment of base `accounts/fireworks/models/gemma-4-e4b` with the uploaded adapter, created for an evaluation burst or for serving and deleted after | SageMaker endpoint is NOT used (hourly-billed, ADR 0001) | Fireworks accepts LoRA uploads for Gemma 1 to 4 from S3; an H100 is USD 8.00 per hour billed per minute |
+
+- **LoRA rank must be 4 to 64** for Fireworks upload; training defaults to 16.
+- **Fireworks export profile:** `refinery dataset export --profile fireworks` writes JSONL lines
+  with ONLY `{"messages":[{"role":"system"|"user"|"assistant","content":...}]}` (no extra keys;
+  at least 3 lines) plus a sidecar `ids.jsonl` with record ids and labels in the same order.
+- **Fireworks CLI integration:** `refinery fireworks` wraps the Fireworks REST API and, where
+  installed, `firectl`: `upload-model --run <trn>` (adapter from S3), `deploy <model> [--wait]`,
+  `undeploy <deployment>` (class 1), `deployments list`, `predict`. Every deployment carries a
+  Refinery deadline; `refinery fireworks reap` deletes overdue ones, and `poc run` always
+  undeploys in a `finally` block. Fireworks keys come from section 15.
+- **Unverified, confirmed by `refinery doctor` or the first real call:** the REST paths for
+  model upload and deployments, the delete command, the fine-tuned model id format
+  (`accounts/<account>/models/<name>`), and whether the Gemma 4 E4B base accepts LoRA addons.
+
+## 17. Evaluation and the frontier comparison
+
+- **Primary score:** deterministic accuracy, macro F1 and a confusion matrix against known
+  labels (Bitext categories and the consolidated human labels), computed in `core.evaluation`.
+- **Where predictions come from:** (1) base and tuned Gemma inside the SageMaker training job
+  (already in `evaluation.json`), (2) the tuned Gemma on its Fireworks deployment (proves the
+  hosted model matches), (3) the frontier model through the Gemini API (`gemini-3.8-flash` by
+  default; `gemini-3.1-pro-preview` optional; model id is a setting), (4) optionally Claude on
+  Bedrock. All on the same held-out records, same prompt, temperature 0.
+- **Per-request measurements:** latency, input and output tokens, errors; stored as JSONL in
+  `artifacts/evals/<eval_id>/`.
+- **Optional LLM-as-a-judge:** for generative tasks (agent replies), an Amazon Bedrock
+  model-evaluation job with bring-your-own responses, judge = a Claude model on Bedrock.
+  Not needed for the classification PoC; built as `refinery eval judge` behind a flag.
+- **Governance:** sending cleaned records to an outside model provider (Gemini, Fireworks)
+  requires the grant use `external-model` (PoC data is public and synthetic and gets it).
+- **Commands:** `refinery eval run --dataset T@V --models tuned-fireworks,gemini[,claude-bedrock] [--records 500]`,
+  `refinery eval results <eval_id>`, `refinery eval judge ...`.
+
+## 18. End-to-end cost and value report
+
+- `refinery report build [--volume REQUESTS_PER_MONTH] [--out DIR]` writes `report.json` and
+  `report.md`: cost to clean (Comprehend, Lambda, Step Functions, S3), to label (Bedrock
+  pre-labels, Ground Truth fees, worker pay by tier), to train (SageMaker billable seconds x
+  instance price; spot savings as SageMaker reports them), to evaluate (Fireworks deployment
+  minutes, Gemini tokens), to serve per 1M requests (Fireworks GPU-hours from measured
+  throughput vs Gemini per-token from measured tokens), monthly cost at the projected volume,
+  and the savings against the frontier model, with quality (accuracy) side by side.
+- **Two cost sources, both shown:** estimates from measured usage x a price table
+  (`src/refinery/prices.toml`, every price with its source URL and read date, editable), and
+  AWS actuals from Cost Explorer by the `refinery:run` and `refinery:stage` cost allocation
+  tags when they are activated (Cost Explorer lags about a day).
+- `refinery report draft [--with bedrock]` writes a narrative draft next to the report: with
+  `--with bedrock` it calls a Claude model on Bedrock; without it, it writes `draft-prompt.md`
+  for the owner to give to Claude locally. The numbers come only from `report.json`.
+
+## 19. Application layer (`refinery.ops`)
+
+Every CLI command is a thin wrapper over a function in `src/refinery/ops/<area>.py` that takes
+a `Context` (settings, boto3 session, stage settings, output sink) and returns a dict. `poc
+run` and tests call `ops` functions directly; nothing calls Typer commands from code.

@@ -253,3 +253,6 @@ gitleaks.tar.gz
 *.tfstate.*
 build/
 poc-data/
+
+# Static pages and mock-ups are part of the repo (the template ignored mkdocs output named site/)
+!site/
