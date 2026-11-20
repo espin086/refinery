@@ -49,10 +49,20 @@ def spec():
 
 
 def test_container_request_needs_digest_and_carries_vllm_settings():
+    no_digest = fw.load_vllm_spec()
+    no_digest["image"] = {**no_digest["image"], "digest": ""}
     with pytest.raises(fw.FireworksError, match="digest"):
         fw.container_deployment_request(
-            deployment_id="d", name="n", base_model_dir="/m", adapter_model="a/m"
+            deployment_id="d", name="n", base_model_dir="/m", adapter_model="a/m", spec=no_digest
         )
+
+
+def test_shipped_vllm_spec_is_pinned():
+    spec_ = fw.load_vllm_spec()
+    assert spec_["image"]["digest"].startswith("sha256:") and len(spec_["image"]["digest"]) == 71
+
+
+def test_container_request_carries_vllm_settings():
     body = fw.container_deployment_request(
         deployment_id="d",
         name="n",

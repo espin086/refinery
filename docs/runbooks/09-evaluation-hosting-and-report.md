@@ -19,10 +19,10 @@ Only repositories in `src/refinery/hosting/models.toml` are accepted, at a full 
 commit, safetensors only, with every SHA-256 compared to the Hub's LFS id.
 
 ```bash
-refinery model resolve google/gemma-4-E4B-it      # prints the head commit; review it
-# put that commit in hosting/models.toml (revision = "...") and commit the change
-refinery model import google/gemma-4-E4B-it@<commit>
-refinery model verify google/gemma-4-E4B-it@<commit>   # re-checks the S3 copy any time
+# Pinned in hosting/models.toml: commit 4ecc2ba63bcac23ba4a767fc87025b1450f84c9c (read 2026-11-20)
+refinery model import google/gemma-4-E4B-it@4ecc2ba63bcac23ba4a767fc87025b1450f84c9c
+refinery model verify google/gemma-4-E4B-it@4ecc2ba63bcac23ba4a767fc87025b1450f84c9c
+refinery model resolve google/gemma-4-E4B-it      # optional: shows a newer head to review before re-pinning
 refinery model list
 ```
 
@@ -44,8 +44,8 @@ Gemma 4 E4B, which Fireworks lists as "Fine-tuning: Not Supported".
 ## 4. Host on Fireworks with vLLM (default engine)
 
 Fireworks runs our vLLM container (confirmed to work by the owner). The image, vLLM flags and GPU
-shape are in `src/refinery/hosting/vllm.toml`. Before the first deploy, set `image.digest` to the
-pinned `sha256:` of `vllm/vllm-openai`; deploying without a digest is refused.
+shape are in `src/refinery/hosting/vllm.toml`. The image is pinned to `vllm/vllm-openai:v0.34.0`
+by digest (read 2026-11-20); deploying without a digest is refused. Bump it deliberately.
 
 ```bash
 refinery fireworks deploy trn_... --dry-run      # prints every request, key redacted, sends nothing

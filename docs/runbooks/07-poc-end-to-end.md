@@ -6,7 +6,7 @@ Two ways to run it.
 
 ```bash
 refinery poc download && refinery poc prepare
-refinery model import google/gemma-4-E4B-it@<commit>     # runbook 09; pinned in models.toml
+refinery model import google/gemma-4-E4B-it@4ecc2ba63bcac23ba4a767fc87025b1450f84c9c   # 16 GB, verified, to S3
 refinery poc run --labelers private,public --train
 ```
 
