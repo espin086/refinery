@@ -35,8 +35,12 @@ src/refinery/
     download.py build_pool.py
   cli/main.py and cli/*.py  Typer app `refinery`
 infra/
-  bootstrap/                state bucket, CI role (applied once, local state)
-  platform/                 everything long-lived (one root module for the PoC)
+  bootstrap/                state bucket (applied once, local state)
+  stacks/core/              KMS platform key, five zone buckets, control table, data role (holds data)
+  stacks/observability/     SNS topics, alarms, failure rules, budget, dashboard
+  stacks/ingestion/         intake queue, link broker, pipeline Lambdas, state machine
+  stacks/labeling/          Cognito, private workforce and workteam, labeling role, GT Lambdas
+  stacks/training/          training role, reaper
   modules/                  zone_bucket, stage_function, alarm
   statemachine/pipeline.asl.json   Step Functions definition (templatefile)
 ```
@@ -174,10 +178,16 @@ runs}]}`.
 `core.sourcing.route(grant, expertise, exposure, setting, rule, available) -> str` returns a
 tier or raises `core.sourcing.NotAllowed(reason)`.
 
-## 10. CLI configuration
+## 10. CLI configuration and infrastructure lifecycle
 
-`refinery deploy` runs Terraform in `infra/platform` and writes `terraform output -json` to
-`~/.refinery/<stage>.json`. Every other command builds `Settings` from that file (override
+Infrastructure is five independent Terraform root modules (components) that the CLI brings
+up and down on its own: `core`, `observability`, `ingestion`, `labeling`, `training`. State
+key: `refinery/<stage>/<component>.tfstate` in the bootstrap bucket. Up order is core,
+observability, ingestion, labeling, training; down order is the reverse. Cross-stack inputs
+are passed by the CLI as a generated `-var-file` built from earlier stacks' outputs (no
+`terraform_remote_state`). Only `core` holds data and is never destroyed without
+`--include-data`. After every up or down the CLI merges all live stacks' `terraform output
+-json` into `~/.refinery/<stage>.json` (a component that is down simply has no keys there). Every other command builds `Settings` from that file (override
 with `--config`). AWS credentials come from the normal AWS profile chain (`--profile` /
 `AWS_PROFILE`).
 
@@ -198,7 +208,7 @@ returns a JSON object; failures go to a `Fail` state after `finalize` mode `fail
    `Detector` port, instead of a Presidio container. Rules and secrets detectors are ours.
    Reason: no container build is needed for the first run, and PoC volume is a few MB.
    ADR 0005 stands for production; the Presidio adapter is the next change.
-2. **One platform Terraform root module** instead of one per stack.
+2. ~~One platform root module~~ withdrawn on 2026-11-20: components are separate stacks.
 3. **Inline Map** (max concurrency 40) instead of Distributed Map.
 4. **The state machine stops at `prelabeled`.** Human verification, consolidation, review,
    publish and training are CLI-driven steps, not task-token waits.
@@ -207,3 +217,38 @@ returns a JSON object; failures go to a `Fail` state after `finalize` mode `fail
    per run; the reaper stops overdue jobs.
 6. **Bedrock pre-labels use the Converse API on demand** for PoC volume; batch inference is a
    later adapter.
+
+## 12. CLI surface (the runbooks use exactly these)
+
+Global options on every command: `--stage` (default `poc`), `--config PATH`, `--profile NAME`
+(AWS profile), `--json` (machine-readable output).
+
+| Command | Does |
+|---|---|
+| `refinery doctor` | Checks local tools (terraform >= 1.10, Python), AWS identity, region, Bedrock model access, service quotas named in the runbook, and the deployed config |
+| `refinery infra status` | Each component: up or down, resource count, last apply time, what it costs while idle |
+| `refinery infra plan COMPONENT|all` | Terraform plan for one component or all |
+| `refinery infra up COMPONENT|all [--region R] [--prelabel-model ID] [--alert-email E] [--labeler-email E ...] [--budget USD] [--yes]` | Builds `build/lambda.zip` when ingestion or labeling is included, applies bootstrap once, then the components in order; settings are remembered in `~/.refinery/<stage>.settings.json` |
+| `refinery infra down COMPONENT|all [--include-data] [--yes]` | Destroys components in reverse order; refuses `core` without `--include-data`; stops running labeling or training jobs before taking their component down |
+| `refinery deploy ...` / `refinery destroy ...` | Shortcuts for `infra up all` / `infra down all` |
+| `refinery env create NAME` / `refinery env delete NAME` | A throwaway stage for testing (`--stage NAME` everywhere): all components up, and down with data on delete |
+| `refinery supplier add --name N [--profile-file F]` / `list` / `remove SUP` | Creates the supplier, its KMS key and surrogate secret; removal schedules key deletion and lists affected versions and models |
+| `refinery grant add --supplier SUP --use training [--use ...] --agreement FILE [--starts D] [--ends D] [--tiers private,vendor,public] [--pooling] [--outside-raw-review]` / `list` / `revoke` | Rights grants |
+| `refinery sourcing show|set --supplier SUP [--workforce auto|private|vendor|public] [--rule internal-first|cheapest|fastest] [--redaction-site internal]` | Sourcing settings |
+| `refinery intake create --supplier SUP --type T [--max-gb N] [--expires-days N]` | Creates a run and a one-time upload link; prints the URL to send the supplier |
+| `refinery intake revoke --run RUN` | Revokes the link |
+| `refinery ingest FILE --supplier SUP --type T` | Operator upload path (no link) |
+| `refinery runs list [--supplier SUP]` / `refinery runs status RUN [--watch]` | Run state, shards done, rate, recall |
+| `refinery label verify --run RUN [--workforce auto|private|vendor|public] [--records N] [--audit-fraction 0.02] [--threshold 0.8] [--price-usd X]` | Builds the verification set and starts a Ground Truth job |
+| `refinery label status JOB` / `refinery label consolidate --run RUN` | Job progress; merge judgments into the label ledger and records |
+| `refinery review export --run RUN --out DIR` / `refinery review approve --run RUN --by NAME` | Supplier review package and recorded approval |
+| `refinery buyer add NAME` / `refinery license add --buyer B --type T [--versions V|*] --use training` | Buyers and licenses |
+| `refinery dataset publish --type T --version V --runs RUN[,RUN...]` / `verify T@V` / `share T@V --buyer B [--days N]` | Publish, verify checksums, download link |
+| `refinery model import MODEL@REV` (optional) | Copies base weights into the artifacts zone |
+| `refinery train run --dataset T@V [--base MODEL] [--revision REV] [--instance ml.g5.2xlarge] [--on-demand] [--max-hours 4] [--wait] [--ephemeral]` / `status TRN` / `stop TRN` / `results TRN` | Gemma fine-tuning job and its evaluation; `--ephemeral` brings the training component up first and down after the job (ADR 0008) |
+| `refinery runs start RUN [--from parse]` | Re-run the pipeline for an existing upload |
+| `refinery poc throughput [--gb 1]` | Resamples PoC records to the given size, runs the pipeline on them and reports the measured rate |
+| `refinery poc download [--dir DIR]` | Downloads the three public datasets at pinned revisions |
+| `refinery poc prepare [--dir DIR] [--seed S]` | Builds the 5,882-record support pool as upload files (one per synthetic supplier) and a 2,000-document Nemotron recall set |
+| `refinery poc run [--auto] [--labelers private,public] [--train] [--skip-upload]` | End to end on the PoC data: suppliers, grants, intake, pipeline, pre-labels, verification, consolidation, approval, publish, training, report. Without `--auto` it pauses where a person acts (upload in a browser, labeling) and prints what to do |
+| `refinery poc report [--out FILE]` | Writes the PoC report with every measure in the poc-validation spec |

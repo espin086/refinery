@@ -1,0 +1,10 @@
+# Installed by the SageMaker training toolkit from the submitted source dir
+# (sagemaker_submit_directory), on top of the AWS PyTorch GPU training image.
+# UNVERIFIED: Gemma 4 support floor. The google/gemma-4-E4B-it model card was not read;
+# transformers>=4.57 is a placeholder. Raise it to whatever the model card asks for.
+transformers>=4.57
+peft>=0.14
+trl>=0.20
+bitsandbytes>=0.46
+accelerate>=1.2
+datasets>=3.0
