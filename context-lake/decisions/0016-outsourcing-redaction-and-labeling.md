@@ -70,6 +70,34 @@ no personal or confidential information (to be confirmed against current AWS ter
 - One supplier per job still holds in every tier ([ADR 0015](0015-tenant-isolation.md)).
 - A labeler's personal-information flag works in every tier and pauses that job's batch.
 
+### 6. In-house or outsourced is a setting, not a code path (owner decision, 2026-11-20)
+
+Every choice above is an option the operator sets, and the system enforces it:
+
+| Setting | Values | Default | Where it is set |
+|---|---|---|---|
+| Redaction site | `internal` (our account), or a named independent site (an AWS account running the clean room stack, with its operator and attestation) | `internal` | Per supplier |
+| Review of held batches | `internal`, or a named vendor team | `internal` | Per supplier |
+| Labeling workforce | `auto`, `private`, `vendor`, `public` | `auto` | Per supplier, per dataset type, overridable per run |
+| Selection rule for `auto` | `internal-first`, `cheapest`, `fastest` | `internal-first` | Per supplier |
+
+- **The grant is the ceiling.** A setting can only choose among what the supplier's grant
+  allows; the system refuses anything else, whatever the operator types.
+- **Registries, not code.** Workforces and redaction sites are entries in a registry with
+  their exposure rules, price per item, measured speed and agreement history. Adding a vendor
+  or an independent site adds an entry, not code.
+- **The router uses measured numbers.** With `auto`, it picks the tier by the selection rule
+  using each workforce's measured price and speed from earlier jobs, and the task's
+  `expertise` and `exposure` limits.
+- **Commands.** `refinery sourcing show|set --supplier <id>` for the defaults, and
+  `--redaction-site` and `--workforce` on `intake create` and `label run` for one run.
+  A change is an audit event and takes effect at the next stage boundary.
+- **Comparable results.** Every job reports cost, time and agreement by tier, so in-house
+  and outsourced work can be compared on the same scorecard.
+- **An independent site is a whole clean room.** Each site runs its own quarantine bucket,
+  keys, de-identifier and upload link broker; choosing a site for a supplier makes its intake
+  links point at that site's bucket.
+
 ## Options considered
 
 | Option | Why not as the default |

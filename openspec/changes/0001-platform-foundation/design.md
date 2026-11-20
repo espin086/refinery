@@ -243,6 +243,10 @@ task allow: private (owner and NDA contractors), vendor (a labeling company unde
 or public (Mechanical Turk, only for low-expertise tasks on cleaned short excerpts with no
 supplier name or record ids, with consensus, gold questions and a qualification test).
 
+In-house or outsourced is a setting: the redaction site, held-batch reviewers and labeling
+workforce are chosen per supplier and per run from registries, capped by the grant, with
+cost, time and agreement reported per tier (`sourcing` spec).
+
 ## Delivery
 
 Version 1 delivers a published dataset version to a buyer by signed download links from the

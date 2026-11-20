@@ -36,6 +36,11 @@ de-identification summary, labels and rights.
 The system SHALL include a `business-documents` plugin, used by the proof of concept, and a
 `support-tickets` plugin as reference implementations.
 
+#### Scenario: Several source layouts, one type
+- **WHEN** support records arrive in three source layouts (Nemotron-PII, Gretel, Bitext)
+- **THEN** the `support-tickets` plugin SHALL parse each with its own parser into the same
+  envelope, recording the source in the lineage
+
 #### Scenario: Reference fixtures
 - **WHEN** the test suite runs
 - **THEN** each plugin's parser and exporter SHALL be checked against known-answer fixtures

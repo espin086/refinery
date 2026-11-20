@@ -55,8 +55,10 @@ The system SHALL score model pre-labels against the dataset's `document_type` fi
 
 ### Requirement: The PoC produces at least 5,000 human-labeled records
 
-The system SHALL produce at least 5,000 PoC records carrying a human label, published at the
-`human-verified` tier, labeled by two tiers: at least 500 by the private tier as the audit
+The system SHALL produce at least 5,000 PoC records carrying a human issue-category label,
+drawn from a combined support pool (support tickets and customer complaints with PII ground
+truth from Nemotron-PII and Gretel, and customer requests with known categories from Bitext),
+published at the `human-verified` tier, labeled by two tiers: at least 500 by the private tier as the audit
 set, and the rest through the public (Mechanical Turk) tier with several workers per item.
 
 #### Scenario: Count
@@ -64,9 +66,14 @@ set, and the rest through the public (Mechanical Turk) tier with several workers
 - **THEN** it SHALL state the number of human-labeled records, and the PoC SHALL fail if it is below 5,000
 
 #### Scenario: Accuracy per tier
-- **WHEN** human labels are compared with the dataset's `document_type` field
+- **WHEN** human and model labels on Bitext records are compared with their known categories
 - **THEN** the report SHALL state accuracy for the private tier, the public tier and the
-  model, and the agreement between them
+  model, and the agreement between them on all sources
+
+#### Scenario: Source mix
+- **WHEN** the PoC report is written
+- **THEN** it SHALL state how many labeled records came from each source and use case, and
+  how many pool records were held or dropped
 
 #### Scenario: Public tier on synthetic data
 - **WHEN** PoC records are sent to the public tier

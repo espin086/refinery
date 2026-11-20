@@ -129,6 +129,11 @@ resources names how they are destroyed. Tests named here are the proof for the t
 - [ ] 5.10 Independent clean room drill: deploy `refinery-cleanroom` into a second account
       and run the PoC through it. Proof: plan test that our roles cannot read it, and the run id.
 
+- [ ] 5.11 Sourcing settings: workforce and redaction-site registries, `refinery sourcing
+      show|set`, per-run `--workforce` and `--redaction-site`, grant ceiling, selection rules,
+      per-tier cost and time on the scorecard. Proof: `tests/core/test_sourcing.py`
+      (grant ceiling, override, fallback when a grant narrows), `tests/cli/test_sourcing.py`.
+
 ## 6. Dataset export
 
 - [ ] 6.0 `refinery review export|approve`: sample package, scorecard, recorded approval.
@@ -181,6 +186,10 @@ resources names how they are destroyed. Tests named here are the proof for the t
 
 ## 9. Proof of concept on a public dataset
 
+- [ ] 9.0 `support-tickets` parsers for the PoC support pool: Nemotron-PII ticket and
+      complaint types (909 + 758), Gretel English tickets and chat logs (1,715) and a random
+      2,500 Bitext requests, with the issue-category label task. Proof:
+      `tests/dataset_types/test_support_sources.py` (counts and lineage per source).
 - [ ] 9.1 `business-documents` plugin for `nvidia/Nemotron-PII` (parser, policy, pre-label
       prompt and template, exporter) and a committed 200-record fixture with attribution.
       Proof: `tests/dataset_types/test_business_documents.py`.

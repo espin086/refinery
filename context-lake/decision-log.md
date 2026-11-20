@@ -7,6 +7,8 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 35 | 2026-11-20 | The 5,000 human labels come from a combined support pool of 5,882: 909 Nemotron tickets, 1,715 Gretel English tickets and logs, 758 Nemotron complaints and 2,500 Bitext requests, labeled by issue category; ticket data alone holds only 2,624 | Plan proposes after counting | [PoC dataset note](2026-11-19-poc-dataset-candidates.md) |
+| 34 | 2026-11-20 | In-house or outsourced redaction and labeling are settings per supplier and per run, chosen from registries and capped by the grant | Owner | [ADR 0016](decisions/0016-outsourcing-redaction-and-labeling.md), sourcing spec |
 | 33 | 2026-11-20 | The proof run must produce at least 5,000 human-labeled records: 500 by the owner as the audit set, the rest through Mechanical Turk on the synthetic public data | Owner set the 5,000; split proposed by the plan | [PoC dataset note](2026-11-19-poc-dataset-candidates.md) |
 | 32 | 2026-11-20 | Redaction and labeling can be outsourced: an independent party may run the clean room in its own AWS account; labeling routes by tier (private, vendor, Mechanical Turk for low-expertise tasks on cleaned excerpts) within each supplier's grant | Owner asked, plan proposes | [ADR 0016](decisions/0016-outsourcing-redaction-and-labeling.md) |
 | 31 | 2026-11-20 | Suppliers upload by opening a link in a browser and choosing files; data goes straight into our own S3 bucket and they install nothing. A script stays optional for very large archives | Owner | [ADR 0014](decisions/0014-supplier-intake-by-signed-links.md) |

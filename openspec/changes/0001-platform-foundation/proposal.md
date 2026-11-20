@@ -103,6 +103,7 @@ New capabilities, one spec each under `specs/`:
 | `training-jobs` | A training run creates its infrastructure and leaves none behind |
 | `governance` | Nothing runs without a rights grant, and everything that ran is on record |
 | `tenant-isolation` | Suppliers' data never mixes, and the platform proves it on every deploy |
+| `sourcing` | In-house or outsourced redaction and labeling are settings, capped by each supplier's grant |
 | `observability` | The operator is told when a human is needed, and telemetry never contains record text |
 | `poc-validation` | The whole path is proven and scored on a public synthetic dataset before real data |
 | `cost-controls` | The platform bills close to nothing while idle, and a test keeps it that way |
