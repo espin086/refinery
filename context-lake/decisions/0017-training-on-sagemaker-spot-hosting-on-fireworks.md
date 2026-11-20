@@ -18,9 +18,9 @@ an hour billed per minute; idle deployments scale to zero after an hour.
    training component up, runs one QLoRA job with checkpoints and a hard deadline, stores the
    adapter, `evaluation.json` and model card in S3, and takes the component down.
 2. **The model file lives in S3** under `artifacts/runs/<trn>/`, our durable copy.
-3. **Host on Fireworks in a vLLM container** (owner decision: Fireworks supports bring-your-own
-   container with vLLM settings, from the owner's own use; not found in public docs, so the
-   request is built in one function and confirmed on the first deploy). The container serves
+3. **Host on Fireworks in a vLLM container** (owner decision: Fireworks runs containers you specify with vLLM, confirmed by the owner's
+   own use; the request is built in one function so its field names can be adjusted on the
+   first deploy). The container serves
    the official Gemma base with our LoRA adapter (`--enable-lora`). Fireworks' own engine with
    an uploaded adapter is the fallback. `undeploy` deletes the deployment.
    Deployments carry a Refinery deadline and are reaped; the proof run always undeploys.

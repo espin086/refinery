@@ -334,10 +334,10 @@ pluggable backends. Facts below were read from vendor pages on 2026-11-20
 - **vLLM deployment spec:** `src/refinery/hosting/vllm.toml` holds the image
   (`vllm/vllm-openai`, pinned by digest), the base model path, and vLLM settings:
   `--enable-lora`, `--max-lora-rank 64`, `--max-model-len`, `--gpu-memory-utilization`,
-  `--dtype bfloat16`, `--served-model-name`. The Fireworks request that creates a
-  bring-your-own-container deployment is built in ONE function
-  (`refinery.hosting.fireworks.container_deployment_request`) because its exact shape was not
-  found in public docs; the first real deploy confirms it, and `--dry-run` prints it.
+  `--dtype bfloat16`, `--served-model-name`. Fireworks runs containers you specify with vLLM (confirmed by the owner, who has done it).
+  The request that creates the deployment is built in ONE function
+  (`refinery.hosting.fireworks.container_deployment_request`) so its field names can be
+  adjusted in one place on the first real deploy; `--dry-run` prints it.
 - **Unverified, confirmed by `refinery doctor` or the first real call:** the REST paths for
   model upload and deployments, the delete command, the fine-tuned model id format
   (`accounts/<account>/models/<name>`), and whether the Gemma 4 E4B base accepts LoRA addons.
