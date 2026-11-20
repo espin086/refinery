@@ -18,12 +18,19 @@ an hour billed per minute; idle deployments scale to zero after an hour.
    training component up, runs one QLoRA job with checkpoints and a hard deadline, stores the
    adapter, `evaluation.json` and model card in S3, and takes the component down.
 2. **The model file lives in S3** under `artifacts/runs/<trn>/`, our durable copy.
-3. **Host on Fireworks.** `refinery fireworks upload-model` sends the adapter from S3,
-   `deploy` creates an on-demand deployment on the Gemma 4 E4B base, and `undeploy` deletes it.
+3. **Host on Fireworks in a vLLM container** (owner decision: Fireworks supports bring-your-own
+   container with vLLM settings, from the owner's own use; not found in public docs, so the
+   request is built in one function and confirmed on the first deploy). The container serves
+   the official Gemma base with our LoRA adapter (`--enable-lora`). Fireworks' own engine with
+   an uploaded adapter is the fallback. `undeploy` deletes the deployment.
    Deployments carry a Refinery deadline and are reaped; the proof run always undeploys.
 4. **Training on Fireworks is a backend, not the default.** `--backend fireworks` is for base
    models Fireworks lists as fine-tunable, behind the same `TrainingBackend` port.
 5. **No SageMaker endpoints.** They bill by the hour (ADR 0001).
+
+6. **Only official, verified model files** (CONTRACTS section 20): pinned commits from
+   allowlisted publishers, safetensors only, no remote code, checksums against the Hub, one
+   verified copy in S3 that training and hosting read.
 
 ## Consequences
 

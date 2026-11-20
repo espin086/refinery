@@ -7,6 +7,8 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 45 | 2026-11-20 | Only official model files are used: allowlisted publishers, pinned commits, safetensors only, no remote code, checksums against the Hub, one verified copy in S3 with provenance | Owner | CONTRACTS section 20 |
+| 44 | 2026-11-20 | Hosting on Fireworks runs a vLLM container (bring-your-own container with vLLM settings), with Fireworks' own engine as a fallback | Owner | [ADR 0017](decisions/0017-training-on-sagemaker-spot-hosting-on-fireworks.md), CONTRACTS section 16 |
 | 43 | 2026-11-20 | Static mock-ups of the supplier, buyer, labeler and operator views live in `site/mockups/` | Owner | `site/mockups/index.html` |
 | 42 | 2026-11-20 | An end-to-end report shows the cost to clean, label, train and serve, the Fireworks versus Gemini serving cost at measured throughput, and the savings, with accuracy beside each | Owner | [ADR 0018](decisions/0018-evaluation-frontier-comparison-and-cost-report.md) |
 | 41 | 2026-11-20 | The tuned model is scored against known answers and compared with Gemini (`gemini-3.8-flash`) on the same records; LLM-as-a-judge on Bedrock is optional for generative tasks | Owner asked, plan proposes | [ADR 0018](decisions/0018-evaluation-frontier-comparison-and-cost-report.md) |
