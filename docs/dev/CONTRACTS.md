@@ -320,7 +320,7 @@ pluggable backends. Facts below were read from vendor pages on 2026-11-20
 |---|---|---|---|
 | Train | SageMaker training job on managed Spot, ephemeral (`train run --ephemeral`) | Fireworks training (`--backend fireworks`) for base models Fireworks lists as fine-tunable | Fireworks' Gemma 4 E4B page says "Fine-tuning: Not Supported", and its managed SFT jobs "no longer accept new jobs" |
 | Store the model | The LoRA adapter (`adapter_config.json` + `adapter_model.safetensors`), `evaluation.json` and the model card in `artifacts/runs/<trn>/` on S3 | | One durable copy under our keys |
-| Host | Fireworks on-demand deployment of base `accounts/fireworks/models/gemma-4-e4b` with the uploaded adapter, created for an evaluation burst or for serving and deleted after | SageMaker endpoint is NOT used (hourly-billed, ADR 0001) | Fireworks accepts LoRA uploads for Gemma 1 to 4 from S3; an H100 is USD 8.00 per hour billed per minute |
+| Host | A Fireworks deployment running a **vLLM container** (owner decision, 2026-11-20: Fireworks supports bring-your-own container with vLLM settings, from the owner's own use), serving the official Gemma base plus our LoRA adapter, created for an evaluation burst or for serving and deleted after | Fireworks' own engine with an uploaded adapter (`--engine fireworks`); SageMaker endpoints are NOT used (hourly-billed, ADR 0001) | vLLM keeps serving portable and identical across hosts; an H100 is USD 8.00 per hour billed per minute |
 
 - **LoRA rank must be 4 to 64** for Fireworks upload; training defaults to 16.
 - **Fireworks export profile:** `refinery dataset export --profile fireworks` writes JSONL lines
@@ -331,6 +331,13 @@ pluggable backends. Facts below were read from vendor pages on 2026-11-20
   `undeploy <deployment>` (class 1), `deployments list`, `predict`. Every deployment carries a
   Refinery deadline; `refinery fireworks reap` deletes overdue ones, and `poc run` always
   undeploys in a `finally` block. Fireworks keys come from section 15.
+- **vLLM deployment spec:** `src/refinery/hosting/vllm.toml` holds the image
+  (`vllm/vllm-openai`, pinned by digest), the base model path, and vLLM settings:
+  `--enable-lora`, `--max-lora-rank 64`, `--max-model-len`, `--gpu-memory-utilization`,
+  `--dtype bfloat16`, `--served-model-name`. The Fireworks request that creates a
+  bring-your-own-container deployment is built in ONE function
+  (`refinery.hosting.fireworks.container_deployment_request`) because its exact shape was not
+  found in public docs; the first real deploy confirms it, and `--dry-run` prints it.
 - **Unverified, confirmed by `refinery doctor` or the first real call:** the REST paths for
   model upload and deployments, the delete command, the fine-tuned model id format
   (`accounts/<account>/models/<name>`), and whether the Gemma 4 E4B base accepts LoRA addons.
@@ -376,3 +383,66 @@ pluggable backends. Facts below were read from vendor pages on 2026-11-20
 Every CLI command is a thin wrapper over a function in `src/refinery/ops/<area>.py` that takes
 a `Context` (settings, boto3 session, stage settings, output sink) and returns a dict. `poc
 run` and tests call `ops` functions directly; nothing calls Typer commands from code.
+
+## 20. Model supply-chain security (owner requirement, 2026-11-20)
+
+Only official model files are trained on or served, and only in safe formats.
+
+1. **Official source only.** Base models come from an allowlist of official publishers and
+   repositories in `src/refinery/hosting/models.toml` (Gemma: `google/gemma-4-E2B-it`,
+   `google/gemma-4-E4B-it`, `google/gemma-4-12B-it`), never a fork or re-upload.
+2. **Pinned revision.** A model is always used at a full 40-character commit hash, never `main`.
+3. **Safetensors only.** Import refuses any repository revision whose weight files are not
+   `*.safetensors` (no `.bin`, `.pt`, `.pth`, `.pkl`, `.ckpt`, no pickle anywhere), and refuses
+   repositories that need `trust_remote_code`; loading always passes `trust_remote_code=False`
+   and `use_safetensors=True`.
+4. **Checksums.** Each file's SHA-256 is compared with the Hub's Git LFS object id for that
+   revision; each safetensors header is parsed and checked (valid length, JSON header, tensor
+   offsets inside the file) before use.
+5. **One verified copy.** `refinery model import google/gemma-4-E4B-it@<commit>` downloads,
+   verifies and stores the files in `artifacts/base-models/<repo>/<commit>/` with a
+   `provenance.json` (publisher, revision, license, file list, SHA-256, verified-at). Training
+   jobs and deployments read ONLY that copy and re-verify the manifest before loading; training
+   then needs no Hub access for weights.
+6. **Our outputs are safe too.** Adapters are written as `adapter_model.safetensors` +
+   `adapter_config.json` only, with their SHA-256 in the model card; uploads to Fireworks send
+   those files only.
+7. **License recorded.** The model card's license (Apache-2.0 for Gemma 4, per the Hub) and
+   the license page URL go into `provenance.json` and every model card.
+
+## 21. `ops` functions shared by the two halves of the CLI
+
+Platform half (`ops.infra`, `ops.stage`, `ops.auth`, `ops.secrets`, `ops.suppliers`,
+`ops.grants`, `ops.sourcing`, `ops.intake`, `ops.runs`, `ops.labeling`, `ops.review`,
+`ops.buyers`, `ops.datasets`):
+
+```python
+ops.infra.up(ctx, components: list[str], **overrides) -> dict      # "all" expands; order core, observability, ingestion, labeling, training
+ops.infra.down(ctx, components, *, include_data=False, confirm=None, stop_running=False) -> dict
+ops.infra.status(ctx) -> dict ; ops.infra.plan(ctx, components) -> dict
+ops.secrets.set_secret(ctx, name, value) ; ops.secrets.get_secret(ctx, name) -> str ; list_secrets ; delete_secret
+ops.suppliers.add_supplier(ctx, name, profile=None) -> {"supplier_id"} ; list_suppliers ; remove_supplier ; restore_supplier
+ops.grants.add_grant(ctx, supplier_id, uses, agreement_path, *, starts=None, ends=None, tiers=("private",), pooling=False, outside_raw_review=False) -> {"grant_id"}
+ops.intake.create_intake(ctx, supplier_id, dataset_type, *, max_gb=20, expires_days=7) -> {"run_id", "url", "token"}
+ops.intake.upload_via_link(url: str, files: list[Path], part_size=64*2**20) -> dict   # Python client of the link broker API (same calls as upload.html)
+ops.runs.status(ctx, run_id) -> dict ; ops.runs.wait(ctx, run_id, until: tuple[str,...], timeout_s=3600, poll_s=15) -> dict ; ops.runs.start(ctx, run_id, from_step="parse")
+ops.labeling.verify(ctx, run_id, *, workforce="auto", records=None, audit_fraction=0.02, threshold=0.8, price_usd=None) -> {"job_id", "tier", "records"}
+ops.labeling.wait_job(ctx, job_id, timeout_s) -> dict ; ops.labeling.consolidate(ctx, run_id) -> dict
+ops.review.export(ctx, run_id, out_dir) -> dict ; ops.review.approve(ctx, run_id, by) -> dict
+ops.buyers.add_buyer(ctx, name) -> {"buyer_id"} ; ops.buyers.add_license(ctx, buyer_id, dataset_type, versions="*", uses=("training",))
+ops.datasets.publish(ctx, dataset_type, version, run_ids) -> dict ; verify ; share(ctx, dataset_type, version, buyer_id, days=7) -> {"url"}
+ops.datasets.export(ctx, dataset_type, version, *, profile="fireworks"|"default", split="train"|"eval", dest: str) -> dict   # dest = local dir or s3:// uri
+```
+
+Machine-learning half (`ops.models`, `ops.training`, `ops.hosting`, `ops.evaluation`,
+`ops.report`, `ops.poc`):
+
+```python
+ops.models.import_model(ctx, repo, revision) -> {"s3_prefix", "provenance"}
+ops.training.run(ctx, dataset, *, base, revision, instance="ml.g5.2xlarge", on_demand=False, max_hours=4, ephemeral=True, wait=True, backend="sagemaker") -> dict
+ops.training.status / stop / results(ctx, trn_id) -> dict
+ops.hosting.deploy(ctx, trn_id, *, engine="vllm", wait=True) -> {"deployment_id", "model", "base_url"} ; undeploy ; list_deployments ; predict ; reap
+ops.evaluation.run(ctx, dataset, *, models=("tuned-fireworks", "gemini"), records=500) -> {"eval_id", ...} ; results(ctx, eval_id)
+ops.report.build(ctx, *, volume, out_dir) -> dict ; ops.report.draft(ctx, report_dir, *, with_bedrock=False) -> dict
+ops.poc.download / prepare / run / report / throughput
+```
