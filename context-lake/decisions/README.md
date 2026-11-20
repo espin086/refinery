@@ -28,5 +28,8 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0014](0014-supplier-intake-by-signed-links.md) | Supplier intake by signed upload links, issued by one small link broker | proposed |
 | [0015](0015-tenant-isolation.md) | Tenant isolation: the supplier is the boundary, enforced in four layers | proposed |
 | [0016](0016-outsourcing-redaction-and-labeling.md) | Outsourcing PII redaction and labeling to outside parties, by tier (private, vendor, Mechanical Turk) | proposed |
+| [0017](0017-training-on-sagemaker-spot-hosting-on-fireworks.md) | Data on AWS; train on SageMaker spot, host on Fireworks | proposed |
+| [0018](0018-evaluation-frontier-comparison-and-cost-report.md) | Evaluation, Gemini comparison and the end-to-end cost report | proposed |
+| [0019](0019-cli-safety-aws-cli-integration-and-component-lifecycle.md) | CLI component lifecycle, destructive-action safety, AWS CLI integration | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).
