@@ -35,6 +35,29 @@ scorecard, a source manifest and an audit trail extract.
   configured level
 - **THEN** the command SHALL exit non-zero and name the measured agreement
 
+### Requirement: Versions are delivered by signed download links
+
+The system SHALL deliver a published version to a buyer through time-limited signed download
+links for each shard, issued only after checking that the buyer's license covers the version.
+
+#### Scenario: Share
+- **WHEN** an operator runs `refinery dataset share support-tickets@2026.12.0 --buyer <id>`
+  and the buyer's license covers that version
+- **THEN** a delivery manifest SHALL list every shard with its signed URL, size and SHA-256
+- **AND** an audit event SHALL record the buyer, version, shard count and expiry
+
+#### Scenario: No license
+- **WHEN** the buyer has no license covering the version
+- **THEN** the command SHALL exit non-zero and issue no links
+
+#### Scenario: Expired link
+- **WHEN** a link has expired
+- **THEN** the download SHALL fail, and `refinery dataset share --refresh` SHALL issue new links and a new audit event
+
+#### Scenario: Downloads are visible
+- **WHEN** a buyer downloads a shard
+- **THEN** the datasets bucket access log SHALL record the request
+
 ### Requirement: Each line is a training example in the type's delivery layout
 
 The system SHALL write each line using the dataset type's exporter, so that a buyer can load

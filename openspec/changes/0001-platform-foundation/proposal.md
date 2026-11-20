@@ -55,6 +55,8 @@ refinery destroy                                    # remove everything except r
 - **Throughput.** Sharded fan-out sized by a formula, targets of 15 minutes for 1 GB and
   4 hours for 100 GB, a quotable sample within an hour, and per-stage rate metrics.
   [ADR 0010](../../../context-lake/decisions/0010-throughput-targets-and-scaling.md).
+- **Delivery.** `refinery dataset share` issues per-buyer signed download links and a delivery
+  manifest with checksums, after a license check.
 - **Governance.** A rights gate before every run, supplier approval before publish, an
   append-only audit trail and supplier-level deletion.
   [ADR 0009](../../../context-lake/decisions/0009-rights-gate-keys-and-audit.md).
@@ -127,7 +129,7 @@ targets in this change come from it.
 - A supplier or buyer web portal. Version 1 is operated through the CLI with IAM credentials.
 - Connectors that pull from a supplier's SaaS tools. Suppliers upload exports they ran themselves.
 - Billing, payouts and marketplace listings.
-- Delivery into a buyer's bucket. Version 1 publishes to the `datasets` zone; delivery is the next change.
+- Delivery into a buyer's own bucket or another cloud. Version 1 delivers by time-limited signed download links from the `datasets` zone.
 - Non-text data (audio, images, video). The envelope leaves room; no plugin ships for them.
 - Model hosting. Training jobs produce artifacts and an evaluation report. No endpoint is created.
 - Multi-region and multi-account. One account, one region, with stack names that allow a second stage later.

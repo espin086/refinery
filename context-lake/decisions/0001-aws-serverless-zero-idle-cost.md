@@ -11,7 +11,7 @@ and Supabase, and an earlier design for this business was drawn on Google Cloud.
 
 ## Decision
 
-1. Refinery runs in one AWS account and one region (`us-west-2` assumed, configurable).
+1. Refinery runs in one AWS account and one region (`us-west-2`, confirmed by the owner on 2026-11-20, configurable).
 2. Every resource is pay-per-request or exits when its work is done.
 3. Hourly-billed resources are forbidden in all stacks: NAT gateways, load balancers,
    provisioned database instances, OpenSearch domains, EKS clusters, SageMaker endpoints,

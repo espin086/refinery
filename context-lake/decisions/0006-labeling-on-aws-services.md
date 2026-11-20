@@ -18,7 +18,10 @@ Labeling is three AWS-managed steps behind one `LabelingBackend` port.
 1. **Model pre-labels on every record.** Amazon Bedrock batch inference runs the dataset
    type's labeling prompt over the clean zone and writes a label and a confidence per record.
    Batch mode is asynchronous and priced below on-demand inference. The model reads clean
-   text only, so the PII boundary holds.
+   text only, so the PII boundary holds. The model is a mid-size Claude model on Bedrock, with
+   the exact choice confirmed by a cost and accuracy test on the PoC data (task 5.3). The
+   owner accepts that a model reads cleaned text; a supplier that does not can be set to
+   people-only labeling at a higher cost.
 2. **People verify a slice.** A SageMaker Ground Truth labeling job with a private workforce
    receives (a) every record below the confidence threshold and (b) a stratified random
    audit sample of the rest (default 2 percent, minimum 500 records per dataset version).

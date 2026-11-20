@@ -218,21 +218,49 @@ private networking, that is an ADR with its monthly cost.
 
 None. The repository is empty.
 
-## Open questions
+## Delivery
 
-1. **Region.** `us-west-2` is assumed for Spot GPU availability and proximity. Confirm.
-2. **Gemma size for the proof-of-value run.** `gemma-4-E4B-it` is assumed, with the PoC
-   dataset's test split as the evaluation set. This fixes the instance type and the quota request.
-3. **Recall threshold.** What recall a supplier and a buyer will both accept in contract.
-   The gate is configurable; the default needs a number.
-4. **First real dataset type.** The PoC uses `business-documents`. For the first real
-   supplier `support-tickets` is assumed. The owner's earlier notes rank
-   source repositories, documents and ticketing systems first; pick one for the pilot.
-5. **Pre-label model.** Which Bedrock model, and whether suppliers accept model processing
-   of clean text. This sets label cost per record.
-6. **Clean room operator.** Same account at first is assumed. Does the first supplier need
-   an independent party to run or attest the scrub?
-7. **Workforce.** Who labels in the pilot: the owner, contractors under NDA, or a vendor team.
-   A vendor workforce changes the PII boundary review.
-8. **Delivery target.** Whether the first buyer takes delivery in S3 or another cloud. This
-   scopes the next change.
+Version 1 delivers a published dataset version to a buyer by time-limited signed download
+links from the `datasets` zone (owner decision, 2026-11-20). `refinery dataset share
+<type>@<version> --buyer <id>` checks that the buyer's license covers the version, records
+the share and writes a delivery manifest listing every shard with its signed URL, size and
+SHA-256, so the buyer downloads with any HTTP client and verifies checksums.
+
+Things to settle in task 6.3 before relying on it:
+
+- A link signed with temporary role credentials stops working when those credentials expire,
+  whatever expiry was requested (AWS documents this for presigned URLs; to be confirmed
+  against the current docs). So version 1 issues links with short expiry from the operator's
+  session and `--refresh` issues new ones. If buyers need links valid for days, the options
+  are a small link-issuing function behind an authenticated URL, or CloudFront signed URLs
+  (a distribution has no idle cost).
+- We pay data transfer out to the internet. The earlier planning notes used about USD 0.09
+  per GB (unverified): about USD 9 for 100 GB and USD 90 for 1 TB. Task 1.4 records the
+  current rate, and the price quoted to the buyer should cover it.
+- Requester Pays does not work with signed links, and a link is a bearer credential: anyone
+  holding it can download. Links are per buyer and per shard, logged as audit events at issue
+  time, and S3 server access logs on the datasets bucket record downloads.
+
+## Decisions made by the owner (2026-11-20)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Region | `us-west-2` (Oregon) |
+| 2 | Gemma size for the proof-of-value run | `gemma-4-E4B-it`, evaluated on the PoC dataset's test split |
+| 3 | PII recall threshold | 99 percent as the working gate for the PoC. The figure for a supplier contract waits for a measurement on real data |
+| 4 | First real dataset type | Support tickets. The PoC uses `business-documents` |
+| 5 | Pre-label model | A mid-size Claude model on Bedrock batch, with the exact model confirmed by a cost and accuracy test in task 5.3. The owner accepts a model reading cleaned text |
+| 6 | Clean room operator | Same AWS account for now; a separate account when a supplier asks for an independent party |
+| 7 | Labelers | The owner for the PoC's 500-record job, then 2 to 3 contractors under NDA before any real supplier data. A vendor team is not planned |
+| 8 | Delivery | Signed download links from our bucket (section above) |
+| 9 | Kanban card | One card on the JJ board linked to issue #1 |
+| 10 | Counsel | Questions drafted as a brief for a privacy lawyer, saved in the vault, never sent by Claude |
+
+## Still open
+
+1. **The recall figure for a contract.** What a supplier and a buyer will both accept, to be
+   set after measuring on real data, not on the synthetic PoC set.
+2. **The exact pre-label model.** Settled by task 5.3.
+3. **Link lifetime for delivery.** Settled by task 6.3.
+4. **Counsel's answers** on the rights chain and data broker registration, before any real
+   supplier data is ingested.

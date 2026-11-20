@@ -54,6 +54,9 @@ stage that touches every character, so its unit price sets the platform's cost p
 - **Risk:** open-source recall on business text is unknown until measured, and no detector
   reaches 100 percent. The gate, the labeler flag and the sampled managed audit are three
   separate checks for that reason. Contracts should state measured recall, not "PII-free".
+- **Default gate:** 99 percent recall for the proof of concept, set by the owner on 2026-11-20.
+  It is a working gate on synthetic data. The figure for a contract is set after a
+  measurement on real data.
 - **Risk of realistic surrogates:** a reader cannot tell a replaced name from a missed one,
   and a synthetic name can coincide with a real person. The manifest states the method and
   entity counts, surrogate emails use reserved example domains, and the audit sample is

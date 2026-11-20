@@ -6,9 +6,9 @@ resources names how they are destroyed. Tests named here are the proof for the t
 ## 0. Plan
 
 - [ ] 0.1 Tracking issue and this planning PR merged by the maintainer.
-- [ ] 0.2 Owner answers the open questions in `design.md` (region, base model, recall
-      threshold, first dataset type, pre-label model, clean room operator, workforce,
-      delivery target).
+- [x] 0.2 Owner answers the open questions in `design.md`. Answered 2026-11-20; see "Decisions
+      made by the owner" there. Three items remain open by design (contract recall figure,
+      exact pre-label model, link lifetime for delivery).
 
 ## 1. Scaffold and guardrails
 
@@ -101,6 +101,11 @@ resources names how they are destroyed. Tests named here are the proof for the t
 
 - [ ] 6.0 `refinery review export|approve`: sample package, scorecard, recorded approval.
       Proof: `tests/cli/test_review.py`.
+- [ ] 6.3 `refinery dataset share`: license check, per-shard signed links, delivery manifest,
+      `--refresh`, audit events, access logging on the datasets bucket. Confirm link lifetime
+      limits with temporary credentials and decide whether a link-issuing function or
+      CloudFront signed URLs is needed. Proof: `tests/cli/test_share.py` (no license, expiry,
+      refresh), `tests/infra/test_datasets_logging.py`.
 - [ ] 6.1 `refinery dataset publish`: label tiers, shards, checksums, manifest, dataset card,
       quality scorecard, source manifest, audit extract, lineage, refusal to overwrite a
       version or to publish unapproved records. Proof: `tests/core/test_publish.py`.
