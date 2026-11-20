@@ -64,6 +64,21 @@ write to the clean zone only when measured recall meets the configured threshold
 - **WHEN** a batch passes the gate
 - **THEN** the measured recall, check set version and detector versions SHALL be recorded on the run
 
+### Requirement: Redaction can be run by an independent party without data leaving AWS
+
+The system SHALL allow the clean room stack to be deployed into an independent party's own AWS
+account, returning cleaned data to our clean zone through a write-only role, and SHALL send
+raw records to outside reviewers only when the supplier's grant allows it.
+
+#### Scenario: Independent clean room
+- **WHEN** the clean room is deployed with another party's account id
+- **THEN** raw data SHALL be stored and processed only in that account, and our roles SHALL
+  have no read access to it
+
+#### Scenario: Outside review of held batches
+- **WHEN** a held batch is sent for human review and the grant does not allow outside review of raw data
+- **THEN** the review job SHALL use the private workforce only
+
 ### Requirement: Detectors are replaceable
 
 The system SHALL call detectors through a `Detector` port so that a detector can be added,

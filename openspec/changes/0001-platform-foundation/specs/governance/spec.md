@@ -15,6 +15,11 @@ step of every ingest, pipeline execution and publish.
 - **WHEN** a grant is revoked while a run is waiting on labeling
 - **THEN** the run SHALL stop at its next stage boundary and publish nothing
 
+#### Scenario: Grant names outside parties
+- **WHEN** a grant is recorded
+- **THEN** it SHALL state which labeling tiers (private, vendor, public) and which outside
+  redaction parties may see the supplier's data, defaulting to private only
+
 #### Scenario: Grant recorded
 - **WHEN** an operator runs `refinery grant add`
 - **THEN** the grant SHALL record supplier, permitted uses, start and end dates, and the

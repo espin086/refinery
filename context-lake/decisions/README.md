@@ -27,5 +27,6 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0013](0013-gemma-fine-tuning-on-aws.md) | Fine-tuning Gemma on AWS: QLoRA on SageMaker, weights imported once | proposed |
 | [0014](0014-supplier-intake-by-signed-links.md) | Supplier intake by signed upload links, issued by one small link broker | proposed |
 | [0015](0015-tenant-isolation.md) | Tenant isolation: the supplier is the boundary, enforced in four layers | proposed |
+| [0016](0016-outsourcing-redaction-and-labeling.md) | Outsourcing PII redaction and labeling to outside parties, by tier (private, vendor, Mechanical Turk) | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).

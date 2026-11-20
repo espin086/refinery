@@ -6,6 +6,7 @@ the way it does, kept next to the code but outside the package. The layout follo
 
 | Folder or file | Holds |
 |---|---|
+| [decision-log.md](decision-log.md) | Every decision so far, newest first, who made it and where its reasoning lives |
 | [architecture/c4.md](architecture/c4.md) | C4 diagrams: context, containers, components, deployment, run sequences |
 | [decisions/](decisions/README.md) | Architecture decision records, one per major service choice |
 | [2026-11-19-poc-dataset-candidates.md](2026-11-19-poc-dataset-candidates.md) | Public datasets considered for the proof of concept, the one chosen and how each stage is scored with it |

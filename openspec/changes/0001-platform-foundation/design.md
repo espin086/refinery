@@ -223,13 +223,25 @@ None. The repository is empty.
 A supplier can send data without AWS credentials, through links
 ([ADR 0014](../../../context-lake/decisions/0014-supplier-intake-by-signed-links.md)).
 `refinery intake create --supplier <id> --type <type>` checks the grant, creates the run and
-prints an intake message with a one-time token, an expiry and a size cap. The supplier runs a
-small script that asks the link broker (one Lambda behind a function URL) for signed upload
-links part by part, uploads a large file as parallel multipart pieces, and finishes with a
-SHA-256 manifest. Links are made at the moment of use and are valid for minutes, can only
+prints an intake link with an expiry and a size cap. The supplier opens the link in a browser
+and drags in files; nothing else is asked of them (owner decision, 2026-11-20). The page is
+served by the link broker (one Lambda behind a function URL), asks it for signed upload links
+part by part, and sends a large file straight into our quarantine bucket as parallel pieces,
+each with its own SHA-256, resuming after a dropped connection. Links are made at the moment of use and are valid for minutes, can only
 write, and can only write into that supplier's prefix under that supplier's key. The intake
 stage recomputes checksums before the run starts. Everything uploaded is treated as hostile:
 the parse stage limits size, entry count, nesting and compression ratio.
+
+## Outsourcing redaction and labeling
+
+[ADR 0016](../../../context-lake/decisions/0016-outsourcing-redaction-and-labeling.md). Raw
+text is seen only inside the clean room; outside people see only cleaned text, and the less a
+party is bound by contract the less they see. Redaction can be outsourced without data
+leaving AWS by deploying the clean room stack into an independent party's account. Labeling
+routes each job to the cheapest of three Ground Truth workforces the supplier's grant and the
+task allow: private (owner and NDA contractors), vendor (a labeling company under contract),
+or public (Mechanical Turk, only for low-expertise tasks on cleaned short excerpts with no
+supplier name or record ids, with consensus, gold questions and a qualification test).
 
 ## Delivery
 
@@ -270,6 +282,8 @@ and no canary may appear in the other's zones, manifests, ledger, logs or delive
 
 ## Decisions made by the owner (2026-11-20)
 
+The full list of decisions, including the ADRs, is the [decision log](../../../context-lake/decision-log.md).
+
 | # | Question | Decision |
 |---|---|---|
 | 1 | Region | `us-west-2` (Oregon) |
@@ -281,6 +295,7 @@ and no canary may appear in the other's zones, manifests, ledger, logs or delive
 | 7 | Labelers | The owner for the PoC's 500-record job, then 2 to 3 contractors under NDA before any real supplier data. A vendor team is not planned |
 | 8 | Delivery | Signed download links from our bucket, issued by the link broker (Delivery section) |
 | 9 | Kanban card | One card on the JJ board linked to issue #1 |
+| 11 | Upload experience | The supplier opens a link and chooses files; data goes straight into our own S3 bucket and they install nothing |
 | 10 | Counsel | Questions drafted as a brief for a privacy lawyer, saved in the vault, never sent by Claude |
 
 ## Still open

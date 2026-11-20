@@ -47,7 +47,7 @@ The pipeline waits on Ground Truth with a task token, so waiting costs nothing.
 | SageMaker Ground Truth Plus | AWS supplies and manages the workforce. The fallback when the private workforce is the bottleneck, subject to supplier contracts allowing outside reviewers |
 | Amazon Augmented AI (A2I) | Human review loops for live inference. Ground Truth verification jobs cover the batch case, so A2I is not needed yet |
 | Amazon Comprehend custom classification | Needs a trained classifier per task and bills for training and inference; Bedrock covers new tasks with a prompt |
-| Amazon Mechanical Turk public workforce | Rejected: business text should not go to an anonymous crowd, even de-identified |
+| Amazon Mechanical Turk public workforce | Not for whole records. Allowed for low-expertise tasks on cleaned short excerpts when the supplier permits it, under the tier rules of [ADR 0016](0016-outsourcing-redaction-and-labeling.md) |
 
 ## Options outside AWS
 

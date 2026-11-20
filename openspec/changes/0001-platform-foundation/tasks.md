@@ -64,9 +64,11 @@ resources names how they are destroyed. Tests named here are the proof for the t
       links, write-only and key-bound links, identical failure responses, reserved
       concurrency, audit events. Confirm how link lifetime behaves with temporary credentials.
       Proof: `tests/handlers/test_link_broker.py`, `tests/infra/test_broker_stack.py`.
-- [ ] 3.5 `refinery intake create|revoke|status` and the supplier upload script
-      (stdlib only, resumable, parallel parts, SHA-256 manifest). Proof: `tests/cli/test_intake.py`,
-      `tests/upload/test_script.py` against the stubbed broker.
+- [ ] 3.5 `refinery intake create|revoke|status` and the browser upload page served by the
+      broker: drag and drop, parallel parts, per-part SHA-256, progress, resume after reload,
+      CORS rule on the quarantine bucket. Optional stdlib script for very large archives.
+      Proof: `tests/cli/test_intake.py`, `tests/e2e/test_upload_page.py` (Playwright against
+      the stubbed broker, including a reload mid-upload).
 - [ ] 3.6 Hostile-archive limits and integrity check in the parse stage.
       Proof: `tests/core/test_archive_limits.py` (zip bomb, deep nesting, huge entry count).
 
@@ -115,6 +117,17 @@ resources names how they are destroyed. Tests named here are the proof for the t
 - [ ] 5.7 Label ledger: judgment line schema, append-only writer, Parquet copy, Glue table
       for Athena, per-job pointer item. Proof: `tests/core/test_label_ledger.py` (a
       correction appends), `tests/infra/test_labeling_stack.py` (no per-record table writes).
+
+- [ ] 5.8 Workforce tiers: grant fields, template `expertise` and `exposure`, router, vendor
+      workforce setup, tier on job and scorecard. Confirm current Ground Truth terms for the
+      public workforce. Proof: `tests/core/test_tier_router.py` (grant forbids, high
+      expertise never public).
+- [ ] 5.9 Mechanical Turk path: excerpt builder, stricter second scan, consensus, gold
+      questions, qualification test, PII flag pauses the batch. Proof:
+      `tests/core/test_excerpts.py` (no names, no ids), and a 100-item real job on the PoC
+      dataset with agreement reported.
+- [ ] 5.10 Independent clean room drill: deploy `refinery-cleanroom` into a second account
+      and run the PoC through it. Proof: plan test that our roles cannot read it, and the run id.
 
 ## 6. Dataset export
 

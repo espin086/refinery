@@ -63,6 +63,10 @@ refinery destroy                                    # remove everything except r
   keys, per-shard data roles with session tags and process rules, and proven by policy tests,
   negative tests and a canary leak test.
   [ADR 0015](../../../context-lake/decisions/0015-tenant-isolation.md).
+- **Outsourcing.** Redaction can be run by an independent party in its own AWS account;
+  labeling can go to private, vendor or public (Mechanical Turk) workforces, chosen per task
+  by expertise and per supplier by grant.
+  [ADR 0016](../../../context-lake/decisions/0016-outsourcing-redaction-and-labeling.md).
 - **Delivery.** `refinery dataset share` issues per-buyer signed download links and a delivery
   manifest with checksums, after a license check; the same link broker issues each download link on demand.
 - **Governance.** A rights gate before every run, supplier approval before publish, an

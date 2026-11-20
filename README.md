@@ -14,6 +14,7 @@ nothing while idle.
 |---|---|
 | [openspec/project.md](openspec/project.md) | What the project is and the six rules every change is checked against |
 | [openspec/changes/0001-platform-foundation/](openspec/changes/0001-platform-foundation/proposal.md) | The first change: proposal, design, tasks and specs |
+| [context-lake/decision-log.md](context-lake/decision-log.md) | Every decision so far, newest first |
 | [context-lake/architecture/c4.md](context-lake/architecture/c4.md) | C4 diagrams: context, containers, components, deployment, run sequences |
 | [context-lake/decisions/](context-lake/decisions/README.md) | Architecture decision records for each major service |
 

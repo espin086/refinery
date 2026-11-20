@@ -34,6 +34,30 @@ people every record below the confidence threshold plus a random audit sample of
 - **WHEN** a record carries a model label
 - **THEN** the model id and prompt version SHALL be recorded on the record
 
+### Requirement: Labeling can be outsourced by tier, within the supplier's grant
+
+The system SHALL route each labeling job to the cheapest workforce tier (private, vendor or
+public) that both the supplier's grant and the task template allow, and SHALL record the tier
+on the job and in the version's scorecard.
+
+#### Scenario: Grant forbids outsourcing
+- **WHEN** a supplier's grant lists only the private tier
+- **THEN** no job for that supplier SHALL be sent to a vendor or public workforce
+
+#### Scenario: Low-expertise task with public permission
+- **WHEN** the grant lists `outsourced-labeling: public`, the template is `expertise: low` with
+  excerpt exposure, and the records passed the recall gate and a stricter second scan
+- **THEN** the job MAY go to the Mechanical Turk workforce, showing excerpts with no supplier
+  name and no record ids, with several workers per item, gold questions and a qualification test
+
+#### Scenario: High-expertise task
+- **WHEN** a template is marked `expertise: high`
+- **THEN** it SHALL never be sent to the public workforce
+
+#### Scenario: Provenance for the buyer
+- **WHEN** a version is published
+- **THEN** its scorecard SHALL list the tiers that labeled it and the agreement in each
+
 ### Requirement: A labeling job never mixes suppliers
 
 The system SHALL build each labeling input manifest and job from one supplier's records.

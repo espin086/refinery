@@ -26,10 +26,15 @@ so a link made today may not last the days a buyer needs.
    returns signed URLs for each part as the uploader asks for them (S3 allows up to 10,000
    parts of 5 MiB to 5 GiB, and objects up to 5 TiB). A 100 GB archive in 64 MiB parts is
    about 1,600 parts. Parts can be retried and resumed.
-4. **What the supplier runs.** Version 1 hands the supplier one stdlib-only Python script,
-   `refinery-upload.py`, that splits a file, asks the broker for part links, uploads in
-   parallel, retries, and finishes with a SHA-256 manifest. A browser page is a later option
-   and needs bucket CORS rules.
+4. **What the supplier does: open a link and choose files.** Owner decision, 2026-11-20:
+   data always lands in our own S3 bucket and the supplier installs and configures nothing.
+   The intake link opens an upload page served by the link broker itself (HTML from the same
+   function URL, so no web server and no idle cost). The supplier drags in or picks files; the
+   page uploads them straight into our quarantine bucket in parallel parts, shows progress,
+   and resumes from the last finished part if the connection drops and the link is reopened.
+   No AWS account, no software, no script. The quarantine bucket carries a CORS rule that
+   allows uploads only from the broker's own address. A stdlib-only script remains an
+   optional path for archives too large to keep a browser tab open for.
 5. **Links can only write.** An upload link cannot list or read. The broker builds the object
    key from the token's supplier and run through one function that rejects anything else, and
    requires the supplier's KMS key on the write, so the object lands encrypted under the
@@ -41,9 +46,11 @@ so a link made today may not last the days a buyer needs.
    with limits on size, entry count, nesting and compression ratio, rejects executables, and
    fails the run rather than the platform. Optional adapter: Amazon GuardDuty Malware
    Protection for S3 on the quarantine bucket.
-8. **Integrity.** The supplier's manifest lists each file with its SHA-256. The intake stage
-   recomputes and compares before the run starts; a mismatch stops the run with status
-   `integrity-failed`.
+8. **Integrity without supplier effort.** The page computes a SHA-256 for each part in the
+   browser and sends it with the part, so S3 rejects a part that arrives damaged (exact
+   checksum behaviour with signed part links to be confirmed in task 3.4). The page writes
+   the file manifest itself; the intake stage checks it before the run starts, and a
+   mismatch stops the run with status `integrity-failed`.
 
 ## Options considered
 
@@ -74,5 +81,5 @@ so a link made today may not last the days a buyer needs.
 
 ## Revisit when
 
-Suppliers will not run a script (build the browser page), archives regularly exceed a few
-terabytes (offer bucket pull), or a supplier needs an SFTP endpoint contractually.
+A supplier's archive is too large for one browser session (offer the script or a pull from
+the supplier's bucket), or a supplier needs an SFTP endpoint contractually.

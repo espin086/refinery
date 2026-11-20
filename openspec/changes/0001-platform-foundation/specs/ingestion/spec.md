@@ -20,8 +20,9 @@ can be made unreadable by deleting one key.
 
 ### Requirement: Suppliers can upload through signed links
 
-The system SHALL let a supplier upload without AWS credentials, through links issued by a
-link broker against a one-time intake token.
+The system SHALL let a supplier upload into our own bucket from a web browser, with nothing to
+install and no AWS credentials, through links issued by a link broker against a one-time
+intake token.
 
 #### Scenario: Create an intake
 - **WHEN** an operator runs `refinery intake create --supplier acme --type support-tickets`
@@ -33,8 +34,16 @@ link broker against a one-time intake token.
 - **WHEN** the supplier has no active grant for the use
 - **THEN** no intake SHALL be created
 
+#### Scenario: Nothing to install
+- **WHEN** the supplier opens the intake link in a current web browser
+- **THEN** an upload page SHALL be served, and choosing files SHALL be the only action needed
+
+#### Scenario: Resume after a dropped connection
+- **WHEN** the connection drops mid-upload and the supplier reopens the link and chooses the same file
+- **THEN** the upload SHALL continue from the last completed part
+
 #### Scenario: Multipart upload
-- **WHEN** the supplier's script asks the broker for part links for a 100 GB file
+- **WHEN** the upload page asks the broker for part links for a 100 GB file
 - **THEN** the broker SHALL return signed links for the requested parts only, each valid for
   minutes, and the object SHALL be assembled when all parts are uploaded
 
