@@ -1,0 +1,100 @@
+# 0024. Selling model weights and hosted model access
+
+**Status:** proposed · **Date:** 2026-11-21 · **Change:** [0004-products-and-rights-ledger](../../openspec/changes/0004-products-and-rights-ledger/proposal.md) · **Issue:** [#10](https://github.com/espin086/refinery/issues/10)
+**Amends:** [ADR 0001](0001-aws-serverless-zero-idle-cost.md) (one bounded exception to zero idle cost), [ADR 0017](0017-training-on-sagemaker-spot-hosting-on-fireworks.md) (hosting was for evaluation bursts only)
+
+## Context
+
+Two of the four products ([ADR 0022](0022-four-products-one-rights-chain.md)) are models:
+weights a buyer downloads, and an API to a model we run for several buyers, billed by the
+hour or by use. Today a model is an adapter in the artifacts zone with an evaluation file,
+hosting exists only to evaluate it on Fireworks, and hourly-billed resources are forbidden.
+
+## What was read
+
+All read 2026-11-21 unless a different date is given.
+
+| Fact | Source | Status |
+|---|---|---|
+| Fireworks on-demand H100: USD 8.00 an hour, billed per minute; idle deployments scale to zero after an hour by default; accepts uploaded Gemma LoRA adapters | [research note](../2026-11-20-fireworks-gemini-evaluation-research.md), read 2026-11-20 | verified there |
+| Bedrock Custom Model Import: no import fee; billed per active model copy in 5-minute windows; scales to zero after 5 minutes without calls; cold start of tens of seconds | [Bedrock cost guide](https://docs.aws.amazon.com/bedrock/latest/userguide/import-model-calculate-cost.html), [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) | verified |
+| Bedrock Custom Model Import rate: an AWS example gives USD 0.157 a minute for an 8B Llama-type model, about USD 9.42 an hour while active | [AWS blog](https://aws.amazon.com/blogs/machine-learning/deploy-deepseek-r1-distilled-llama-models-with-amazon-bedrock-custom-model-import/) | may be dated |
+| Whether Bedrock Custom Model Import accepts Gemma 4 | not found | unverified |
+| A SageMaker real-time endpoint can scale to zero only with inference components; starting from zero takes minutes and calls fail meanwhile | [SageMaker guide](https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html) | verified |
+| Gemma 4 is Apache-2.0 | `src/refinery/hosting/models.toml` | as recorded in the repo |
+
+## Decision
+
+1. **A model is released through a gate before it is sold or hosted.** `refinery model
+   release` passes only when:
+   - every grant in the model's lineage allows the channel
+     ([ADR 0023](0023-rights-ledger.md)), and the base model's license allows it;
+   - a memorization test passes: the model is prompted with the openings of training
+     records and its output is scanned by the detector chain and compared with the training
+     text, and reproduction above a threshold fails the release;
+   - the evaluation report and model card exist.
+   A released model is immutable and has a version, like a dataset version.
+2. **Weights are delivered like datasets.** Signed, short-lived links from the link broker,
+   only against a `model-weights` license, each delivery in the ledger. The delivered files
+   are the adapter, its checksums, the model card and the evaluation, in safetensors only
+   (CONTRACTS section 20). Because a copy cannot be recalled, `model-weights` is never
+   inferred from another channel.
+3. **Hosting has two modes, both behind one `HostingBackend` port.**
+
+   | Mode | The buyer pays for | Runs |
+   |---|---|---|
+   | `dedicated` | Hours a deployment is reserved for them | Only while a license with an hourly price covers it |
+   | `shared` | Their own requests and tokens | On a deployment that scales to zero when nobody calls |
+4. **Fireworks is the first hosting backend, Bedrock Custom Model Import the AWS one.**
+   Fireworks is already built for evaluation and serves the adapter today. Bedrock keeps
+   prompts inside AWS and scales to zero in five minutes, so it is the preferred `shared`
+   backend once Gemma support is confirmed. A SageMaker endpoint is used only when a buyer's
+   contract requires AWS and Bedrock cannot serve the model.
+5. **Buyers call our gateway, never the provider.** A Lambda function URL with response
+   streaming checks the buyer's key, checks the license and the rights behind the model,
+   forwards the call, and counts requests and tokens. Keys are stored hashed, like upload
+   tokens. The provider's key never leaves Parameter Store.
+6. **Zero idle cost gets one exception: paid hosting.** An hourly-billed deployment may exist
+   only while a license covers it. Every deployment records its license, its hourly cost
+   and a deadline. A reaper removes any deployment with no active license, and an urgent
+   alert fires if one runs unlicensed for more than 15 minutes. Deployments are created by
+   the CLI at run time; the Terraform stacks still contain nothing that bills by the hour,
+   and the plan test still enforces that.
+7. **Prompts and outputs are the buyer's.** The gateway logs ids, counts and durations only.
+   Nothing a buyer sends is stored or used for training.
+8. **Ending a right reaches the model.** When a grant behind a hosted model ends, keys stop
+   being issued at once and the deployment is removed when each license's `on_end` says.
+
+## Options considered
+
+| Option | Why not, or when |
+|---|---|
+| Give buyers the Fireworks endpoint and key | No metering per buyer, no way to cut one buyer off, and our key in a buyer's hands |
+| API Gateway in front of the model | Works, but a function URL already serves the link broker, streams responses and has no hourly or per-API fee to manage. Revisit if usage plans or a web firewall are needed |
+| SageMaker real-time endpoint as the default | Hourly, and starting from zero takes minutes with failed calls. Kept for contracts that require it |
+| SageMaker asynchronous inference | Scales to zero, but queued answers do not suit a chat API |
+| Always-on shared deployment | Bills with no buyer calling; breaks ADR 0001 with no contract to cover it |
+| Sell merged full weights | Larger files and a harder license question for the base model. An adapter plus a pinned base is enough until a buyer needs otherwise |
+| Skip the memorization test because the data is de-identified | Surrogates and missed entities can still be repeated. The test is cheap next to a leak |
+
+## Consequences
+
+- **Cost:** nothing while no buyer is served. A `dedicated` deployment costs about USD 8 an
+  hour on Fireworks and must be priced above that. The gateway is Lambda, billed per request.
+- **Throughput:** one gateway invocation per request; the first limit is Lambda concurrency,
+  then the deployment's own throughput, which the PoC cost report already measures.
+- **Risk:** Fireworks is a subprocessor for buyer prompts and holds the adapter. Buyer
+  contracts must name it, and grants need `external-processing`. Bedrock avoids both.
+- **Risk:** Bedrock's Gemma support and current rates are unverified. The first Bedrock
+  import is a task, not an assumption.
+- **Isolation:** buyers share a model but never each other's keys, usage or prompts. A model
+  trained on one supplier is that supplier's unless every grant allows pooling
+  ([ADR 0015](0015-tenant-isolation.md)).
+- **Operations:** hosting for buyers is a service with an availability promise, which batch
+  pipelines never had. Uptime terms belong in the hosting license and are not designed here.
+
+## Revisit when
+
+Bedrock is confirmed for Gemma (make it the default for `shared`), a buyer needs a latency
+or uptime promise the gateway cannot meet, hosted revenue justifies reserved capacity, or
+buyers ask for full weights.

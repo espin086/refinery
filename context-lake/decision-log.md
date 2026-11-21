@@ -7,6 +7,9 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 50 | 2026-11-21 | Models are released through a gate with a memorization test; weights go by signed links; hosted models sit behind our own metering gateway, on Fireworks first and Bedrock when confirmed; an hourly deployment exists only while a license covers it | Owner asked, plan proposes | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
+| 49 | 2026-11-21 | A rights ledger: grants carry a right per channel, what may be sold is computed from lineage, and licenses, deliveries and usage are records | Owner asked, plan proposes | [ADR 0023](decisions/0023-rights-ledger.md) |
+| 48 | 2026-11-21 | The business sells four products, not only data: clean data, labeled data, model weights and hosted model access, each to several buyers | Owner | [ADR 0022](decisions/0022-four-products-one-rights-chain.md) |
 | 47 | 2026-11-21 | Pre-label model is chosen per task: start on the smallest LLM that passes, move to a small classifier once labels exist and it wins a bake-off on the PoC data | Owner asked, plan proposes | [ADR 0021](decisions/0021-pre-labels-classifier-models-vs-llms.md) |
 | 46 | 2026-11-21 | Query datasets, the label ledger and run history together in Athena, with saved queries as dashboards and nothing billed while idle | Owner asked, plan proposes | [ADR 0020](decisions/0020-analytics-on-athena.md) |
 | 45 | 2026-11-20 | Only official model files are used: allowlisted publishers, pinned commits, safetensors only, no remote code, checksums against the Hub, one verified copy in S3 with provenance | Owner | CONTRACTS section 20 |
@@ -64,3 +67,6 @@ options.
 | Whether to sell datasets that pool several suppliers | Owner and co-founders |
 | Link broker limits: link lifetime for the slowest download, and whether a web firewall is needed | Tasks 3.4 and 6.3 |
 | Counsel's answers on the rights chain and data broker registration | Privacy lawyer |
+| Whether model weights are a derivative of the training data, what a supplier may revoke after weights are delivered, and liability for a hosted model's output | Counsel, before a real grant uses a model channel |
+| The four open questions in change 0004's design (labeled data as its own channel, default wind-down, supplier approval of models, Fireworks as a named subprocessor) | Owner |
+| Whether Bedrock Custom Model Import accepts Gemma, and its rate | Task 4.1 of change 0004 |

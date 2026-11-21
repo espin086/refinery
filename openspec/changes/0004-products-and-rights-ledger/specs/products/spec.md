@@ -1,0 +1,50 @@
+# Products
+
+## ADDED Requirements
+
+### Requirement: Four products are sold from assets
+
+The system SHALL sell clean data, labeled data, model weights and hosted model access, each
+from an asset (a published dataset version or a released model) with a recorded lineage.
+
+#### Scenario: Dataset version is an asset
+- **WHEN** a dataset version is published
+- **THEN** an asset record SHALL exist naming its tier and every grant and supplier in its lineage
+
+#### Scenario: Model is an asset
+- **WHEN** a model is released
+- **THEN** an asset record SHALL exist naming its dataset version, the grants under that
+  version, the base model and the base model's license
+
+#### Scenario: Unreleased model
+- **WHEN** a license, delivery or deployment is requested for a training run that was not released
+- **THEN** it SHALL be refused
+
+### Requirement: A license names one asset and one channel
+
+The system SHALL record each sale as a license for one buyer, one asset and one channel,
+with its term, price terms, exclusivity and the SHA-256 of the signed agreement.
+
+#### Scenario: Same asset, several buyers
+- **WHEN** two buyers are licensed the same asset through the same channel and neither license is exclusive
+- **THEN** both licenses SHALL be recorded
+
+#### Scenario: Exclusive clash
+- **WHEN** a license is requested for an asset and channel that another buyer holds exclusively
+- **THEN** it SHALL be refused and name the existing license
+
+#### Scenario: Tier not granted
+- **WHEN** a `data` license is requested for a `human-verified` version and a grant in its lineage allows only the `clean` tier
+- **THEN** it SHALL be refused and name the supplier
+
+### Requirement: Nothing is delivered without a license in force
+
+The system SHALL check the license and the rights behind the asset at every delivery.
+
+#### Scenario: License ended
+- **WHEN** a buyer whose license has ended asks for download links
+- **THEN** no link SHALL be issued
+
+#### Scenario: Delivery recorded
+- **WHEN** links are issued for a dataset version or model weights
+- **THEN** a delivery record SHALL name the license, the asset, the object count and the expiry
