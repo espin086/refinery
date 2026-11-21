@@ -70,6 +70,10 @@ affected asset at once and apply the end-of-right rule to existing licenses.
 - **WHEN** a `model-hosted` right with `wind-down:30` ends
 - **THEN** affected licenses SHALL end within 30 days, after which their keys SHALL be revoked
 
+#### Scenario: Hosted buyer is given notice
+- **WHEN** a wind-down starts for a license on a hosted model
+- **THEN** the buyer's notice, with the end date, SHALL be recorded against that license
+
 #### Scenario: Operator is told
 - **WHEN** a right ends while a license, deployment or key depends on it
 - **THEN** an urgent alert SHALL list them

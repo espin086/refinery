@@ -20,6 +20,19 @@ from an asset (a published dataset version or a released model) with a recorded 
 - **WHEN** a license, delivery or deployment is requested for a training run that was not released
 - **THEN** it SHALL be refused
 
+### Requirement: A labeled version shows its label quality per label
+
+The system SHALL publish, in the scorecard of every labeled dataset version, the share of
+records carrying each label and the measured accuracy for each label on the audit sample.
+
+#### Scenario: Per-label figures
+- **WHEN** a `model-labeled` or `human-verified` version is published
+- **THEN** its scorecard SHALL list, for each label, its share of records and its accuracy on the audit sample
+
+#### Scenario: Clean version
+- **WHEN** a `clean` version is published
+- **THEN** its scorecard SHALL carry no label figures
+
 ### Requirement: A license names one asset and one channel
 
 The system SHALL record each sale as a license for one buyer, one asset and one channel,

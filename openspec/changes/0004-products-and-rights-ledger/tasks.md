@@ -37,13 +37,16 @@ they are destroyed.
       whose data trained it). Proof: `tests/ops/test_licenses.py`.
 - [ ] 2.4 Delivery records on every share; `refinery ledger statement`. Proof:
       `tests/ops/test_ledger_statement.py` (revenue and supplier share known answer).
-- [ ] 2.5 Ending a right: daily sweep, affected set, license state changes, urgent alert and
+- [ ] 2.5 Ending a right: daily sweep, affected set, license state changes, a recorded
+      notice to each hosted-model buyer, urgent alert and
       runbook `rights-ended-with-live-products`. Proof: `tests/ops/test_rights_ending.py`,
       `tests/infra/test_policies.py` (alarm count stays at most 20). Destroy:
       `refinery infra down ingestion`.
 - [ ] 2.6 Analytics tables and saved queries for assets, licenses, deliveries and usage
       ("what can we sell", "what do we owe"). Proof: `tests/infra/test_analytics_stack.py`,
       `tests/core/test_analytics.py`. Destroy: `refinery infra down analytics`.
+- [ ] 2.7 Scorecard for labeled versions: share and accuracy per label. Proof:
+      `tests/core/test_consolidate_publish_sourcing.py`, `tests/ops/test_pipeline.py`.
 
 ## 3. Models as products
 

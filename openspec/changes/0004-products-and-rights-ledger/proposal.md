@@ -49,7 +49,8 @@ refinery ledger statement --month 2026-12
 
 ## What Changes
 
-- **Scope.** Four products over one rights chain; models are first-class assets.
+- **Scope.** Four products over one rights chain; models are first-class assets. Each
+  product has its own buyer persona, set out in `design.md`.
   [ADR 0022](../../../context-lake/decisions/0022-four-products-one-rights-chain.md).
 - **Grants carry a right per channel** (`data`, `labeled-data`, `train`, `model-weights`, `model-hosted`),
   each with dates, tiers, exclusivity, denied buyers, an end-of-right rule and a revenue

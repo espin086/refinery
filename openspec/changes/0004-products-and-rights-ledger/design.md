@@ -12,6 +12,23 @@ supplier grant (rights per channel)
 Every arrow to the right is refused unless every grant under the asset allows that channel
 today. `train` is checked where the training run starts.
 
+## Buyer personas
+
+One buyer per product. The same company can be more than one, and a hosted-model buyer can
+be the supplier itself. "Shown by" names what the platform gives that buyer as evidence;
+gaps are things this change does not deliver.
+
+| Persona | Who they are | What matters most to them | Shown by | Gaps |
+|---|---|---|---|---|
+| Clean-data buyer (`data`) | An AI team with its own labeling or training process that needs real business text | Proof personal details are gone; the right to use it and where it came from; text that still reads naturally; volume, freshness and few duplicates; a sample before paying; a standard format | Measured removal rate and method on the scorecard; lineage to every supplier grant; consistent surrogates; record counts and duplicate rate; signed links, checksums and `dataset verify`; JSONL | Delivery into the buyer's own cloud; a self-service sample |
+| Labeled-data buyer (`labeled-data`) | A team training or evaluating a model for a specific task that does not want to label | Everything above, plus: are the labels right, who made them, what each label means, and does training on them help | Label tier per version; human and model agreement on the audit sample; accuracy per workforce tier; label definitions in the dataset card; the Gemma before-and-after evaluation | Per-label accuracy and class balance on the scorecard; a fixed held-out split in every version |
+| Model-weights buyer (`model-weights`) | A company that wants to run the model on its own machines and keep it | How much better it is than the base model and than a frontier model; what it was trained on and that we may sell it; what the license lets them do, forever; that it is safe to load and runs on their hardware; that it does not repeat personal data | Evaluation report and model card; lineage and the rights check; a license naming the asset and channel; safetensors with checksums, pinned base model and its Apache-2.0 license; the memorization test result | Merged full weights; warranties and liability terms (counsel); a path to updated versions |
+| Hosted-model buyer (`model-hosted`) | A business that wants the model's answers without running anything, including a supplier buying a model trained on its own data | A simple API; predictable cost; that its prompts stay private and separate from other buyers; that the service stays up and keeps running if a supplier leaves; clear usage records | One endpoint with its own key; hourly or per-use price on the license; a gateway that logs counts only and keeps buyers apart; the wind-down rule and notice; metered usage per license and a monthly statement | Uptime and response-time promises; multi-region; a buyer-facing dashboard; whether the host must be named (counsel) |
+
+Two requirements follow from the personas and are added to the specs: the scorecard of a
+labeled version reports accuracy per label and the share of each label, and a hosted-model
+buyer is given notice when a wind-down starts.
+
 ## Records
 
 All in the control table ([ADR 0003](../../../context-lake/decisions/0003-s3-zones-and-dynamodb-control-plane.md)).

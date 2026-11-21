@@ -14,6 +14,8 @@ data, the weights of a model trained on it, and paid access to a model it hosts
 therefore has two customers with opposite worries: a supplier who needs proof nothing
 personal left the building and that its text was sold only in the ways it agreed to, and a
 buyer who needs proof of where every record or model came from and that it may be used.
+There are four kinds of buyer, one per product, and what each needs is in
+[change 0004's design](changes/0004-products-and-rights-ledger/design.md).
 
 It runs on AWS, costs close to nothing while idle, and is built from
 [espin086/template-python-cli](https://github.com/espin086/template-python-cli).
