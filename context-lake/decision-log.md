@@ -7,6 +7,7 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 47 | 2026-11-21 | Pre-label model is chosen per task: start on the smallest LLM that passes, move to a small classifier once labels exist and it wins a bake-off on the PoC data | Owner asked, plan proposes | [ADR 0021](decisions/0021-pre-labels-classifier-models-vs-llms.md) |
 | 46 | 2026-11-21 | Query datasets, the label ledger and run history together in Athena, with saved queries as dashboards and nothing billed while idle | Owner asked, plan proposes | [ADR 0020](decisions/0020-analytics-on-athena.md) |
 | 45 | 2026-11-20 | Only official model files are used: allowlisted publishers, pinned commits, safetensors only, no remote code, checksums against the Hub, one verified copy in S3 with provenance | Owner | CONTRACTS section 20 |
 | 44 | 2026-11-20 | Hosting on Fireworks runs a vLLM container (bring-your-own container with vLLM settings), with Fireworks' own engine as a fallback | Owner | [ADR 0017](decisions/0017-training-on-sagemaker-spot-hosting-on-fireworks.md), CONTRACTS section 16 |
@@ -59,7 +60,7 @@ options.
 | Question | Settled by |
 |---|---|
 | The recall figure to put in a contract | A measurement on a real supplier sample |
-| The exact Bedrock pre-label model | Task 5.3 |
+| The pre-label model for each task: which LLM, or a classifier | The bake-off in [ADR 0021](decisions/0021-pre-labels-classifier-models-vs-llms.md) |
 | Whether to sell datasets that pool several suppliers | Owner and co-founders |
 | Link broker limits: link lifetime for the slowest download, and whether a web firewall is needed | Tasks 3.4 and 6.3 |
 | Counsel's answers on the rights chain and data broker registration | Privacy lawyer |

@@ -32,5 +32,6 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0018](0018-evaluation-frontier-comparison-and-cost-report.md) | Evaluation, Gemini comparison and the end-to-end cost report | proposed |
 | [0019](0019-cli-safety-aws-cli-integration-and-component-lifecycle.md) | CLI component lifecycle, destructive-action safety, AWS CLI integration | proposed |
 | [0020](0020-analytics-on-athena.md) | Analytics on Athena: a Glue catalog over the ledger, datasets and a control snapshot | proposed |
+| [0021](0021-pre-labels-classifier-models-vs-llms.md) | Pre-labels for simple tasks: a small classifier model or an LLM, settled by a bake-off | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).
