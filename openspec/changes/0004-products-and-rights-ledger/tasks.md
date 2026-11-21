@@ -50,7 +50,8 @@ they are destroyed.
 - [ ] 3.1 Measure the memorization test on the PoC model and fix its sample size and
       threshold. PoC measure: reproduction rate and detector hits on the PoC Gemma adapter,
       recorded in the PoC report.
-- [ ] 3.2 `refinery model release`: rights, base license, memorization test, immutable
+- [ ] 3.2 `refinery model release`: rights, base license, memorization test, our recorded
+      approval (no supplier approval), immutable
       versioned copy under `model_key`. Proof: `tests/ops/test_model_release.py`,
       `tests/core/test_keys.py`.
 - [ ] 3.3 `refinery model share`: weights by signed links against a `model-weights` license.

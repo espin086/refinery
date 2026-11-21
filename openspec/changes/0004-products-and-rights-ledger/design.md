@@ -63,7 +63,10 @@ model channels to be in force.
 A release reads the training run's dataset version, takes a sample of training records,
 prompts the model with the opening of each, and measures how much of the rest it
 reproduces. Output is also passed through the detector chain. The test, sample size and
-threshold are fixed by a task that measures them on the PoC model. The test runs inside the
+threshold are fixed by a task that measures them on the PoC model. The last step of a
+release is our own sign-off, recorded with the reviewer and the SHA-256 of the reports. No
+supplier approval is asked for: the supplier approved its cleaned data before publishing,
+and its grant decides whether models may be made and sold from it. The test runs inside the
 training job's evaluation step, so it adds no service.
 
 ## Hosting
@@ -130,8 +133,8 @@ model; the idle-cost table gains their rows.
 1. Answered 2026-11-21: labeled data is its own channel, `labeled-data`, with its own
    revenue share, because labeling is value we add.
 2. Default `on_end` for `model-hosted`: 30 days of wind-down, or stop at once?
-3. Should a supplier approve a model before release, as it approves clean data before
-   publishing? The design does not require it.
+3. Answered 2026-11-21: no. The supplier approves only its cleaned data. We approve a
+   model's release, and the approval is recorded.
 4. Answered 2026-11-21: host on Fireworks because it is cheapest, behind our own AWS
    endpoint, with the provider not visible to buyers. Still open, for counsel: how buyer
    contracts describe subprocessors without naming the host, and whether Fireworks' terms

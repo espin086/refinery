@@ -32,7 +32,12 @@ All read 2026-11-21 unless a different date is given.
    - a memorization test passes: the model is prompted with the openings of training
      records and its output is scanned by the detector chain and compared with the training
      text, and reproduction above a threshold fails the release;
-   - the evaluation report and model card exist.
+   - the evaluation report and model card exist;
+   - we approve it: an operator signs off the release, and the approval records who, when
+     and the SHA-256 of the evaluation and test reports reviewed.
+   The supplier does not approve models (owner decision, 2026-11-21). A supplier approves
+   its cleaned data once, before publishing, as today. Whether a model may be made and sold
+   from that data is settled by the rights in its grant, and the release decision is ours.
    A released model is immutable and has a version, like a dataset version.
 2. **Weights are delivered like datasets.** Signed, short-lived links from the link broker,
    only against a `model-weights` license, each delivery in the ledger. The delivered files

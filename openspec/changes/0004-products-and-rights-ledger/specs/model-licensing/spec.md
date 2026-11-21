@@ -6,7 +6,7 @@
 
 The system SHALL refuse to sell or host a model until it has been released, and SHALL
 release it only when its rights, base license, memorization test, evaluation report and
-model card all pass.
+model card all pass and an operator has approved the release.
 
 #### Scenario: Channel not granted
 - **WHEN** `refinery model release` runs and no model channel is allowed by the lineage
@@ -15,6 +15,14 @@ model card all pass.
 #### Scenario: Memorization
 - **WHEN** the model reproduces training text above the threshold, or its output contains detected personal information
 - **THEN** the release SHALL fail and record the measured rate
+
+#### Scenario: We approve the release
+- **WHEN** an operator runs `refinery model release` and confirms it
+- **THEN** the approval SHALL record who approved, when, and the SHA-256 of the evaluation and test reports
+
+#### Scenario: No supplier approval for models
+- **WHEN** a model is released
+- **THEN** no supplier approval SHALL be required beyond the supplier's approval of its cleaned data and the rights in its grant
 
 #### Scenario: Released model is immutable
 - **WHEN** a model version has been released
