@@ -7,6 +7,10 @@ PyPI publishes that version (see `docs/RELEASING.md`).
 
 ## [Unreleased]
 
+### Documentation
+
+- Runbook 00 now covers the Bedrock account-verification hold on new accounts and how to check a quota request's status (#12).
+
 ### Added
 
 - Athena analytics: a sixth component, `refinery infra up analytics`, creates a Glue database, an Athena workgroup with a per-query scan limit and twelve saved queries over the label ledger, published datasets and a snapshot of run history. `refinery analytics sync` makes new data queryable, and `refinery analytics query` runs a saved query or one statement and prints the bytes scanned. Nothing bills while no query runs. `refinery deploy` now brings this component up too (#8).

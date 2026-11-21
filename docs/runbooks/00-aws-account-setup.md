@@ -49,6 +49,13 @@ Every `refinery` command also takes `--profile`.
 
 `refinery doctor` makes one tiny call to confirm access.
 
+**New account hold.** On a new account the first call can fail with
+`AccessDeniedException: Your account is currently being verified. Verification normally
+takes less than 2 hours.` This is an account check, not the Anthropic use-case form, and
+there is nothing to fill in. Wait and retry the same call. If it still fails after 2 hours,
+write to aws-verification@amazon.com. Only after the hold clears does Bedrock show the
+use-case form, if one is needed.
+
 ## 4. Service quotas to request now
 
 Open Service Quotas in **us-west-2** and request:
@@ -61,6 +68,25 @@ Open Service Quotas in **us-west-2** and request:
 
 New accounts often start at 0 for GPU training instances. Training cannot run until the
 first two are approved.
+
+Check a request's status (the Lambda quota code is `L-B99A9384`):
+
+```bash
+AWS_PAGER="" aws service-quotas list-requested-service-quota-change-history-by-quota \
+  --service-code lambda --quota-code L-B99A9384 --region us-west-2 \
+  | jq '.RequestedQuotas[] | {Status, DesiredValue, CaseId}'
+```
+
+`CASE_OPENED` means AWS Support took the request as a case; wait for the reply there.
+
+Status observed on 2026-11-21 (proof account, us-west-2):
+
+| Item | State |
+|---|---|
+| SageMaker `ml.g5.2xlarge` spot training (`L-CAEE7DB7`) | value 1 |
+| SageMaker `ml.g5.2xlarge` training (`L-2D6DEB3C`) | value 1 |
+| Lambda concurrent executions (`L-B99A9384`), asked 1,000, was 10 | `CASE_OPENED`, no reply yet |
+| Bedrock `us.anthropic.claude-sonnet-5-5` | blocked by the account verification hold above |
 
 ## 5. Things AWS emails you during deploy
 
