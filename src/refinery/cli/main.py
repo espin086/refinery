@@ -9,6 +9,7 @@ import typer
 
 from refinery.__about__ import __version__
 from refinery.cli import (
+    analytics,
     auth,
     buyer,
     dataset,
@@ -54,6 +55,7 @@ for _name, _module in (
     ("buyer", buyer),
     ("license", license),
     ("dataset", dataset),
+    ("analytics", analytics),
 ):
     app.add_typer(_module.app, name=_name)
 

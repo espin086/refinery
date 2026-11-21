@@ -23,6 +23,7 @@ IDLE_COST = {
     "ingestion": "nothing",
     "labeling": "nothing",
     "training": "nothing",
+    "analytics": "nothing",
 }
 LABEL_PREFIXES = ("rf-{stage}-", "refinery-{stage}-")
 TRAIN_PREFIXES = ("refinery-{stage}-", "rf-{stage}-", "trn-{stage}-")

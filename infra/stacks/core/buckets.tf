@@ -45,4 +45,6 @@ module "bucket_artifacts" {
   kms_key_arn               = aws_kms_key.platform.arn
   sse_algorithm             = "AES256"
   access_log_source_buckets = [local.bucket_names["datasets"]]
+  # Athena query results (analytics stack) are copies of data held elsewhere.
+  expire_prefix_days = { "athena-results/" = 30 }
 }

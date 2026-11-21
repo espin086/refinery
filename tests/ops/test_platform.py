@@ -323,7 +323,7 @@ def test_env_create_and_delete(env, tmp_path, fake_tf, monkeypatch):
     )
     fake_tf.stage = "scratch"
     res = stage.env_create(base, "scratch")
-    assert res["stage"] == "scratch" and len(res["components"]) == 5
+    assert res["stage"] == "scratch" and len(res["components"]) == 6
     assert (tmp_path / "scratch.settings.json").exists() and (tmp_path / "scratch.json").exists()
     with pytest.raises(Refused, match="already exists"):
         stage.env_create(base, "scratch")

@@ -201,12 +201,12 @@ def test_down_core_alone_needs_include_data(deployed, fake_tf):
 def test_down_all_leaves_core_in_reverse_order(deployed, fake_tf):
     deployed.assume_yes = True
     res = infra.down(deployed, ["all"])
-    assert res["destroyed"] == ["training", "labeling", "ingestion", "observability"]
+    assert res["destroyed"] == ["analytics", "training", "labeling", "ingestion", "observability"]
     assert "core (holds data" in res["skipped"][0]
     assert fake_tf.applied() == [f"{c}.destroy.tfplan" for c in res["destroyed"]]
     rows = {r["component"]: r["state"] for r in infra.status(deployed)["components"]}
     assert rows == {"core": "up", "observability": "down", "ingestion": "down",
-                    "labeling": "down", "training": "down"}  # fmt: skip
+                    "labeling": "down", "training": "down", "analytics": "down"}  # fmt: skip
     merged = json.loads(deployed.outputs_path.read_text())
     assert (
         "table" in merged and "link_broker_url" not in merged and "training_role_arn" not in merged
@@ -309,7 +309,14 @@ def test_data_loss_backs_up_first_then_force_destroys_empties_and_destroys(
     fake_tf.hooks["apply"] = on_apply
     quarantine = deployed.settings.bucket("quarantine")
     res = infra.down(deployed, ["all"], include_data=True, confirm="test")
-    assert res["destroyed"] == ["training", "labeling", "ingestion", "observability", "core"]
+    assert res["destroyed"] == [
+        "analytics",
+        "training",
+        "labeling",
+        "ingestion",
+        "observability",
+        "core",
+    ]
     assert any(n.endswith(".jsonl.gz") for n in seen["backup"]) and any(
         n.endswith("-state") for n in seen["backup"]
     )

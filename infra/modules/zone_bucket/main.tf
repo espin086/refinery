@@ -38,6 +38,12 @@ variable "noncurrent_expiration_days" {
   description = "Expire noncurrent object versions after this many days. null keeps them."
 }
 
+variable "expire_prefix_days" {
+  type        = map(number)
+  default     = {}
+  description = "Prefix to days: delete objects under the prefix that many days after they were written (query results)."
+}
+
 variable "cors_put_any_origin" {
   type        = bool
   default     = false
@@ -170,6 +176,23 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
       filter {}
       noncurrent_version_expiration {
         noncurrent_days = rule.value
+      }
+    }
+  }
+
+  dynamic "rule" {
+    for_each = var.expire_prefix_days
+    content {
+      id     = "expire-${trim(rule.key, "/")}"
+      status = "Enabled"
+      filter {
+        prefix = rule.key
+      }
+      expiration {
+        days = rule.value
+      }
+      noncurrent_version_expiration {
+        noncurrent_days = 1
       }
     }
   }

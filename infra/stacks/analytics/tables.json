@@ -1,0 +1,105 @@
+{
+  "ledger": {
+    "zone": "labeled",
+    "prefix": "",
+    "partitions": [["supplier_id", "string"], ["run_id", "string"], ["batch", "string"]],
+    "columns": [
+      ["record_id", "string"], ["task", "string"], ["value", "string"], ["source", "string"],
+      ["tier", "string"], ["model_id", "string"], ["prompt_version", "int"],
+      ["annotator", "string"], ["confidence", "double"], ["job_id", "string"], ["at", "string"]
+    ]
+  },
+  "dataset_records": {
+    "zone": "datasets",
+    "prefix": "",
+    "partitions": [["dataset_type", "string"], ["version", "string"]],
+    "columns": [
+      ["metadata", "struct<record_id:string,dataset_type:string,label:string,source:string>"],
+      ["messages", "array<struct<role:string,content:string>>"],
+      ["text", "string"]
+    ]
+  },
+  "suppliers": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/suppliers/",
+    "partitions": [],
+    "columns": [
+      ["supplier_id", "string"], ["name", "string"], ["created", "string"],
+      ["snapshot_at", "string"]
+    ]
+  },
+  "grants": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/grants/",
+    "partitions": [],
+    "columns": [
+      ["grant_id", "string"], ["supplier_id", "string"], ["uses", "array<string>"],
+      ["starts", "string"], ["ends", "string"], ["labeling_tiers", "array<string>"],
+      ["pooling", "boolean"], ["outside_raw_review", "boolean"], ["revoked", "boolean"],
+      ["snapshot_at", "string"]
+    ]
+  },
+  "runs": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/runs/",
+    "partitions": [],
+    "columns": [
+      ["run_id", "string"], ["supplier_id", "string"], ["dataset_type", "string"],
+      ["status", "string"], ["created", "string"], ["source", "string"],
+      ["records", "bigint"], ["chars", "bigint"], ["shards", "bigint"],
+      ["stats_json", "string"], ["snapshot_at", "string"]
+    ]
+  },
+  "audit_events": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/audit_events/",
+    "partitions": [],
+    "columns": [
+      ["event_id", "string"], ["supplier_id", "string"], ["at", "string"],
+      ["action", "string"], ["actor", "string"], ["detail_json", "string"],
+      ["snapshot_at", "string"]
+    ]
+  },
+  "labeling_jobs": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/labeling_jobs/",
+    "partitions": [],
+    "columns": [
+      ["job_id", "string"], ["supplier_id", "string"], ["run_id", "string"],
+      ["tier", "string"], ["task", "string"], ["status", "string"], ["records", "bigint"],
+      ["consolidated", "boolean"], ["created", "string"], ["detail_json", "string"],
+      ["snapshot_at", "string"]
+    ]
+  },
+  "approvals": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/approvals/",
+    "partitions": [],
+    "columns": [
+      ["run_id", "string"], ["supplier_id", "string"], ["approved_by", "string"],
+      ["at", "string"], ["sha256", "string"], ["snapshot_at", "string"]
+    ]
+  },
+  "training_runs": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/training_runs/",
+    "partitions": [],
+    "columns": [
+      ["trn_id", "string"], ["dataset", "string"], ["instance", "string"],
+      ["spot", "boolean"], ["status", "string"], ["billable_seconds", "bigint"],
+      ["training_seconds", "bigint"], ["detail_json", "string"], ["snapshot_at", "string"]
+    ]
+  },
+  "dataset_versions": {
+    "zone": "artifacts",
+    "prefix": "analytics/control/dataset_versions/",
+    "partitions": [],
+    "columns": [
+      ["dataset_type", "string"], ["version", "string"], ["created", "string"],
+      ["label_tier", "string"], ["records", "bigint"], ["shards", "bigint"],
+      ["bytes", "bigint"], ["suppliers", "array<string>"], ["pooled", "boolean"],
+      ["recall_overall", "double"], ["duplicate_rate", "double"],
+      ["scorecard_json", "string"], ["snapshot_at", "string"]
+    ]
+  }
+}

@@ -17,7 +17,7 @@ src/refinery/
     ids.py keys.py models.py ports.py grants.py runstate.py
     detectors/rules.py detectors/secrets.py detectors/chain.py
     surrogates.py recall.py sizing.py sharding.py excerpts.py
-    ledger.py consolidate.py publish.py sourcing.py poc_pool.py
+    ledger.py consolidate.py publish.py sourcing.py poc_pool.py analytics.py
   dataset_types/            PURE plugins (same purity rule as core)
     registry.py
     support_tickets/__init__.py  parsers.py  policy.py  labeling.py  exporter.py
@@ -41,6 +41,7 @@ infra/
   stacks/ingestion/         intake queue, link broker, pipeline Lambdas, state machine
   stacks/labeling/          Cognito, private workforce and workteam, labeling role, GT Lambdas
   stacks/training/          training role, reaper
+  stacks/analytics/         Glue database and tables, Athena workgroup, saved queries, analyst policy
   modules/                  zone_bucket, stage_function, alarm
   statemachine/pipeline.asl.json   Step Functions definition (templatefile)
 ```
@@ -78,6 +79,8 @@ against `^[A-Za-z0-9._=-]{1,200}$`. Fixed sub-layouts:
 | labeled | `gt/<job_id>/...` | Ground Truth input manifest, template, output |
 | datasets | `<dataset_type>/<version>/...` (NOT under supplier/run) | published versions (section 8) |
 | artifacts | `runs/<trn_id>/...` | training outputs; `base-models/...` optional imports |
+| artifacts | `analytics/control/<table>/snapshot.jsonl.gz` (NOT under supplier/run) | control snapshot for Athena (section 22) |
+| artifacts | `athena-results/...` (NOT under supplier/run) | Athena query results; deleted after 30 days |
 
 Datasets zone keys are built by `core.keys.dataset_key(dataset_type, version, *parts)`.
 
@@ -180,10 +183,11 @@ tier or raises `core.sourcing.NotAllowed(reason)`.
 
 ## 10. CLI configuration and infrastructure lifecycle
 
-Infrastructure is five independent Terraform root modules (components) that the CLI brings
-up and down on its own: `core`, `observability`, `ingestion`, `labeling`, `training`. State
+Infrastructure is six independent Terraform root modules (components) that the CLI brings
+up and down on its own: `core`, `observability`, `ingestion`, `labeling`, `training`,
+`analytics`. State
 key: `refinery/<stage>/<component>.tfstate` in the bootstrap bucket. Up order is core,
-observability, ingestion, labeling, training; down order is the reverse. Cross-stack inputs
+observability, ingestion, labeling, training, analytics; down order is the reverse. Cross-stack inputs
 are passed by the CLI as a generated `-var-file` built from earlier stacks' outputs (no
 `terraform_remote_state`). Only `core` holds data and is never destroyed without
 `--include-data`. After every up or down the CLI merges all live stacks' `terraform output
@@ -247,6 +251,7 @@ Global options on every command: `--stage` (default `poc`), `--config PATH`, `--
 | `refinery model import MODEL@REV` (optional) | Copies base weights into the artifacts zone |
 | `refinery train run --dataset T@V [--base MODEL] [--revision REV] [--instance ml.g5.2xlarge] [--on-demand] [--max-hours 4] [--wait] [--ephemeral]` / `status TRN` / `stop TRN` / `results TRN` | Gemma fine-tuning job and its evaluation; `--ephemeral` brings the training component up first and down after the job (ADR 0008) |
 | `refinery runs start RUN [--from parse]` | Re-run the pipeline for an existing upload |
+| `refinery analytics sync` / `queries` / `query [--name N | --sql S] [--timeout S]` | Make new ledger batches and dataset versions queryable and refresh the control snapshot; list the saved queries; run one and print rows, bytes scanned and the estimated price (section 22) |
 | `refinery poc throughput [--gb 1]` | Resamples PoC records to the given size, runs the pipeline on them and reports the measured rate |
 | `refinery poc download [--dir DIR]` | Downloads the three public datasets at pinned revisions |
 | `refinery poc prepare [--dir DIR] [--seed S]` | Builds the 5,882-record support pool as upload files (one per synthetic supplier) and a 2,000-document Nemotron recall set |
@@ -417,7 +422,7 @@ Platform half (`ops.infra`, `ops.stage`, `ops.auth`, `ops.secrets`, `ops.supplie
 `ops.buyers`, `ops.datasets`):
 
 ```python
-ops.infra.up(ctx, components: list[str], **overrides) -> dict      # "all" expands; order core, observability, ingestion, labeling, training
+ops.infra.up(ctx, components: list[str], **overrides) -> dict      # "all" expands; order core, observability, ingestion, labeling, training, analytics
 ops.infra.down(ctx, components, *, include_data=False, confirm=None, stop_running=False) -> dict
 ops.infra.status(ctx) -> dict ; ops.infra.plan(ctx, components) -> dict
 ops.secrets.set_secret(ctx, name, value) ; ops.secrets.get_secret(ctx, name) -> str ; list_secrets ; delete_secret
@@ -446,3 +451,41 @@ ops.evaluation.run(ctx, dataset, *, models=("tuned-fireworks", "gemini"), record
 ops.report.build(ctx, *, volume, out_dir) -> dict ; ops.report.draft(ctx, report_dir, *, with_bedrock=False) -> dict
 ops.poc.download / prepare / run / report / throughput
 ```
+
+## 22. Analytics (change 0003, ADR 0020)
+
+- **Names.** Glue database `refinery_<stage>` with `-` written as `_`
+  (`core.analytics.database_name`); Athena workgroup `refinery-<stage>`; analyst policy
+  `refinery-<stage>-analytics`; optional role `refinery-<stage>-analyst`. Terraform outputs:
+  `analytics_database`, `analytics_workgroup`, `analytics_results_location`,
+  `analytics_policy_arn`, `analytics_role_arn`, `analytics_queries`.
+- **Schema.** `infra/stacks/analytics/tables.json` is the only definition of table names,
+  columns, partition keys, zone and prefix. Terraform reads it with `jsondecode`; a test
+  compares it with the rows the package writes. Every table is gzip JSON lines.
+- **Partitions** (`core.analytics`), registered by `ops.analytics.sync`:
+
+  | Table | Partition keys | Location |
+  |---|---|---|
+  | `ledger` | `supplier_id`, `run_id`, `batch` | `batch = prelabel` for `<sid>/<rid>/prelabel/`; `batch = <job_id>` for `<sid>/<rid>/judgments/<job_id>/` |
+  | `dataset_records` | `dataset_type`, `version` | `<type>/<version>/shards/` |
+
+  `gt/` and `final/` objects are never a partition.
+- **Snapshot tables** (`core.analytics.SNAPSHOT_TABLES`): `suppliers`, `grants`, `runs`,
+  `audit_events`, `labeling_jobs`, `approvals`, `training_runs`, `dataset_versions`. Each is
+  one object, `core.analytics.snapshot_key(table)`, rewritten by every sync, every row
+  stamped `snapshot_at`. Maps are one JSON string column (`stats_json`, `detail_json`,
+  `scorecard_json`). Never copied: `secret_ct`, `kms_key_arn`, the supplier profile,
+  `agreement_sha256`, and token, run-pointer, buyer, license and share items.
+- **Exporter contract.** Every dataset type's exported row carries
+  `metadata: {record_id, dataset_type, label, source}`; `dataset_records` joins to `ledger`
+  on `metadata.record_id = record_id`.
+- **Workgroup.** Configuration is enforced: results to `athena-results/` in the artifacts
+  zone (SSE-S3), per-query scan limit `scan_limit_mb` (default 1024). A cancelled or failed
+  query makes `refinery analytics query` exit 1 with the reason.
+- **Functions.**
+
+  ```python
+  ops.analytics.sync(ctx) -> {"database", "ledger_partitions", "ledger_partitions_added", "dataset_partitions", "dataset_partitions_added", "snapshot_at", "snapshot_rows": {table: n}}
+  ops.analytics.queries(ctx) -> {"workgroup", "queries": [{"name", "description", "sql"}]}
+  ops.analytics.query(ctx, *, sql=None, name=None, timeout_s=300) -> {"query_id", "state", "scanned_bytes", "estimated_cost_usd", "rows"?, "truncated"?, "ok"?, "reason"?}   # at most 1,000 rows
+  ```

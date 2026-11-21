@@ -35,6 +35,10 @@ REQUIRED_OUTPUTS = {
     },
     "training": {"training_role_arn", "training_image_uri", "reaper_function_name"},
     "observability": {"sns_urgent_arn", "sns_notice_arn", "dashboard_name", "budget_name"},
+    "analytics": {
+        "analytics_database", "analytics_workgroup", "analytics_results_location",
+        "analytics_policy_arn", "analytics_role_arn", "analytics_queries",
+    },
 }  # fmt: skip
 
 
