@@ -24,7 +24,7 @@ dependencies = [
   "typer>=0.12",
   "rich>=15.0.0",
   "pydantic>=2.7",
-  "boto3>=1.35",
+  "boto3>=1.44.5",
 ]
 
 [project.optional-dependencies]
