@@ -7,6 +7,7 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 54 | 2026-11-21 | The gaps each buyer persona had are planned: a sample before paying, a held-back test set, delivery into the buyer's S3 bucket, later versions on a license, counsel-approved terms before any model sale, merged weights, a measured service level for dedicated hosting and a usage page | Owner asked, plan proposes | [change 0004 design](../openspec/changes/0004-products-and-rights-ledger/design.md) |
 | 53 | 2026-11-21 | The supplier approves only its cleaned data; we approve a model's release, and the approval is recorded | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
 | 52 | 2026-11-21 | Labeled data is its own channel with its own revenue share, separate from clean data, because labeling is value we add | Owner | [ADR 0023](decisions/0023-rights-ledger.md) |
 | 51 | 2026-11-21 | Hosted models run on Fireworks because it is cheapest, behind our own endpoint in our AWS account; buyers see only Refinery, and a model can be sold back to the supplier whose data trained it | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |

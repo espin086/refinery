@@ -70,3 +70,42 @@ The system SHALL reach every hosting provider through one `HostingBackend` port 
 #### Scenario: Second provider
 - **WHEN** a second hosting backend is added
 - **THEN** the gateway, licenses and metering SHALL not change
+
+### Requirement: A hosted license can carry a service level that is measured
+
+The system SHALL let a `dedicated` hosting license state a monthly availability target and a
+response-time target, SHALL measure both, and SHALL report the result and any credit owed.
+
+#### Scenario: Measured from real calls and a probe
+- **WHEN** a dedicated deployment is running
+- **THEN** availability SHALL be computed from the buyer's own requests, not counting requests the buyer got wrong, and from a small probe sent through the gateway every five minutes
+
+#### Scenario: Probe stops with the deployment
+- **WHEN** no dedicated deployment exists
+- **THEN** no probe SHALL run
+
+#### Scenario: Target missed
+- **WHEN** a month's measured availability is below the license's target
+- **THEN** the statement SHALL show the shortfall and the credit the license sets
+- **AND** a notice alert SHALL fire when the month-to-date figure first falls below the target
+
+#### Scenario: Shared mode makes no response-time promise
+- **WHEN** a license is for `shared` mode
+- **THEN** a response-time target SHALL be refused, because a deployment that scales to zero starts cold
+
+### Requirement: A buyer can see its own usage without asking us
+
+The system SHALL give a hosted-model buyer its usage, service level and license terms through
+its own key and through a time-limited page, with no always-on portal.
+
+#### Scenario: Usage by key
+- **WHEN** a buyer calls the gateway's usage address with its key
+- **THEN** it SHALL receive its own requests, tokens, deployment-hours and measured availability for the period, and nothing about another buyer
+
+#### Scenario: Statement page
+- **WHEN** an operator runs `refinery host statement-link --license <id>`
+- **THEN** a time-limited, read-only page SHALL show that license's terms, key ids, usage and deliveries
+
+#### Scenario: Nothing runs between visits
+- **WHEN** nobody opens the page or calls the usage address
+- **THEN** no resource SHALL bill

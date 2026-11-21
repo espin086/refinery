@@ -84,3 +84,37 @@ they are destroyed.
       `data` only; the report shows the second supplier's records blocked from the model
       products, one weights delivery, one hour of hosted use and the statement. PoC measure:
       zero sales through an ungranted channel.
+
+## 6. What each buyer persona was missing
+
+- [ ] 6.1 Fixed held-back test set: `metadata.split` on every line from the record id hash,
+      split counts in the manifest, training and evaluation read their own side; CONTRACTS
+      section 8. Proof: `tests/core/test_split.py` (stable across versions, known answer),
+      `tests/ops/test_pipeline.py`.
+- [ ] 6.2 `refinery dataset sample`: fixed sample, rights check, `sample` delivery record.
+      Proof: `tests/ops/test_dataset_sample.py` (same records for two buyers, size cap,
+      refused without the right).
+- [ ] 6.3 `updates_until` on licenses; later versions deliverable until that date; recorded
+      notice on a new release. Proof: `tests/ops/test_license_updates.py`.
+- [ ] 6.4 Terms templates: `refinery terms add`, `approve`, `withdraw`; model licenses refused
+      without an approved template; terms fields on the license. Proof:
+      `tests/ops/test_terms_templates.py`.
+- [ ] 6.5 Delivery into a buyer's S3 bucket: destination records, a delivery role with
+      per-run narrowed credentials and expected bucket owner, copy function, checksum
+      verification, `refinery dataset deliver` and `refinery model deliver`. Proof:
+      `tests/ops/test_buyer_bucket_delivery.py` (wrong owner refused, checksum mismatch
+      fails, no license refused), `tests/infra/test_hosting_stack.py` (the role cannot read
+      the quarantine, clean or labeled zones). Destroy: `refinery infra down ingestion`.
+- [ ] 6.6 Merged weights: `redistribute_merged` on base models in
+      `src/refinery/hosting/models.toml`, `refinery model release --merged`, the form on the
+      license. Proof: `tests/ops/test_model_release.py`, `tests/ml/test_merge.py`. Destroy:
+      the merge job ends by itself; the reaper stops an overdue one.
+- [ ] 6.7 Service level for dedicated hosting: targets and credit on the license, the
+      five-minute probe scheduled with the deployment, availability in the statement, the
+      `hosted-availability-below-target` alert and runbook. Proof:
+      `tests/core/test_service_level.py` (known answers; buyer errors excluded),
+      `tests/ops/test_host_commands.py` (no probe without a dedicated deployment). Destroy:
+      `refinery host undeploy` removes the probe schedule.
+- [ ] 6.8 Buyer usage: the gateway's usage address and `refinery host statement-link` with a
+      read-only page from the link broker. Proof: `tests/handlers/test_gateway.py` (one
+      buyer never sees another's usage), `tests/handlers/test_link_broker.py`.

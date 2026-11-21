@@ -71,6 +71,11 @@ refinery ledger statement --month 2026-12
 - **A supplier can be a buyer.** A model trained on a supplier's data can be sold back to
   that supplier as hosted access or weights, as well as to other businesses when its grant
   allows.
+- **What each buyer persona was missing** (`design.md`, "Closing the persona gaps"): a
+  sample before paying, a fixed held-back test set, delivery into the buyer's own S3
+  bucket, licenses that include later versions, counsel-approved terms for model sales,
+  merged full weights, a measured service level for dedicated hosting, and a usage page for
+  buyers.
 - **Zero idle cost gains one exception**: an hourly-billed deployment may exist only while a
   license covers it, with a reaper and an alert.
 - **BREAKING for the foundation's plan**: the training-jobs requirement "No inference
@@ -83,9 +88,12 @@ refinery ledger statement --month 2026-12
   (Stripe or another) is a later change.
 - Legal conclusions. What a grant must say, whether weights are a derivative of the data,
   and data broker registration are counsel's.
-- Uptime or latency promises for hosted models, and multi-region hosting.
-- A self-service buyer portal or public catalogue. Sales stay operator-driven.
-- Selling merged full weights. An adapter with a pinned base is delivered.
+- Multi-region hosting, and a response-time promise for `shared` hosting.
+- A public catalogue or self-service checkout. Sales stay operator-driven; buyers get a
+  usage page and a sample by link, not an account portal.
+- Delivery into clouds other than Amazon S3. Signed links work from anywhere.
+- Writing the warranty and liability terms. Counsel writes them; the platform refuses model
+  sales until an approved template is on record.
 - Interpreting `field_of_use` and `territory` text automatically.
 - Any change to ingestion, de-identification or labeling.
 
@@ -98,7 +106,11 @@ refinery ledger statement --month 2026-12
 | Hosting reaper (Lambda on a schedule) | None | One short run every 15 minutes while any deployment exists |
 | Fireworks deployment | None when deleted or scaled to zero | USD 8.00 per H100 hour, billed per minute ([research note](../../../context-lake/2026-11-20-fireworks-gemini-evaluation-research.md), read 2026-11-20) |
 | Bedrock imported model | Model storage (an AWS example shows USD 3.90 a month, may be dated) | Per active model copy in 5-minute windows; an AWS example gives USD 0.157 a minute for an 8B model, may be dated ([Bedrock cost guide](https://docs.aws.amazon.com/bedrock/latest/userguide/import-model-calculate-cost.html), read 2026-11-21) |
-| Two alarms | Inside the cap of 20 ([ADR 0012](../../../context-lake/decisions/0012-observability-and-alerting.md)) | None |
+| Three alarms | Inside the cap of 20 ([ADR 0012](../../../context-lake/decisions/0012-observability-and-alerting.md)); six exist today | None |
+| Delivery copy (Lambda per object) | None | Requests and duration; S3 transfer out of region when the buyer's bucket is elsewhere (rate unverified), priced into the license |
+| Availability probe (Lambda on a schedule) | None; scheduled only while a dedicated deployment exists | One short call every five minutes per dedicated deployment |
+| Merge job (SageMaker training job) | None; exists for the merge | Instance-seconds, once per merged release |
+| Buyer usage page (link broker) | None | Requests |
 
 A `dedicated` deployment is the one thing here that bills by the hour. It exists only while
 a license with an hourly price covers it.
@@ -112,6 +124,9 @@ a license with an hourly price covers it.
   per second is the second, measured per model by the PoC cost report.
 - **Usage records:** one per deployment-hour and one per key per five minutes of activity,
   not one per request.
+- **Delivery copy:** one Lambda per object, 20 at a time by default. Shards are a few
+  megabytes, so a 100 GB version of 25,000 shards is 25,000 server-side copies. The first
+  limit is Lambda concurrency; merged weights above 5 GB use multipart copy.
 
 ## Observability
 
@@ -122,6 +137,8 @@ a license with an hourly price covers it.
 | Gateway | Key id, license id, model, status, duration, token counts | Notice: `gateway-error-rate`, runbook `hosted-model-errors` |
 | Deployments | Deployment id, license id, hourly cost, deadline, state | Urgent: `unlicensed-deployment`, runbook of the same name |
 | Model release | Model id, test name, rates and counts | None; a failed release is an answer |
+| Delivery copy | License, destination bucket and prefix, object and byte counts, checksum result | Notice: a failed or mismatched copy, on the existing run-failed topic |
+| Service level | Per license: requests, failures, probe results, month-to-date availability | Notice: `hosted-availability-below-target`, runbook of the same name |
 
 No prompt, completion or record text reaches logs, metrics or traces. The memorization test
 logs rates and record ids only.

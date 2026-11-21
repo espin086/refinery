@@ -76,6 +76,17 @@ All read 2026-11-21 unless a different date is given.
    and the plan test still enforces that.
 7. **Prompts and outputs are the buyer's.** The gateway logs ids, counts and durations only.
    Nothing a buyer sends is stored or used for training.
+7a. **A dedicated license can carry a measured service level.** Monthly availability and a
+   response-time target, measured from the buyer's own calls and a five-minute probe through
+   the gateway that runs only while the deployment exists. The statement shows the result
+   and the credit the license sets. Shared mode makes no response-time promise, because a
+   deployment that scales to zero starts cold.
+7b. **Buyers see their own usage** through their key on the gateway and through a
+   time-limited page from the link broker. There is no portal.
+7c. **Model sales need counsel-approved terms.** A weights or hosted license is refused
+   unless it names an approved terms template. Weights can also be delivered as one merged
+   file when the base model's license permits redistributing derived weights, and into the
+   buyer's own S3 bucket.
 8. **Ending a right reaches the model.** When a grant behind a hosted model ends, keys stop
    being issued at once and the deployment is removed when each license's `on_end` says.
 
@@ -88,7 +99,9 @@ All read 2026-11-21 unless a different date is given.
 | SageMaker real-time endpoint as the default | Hourly, and starting from zero takes minutes with failed calls. Kept for contracts that require it |
 | SageMaker asynchronous inference | Scales to zero, but queued answers do not suit a chat API |
 | Always-on shared deployment | Bills with no buyer calling; breaks ADR 0001 with no contract to cover it |
-| Sell merged full weights | Larger files and a harder license question for the base model. An adapter plus a pinned base is enough until a buyer needs otherwise |
+| Deliver merged full weights only | Larger files, and not every base license allows it. The adapter stays the default; a merged file is an option when the base model permits redistribution |
+| A synthetic probe on every deployment | On a shared deployment it would wake the GPU and bill for it. Only dedicated deployments are probed; shared ones are measured from real calls |
+| A buyer portal | An always-on web application breaks zero idle cost. A usage address on the gateway and a time-limited page give buyers their numbers without one |
 | Skip the memorization test because the data is de-identified | Surrogates and missed entities can still be repeated. The test is cheap next to a leak |
 
 ## Consequences
@@ -115,7 +128,8 @@ All read 2026-11-21 unless a different date is given.
   trained on one supplier is that supplier's unless every grant allows pooling
   ([ADR 0015](0015-tenant-isolation.md)).
 - **Operations:** hosting for buyers is a service with an availability promise, which batch
-  pipelines never had. Uptime terms belong in the hosting license and are not designed here.
+  pipelines never had. The promise is per license, only for dedicated deployments, and
+  measured. What number to promise is a business decision after the first measured month.
 
 ## Revisit when
 

@@ -16,18 +16,36 @@ today. `train` is checked where the training run starts.
 
 One buyer per product. The same company can be more than one, and a hosted-model buyer can
 be the supplier itself. "Shown by" names what the platform gives that buyer as evidence;
-gaps are things this change does not deliver.
+gaps are things this change still does not deliver.
 
 | Persona | Who they are | What matters most to them | Shown by | Gaps |
 |---|---|---|---|---|
-| Clean-data buyer (`data`) | An AI team with its own labeling or training process that needs real business text | Proof personal details are gone; the right to use it and where it came from; text that still reads naturally; volume, freshness and few duplicates; a sample before paying; a standard format | Measured removal rate and method on the scorecard; lineage to every supplier grant; consistent surrogates; record counts and duplicate rate; signed links, checksums and `dataset verify`; JSONL | Delivery into the buyer's own cloud; a self-service sample |
-| Labeled-data buyer (`labeled-data`) | A team training or evaluating a model for a specific task that does not want to label | Everything above, plus: are the labels right, who made them, what each label means, and does training on them help | Label tier per version; human and model agreement on the audit sample; accuracy per workforce tier; label definitions in the dataset card; the Gemma before-and-after evaluation | Per-label accuracy and class balance on the scorecard; a fixed held-out split in every version |
-| Model-weights buyer (`model-weights`) | A company that wants to run the model on its own machines and keep it | How much better it is than the base model and than a frontier model; what it was trained on and that we may sell it; what the license lets them do, forever; that it is safe to load and runs on their hardware; that it does not repeat personal data | Evaluation report and model card; lineage and the rights check; a license naming the asset and channel; safetensors with checksums, pinned base model and its Apache-2.0 license; the memorization test result | Merged full weights; warranties and liability terms (counsel); a path to updated versions |
-| Hosted-model buyer (`model-hosted`) | A business that wants the model's answers without running anything, including a supplier buying a model trained on its own data | A simple API; predictable cost; that its prompts stay private and separate from other buyers; that the service stays up and keeps running if a supplier leaves; clear usage records | One endpoint with its own key; hourly or per-use price on the license; a gateway that logs counts only and keeps buyers apart; the wind-down rule and notice; metered usage per license and a monthly statement | Uptime and response-time promises; multi-region; a buyer-facing dashboard; whether the host must be named (counsel) |
+| Clean-data buyer (`data`) | An AI team with its own labeling or training process that needs real business text | Proof personal details are gone; the right to use it and where it came from; text that still reads naturally; volume, freshness and few duplicates; a sample before paying; a standard format | Measured removal rate and method on the scorecard; lineage to every supplier grant; consistent surrogates; record counts and duplicate rate; signed links, checksums and `dataset verify`; JSONL | Delivery into clouds other than Amazon S3 |
+| Labeled-data buyer (`labeled-data`) | A team training or evaluating a model for a specific task that does not want to label | Everything above, plus: are the labels right, who made them, what each label means, and does training on them help | Label tier per version; human and model agreement on the audit sample; accuracy per workforce tier; label definitions in the dataset card; the Gemma before-and-after evaluation; per-label share and accuracy; a fixed held-back test set | None known |
+| Model-weights buyer (`model-weights`) | A company that wants to run the model on its own machines and keep it | How much better it is than the base model and than a frontier model; what it was trained on and that we may sell it; what the license lets them do, forever; that it is safe to load and runs on their hardware; that it does not repeat personal data | Evaluation report and model card; lineage and the rights check; a license naming the asset and channel; safetensors with checksums, pinned base model and its Apache-2.0 license; the memorization test result; an optional merged file; later versions until a date on the license | The wording of warranty and liability terms (counsel) |
+| Hosted-model buyer (`model-hosted`) | A business that wants the model's answers without running anything, including a supplier buying a model trained on its own data | A simple API; predictable cost; that its prompts stay private and separate from other buyers; that the service stays up and keeps running if a supplier leaves; clear usage records | One endpoint with its own key; hourly or per-use price on the license; a gateway that logs counts only and keeps buyers apart; the wind-down rule and notice; metered usage per license, a monthly statement, a measured service level and a usage page | Multi-region; a response-time promise in shared mode; whether the host must be named (counsel) |
 
-Two requirements follow from the personas and are added to the specs: the scorecard of a
-labeled version reports accuracy per label and the share of each label, and a hosted-model
-buyer is given notice when a wind-down starts.
+The personas added requirements to the specs: per-label share and accuracy on a labeled
+version's scorecard, a recorded notice to a hosted-model buyer when a wind-down starts, and
+everything in the next section.
+
+## Closing the persona gaps
+
+Each gap in the table above that can be closed in software now has requirements and tasks.
+
+| Gap | Design | Why this way |
+|---|---|---|
+| A sample before paying | A fixed sample chosen by record id (at most 100 records and 1 percent), sent by signed links with the card and scorecard, recorded as a `sample` delivery and checked against the same rights as a sale | A sample is real supplier text leaving, so it follows the rights rule. Fixed, so no buyer can collect a version by asking repeatedly |
+| A held-back test set | Each line carries `metadata.split`, set by the hash of the record id that `dataset export` already uses; the manifest counts each split | No change to the shard layout or the analytics tables, and a record can never move from test to training between versions |
+| Delivery into the buyer's cloud | Amazon S3 only. The buyer registers a bucket, prefix and account id and allows our delivery role to write. Each copy runs with credentials narrowed to that asset and that prefix, sets the expected bucket owner on every write, and verifies checksums | Server-side copies need no servers, and a copy within one region carries no transfer charge, only request fees (rates unverified). The expected-owner check stops a mistyped or hijacked bucket name. Other clouds keep using signed links |
+| Later versions | A license can carry `updates_until`. A later version is deliverable under it until that date, after the usual rights check, and the notice is recorded | Buyers of data and models both ask "do I get the next one"; a date on the license answers it without a new contract each time |
+| Warranty and liability terms | Terms templates are records with a SHA-256 and an approver. A model license must name an approved template and carries the warranty, liability limit and permitted uses | The platform cannot write legal terms, but it can refuse to sell a model until counsel's terms exist |
+| One merged file | `model release --merged` builds merged safetensors in a job that exists only for the merge, allowed only when the base model is recorded as permitting redistribution of derived weights | Some buyers cannot load an adapter. The base license is the constraint, so it is checked, not assumed |
+| Uptime and response time | Only `dedicated` licenses may carry targets. Availability is measured from the buyer's own calls plus a five-minute probe through the gateway that runs only while the deployment exists; the statement shows the result and the credit | A deployment that scales to zero cannot promise response time. Probing a shared deployment would wake the GPU and bill for it |
+| A dashboard for buyers | A usage address on the gateway, read with the buyer's key, and a time-limited statement page served by the link broker | Buyers see their own numbers without an always-on portal, which would break zero idle cost |
+
+Still not covered, on purpose: multi-region hosting, delivery into other clouds, and whether
+the hosting provider must be named to a buyer, which is counsel's question.
 
 ## Records
 
@@ -38,10 +56,12 @@ Ids, terms and counts only.
 |---|---|---|
 | Grant, extended | `SUP#<sid>` / `GRANT#<gid>` | Existing fields plus `rights`: a map of channel to terms (ADR 0023) |
 | Asset | `ASSET#<kind>:<name>@<version>` / `ASSET` | Kind (`dataset` or `model`), tier, lineage (grant ids, supplier ids, parent asset, base model and license), release state |
-| License | `BUYER#<buyer>` / `LICENSE#<lic>` | Asset, channel, mode, term, exclusivity, price terms, agreement SHA-256, state (`active`, `suspended`, `ended`) |
+| License | `BUYER#<buyer>` / `LICENSE#<lic>` | Asset, channel, mode, term, exclusivity, price terms, agreement SHA-256, state (`active`, `suspended`, `ended`); optional `updates_until`, terms template id, model form (`adapter` or `merged`), availability and response-time targets, credit |
 | Delivery | `LIC#<lic>` / `DELIVERY#<ts>#<id>` | What was delivered, link expiry, object count |
 | Deployment | `ASSET#model:...` / `DEPLOY#<id>` | Backend, mode, license, hourly cost, deadline, state |
 | Hosted key | `TOKEN#<sha256>` / `TOKEN` | License, model, revoked flag; the existing token pattern |
+| Destination | `BUYER#<buyer>` / `DEST#<id>` | Bucket, prefix, the buyer's AWS account id, region |
+| Terms template | `TERMS#<id>` / `TERMS` | Channel, SHA-256 of the text, approver, approved and withdrawn dates |
 | Usage | `LIC#<lic>` / `USAGE#<period>#<id>` | Deployment-hours, requests, input and output tokens for the period |
 | Rights event | `SUP#<sid>` / `AUDIT#...` and `ASSET#...` / `AUDIT#...` | Every change above, never updated or deleted |
 
@@ -111,6 +131,8 @@ and writes counts. It holds no data-zone permission.
 | Rights check | Control table | Audit events | Never; it handles ids only |
 | Model release | Datasets (the model's version), artifacts | Artifacts (released model, test report) | Never; it sits after publishing |
 | Weights delivery (link broker) | Artifacts, released models only | Delivery records | Never |
+| Delivery copy | Datasets and released models, one asset per run | The buyer's bucket and prefix; delivery records | Never |
+| Merge job | Artifacts (base model and adapter) | Artifacts (merged release) | Never |
 | Gateway | Control table | Usage records | Never; it has no S3 permission |
 
 ## Tenant isolation
