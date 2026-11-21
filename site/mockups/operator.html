@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator console | Refinery mock-up</title>
+<style>
+:root{--ink:#1b2430;--muted:#4f5b6b;--bg:#f6f7f9;--card:#fff;--line:#d9dee6;--accent:#1f5fbf;--accent-d:#174a96;--ok:#1d7a46;--warn:#9a5b00;--bad:#b3261e;--soft:#eaf1fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.banner{background:#fff4d6;border-bottom:1px solid #e6cf8a;color:#5c4400;text-align:center;font-size:13px;padding:5px 12px}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+.bar{max-width:1120px;margin:auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.02em}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none;padding:4px 0}
+nav a[aria-current=page]{color:var(--accent);border-bottom:2px solid var(--accent);font-weight:600}
+main{max-width:1120px;margin:auto;padding:24px 20px 56px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px}
+h2{font-size:19px;margin:0 0 10px}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px}
+.lede{color:var(--muted);margin-bottom:20px;max-width:70ch}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:18px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card.sub{background:#fafbfc}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f2a33a;outline-offset:2px}
+.btn{display:inline-block;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;padding:8px 16px;border-radius:6px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--accent-d)}
+.btn.sec{background:#fff;color:var(--accent)}
+.btn.sec:hover{background:var(--soft)}
+.btn.danger{background:#fff;color:var(--bad);border-color:var(--bad)}
+.btn.danger:hover{background:#fdecea}
+.btn.big{padding:12px 20px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f0f3f7;font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid var(--line);background:#f0f3f7;white-space:nowrap}
+.tag.ok{background:#e4f4ea;color:var(--ok);border-color:#b8dcc6}
+.tag.warn{background:#fff1d9;color:var(--warn);border-color:#ecd09a}
+.tag.bad{background:#fdecea;color:var(--bad);border-color:#f0b9b4}
+.tag.info{background:var(--soft);color:var(--accent-d);border-color:#bcd2f0}
+.dropzone{border:2px dashed #8aa9d6;background:var(--soft);border-radius:8px;padding:28px 16px;text-align:center}
+.progress{height:12px;background:#e3e8ef;border-radius:6px;overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--accent)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;padding:8px 0;border-left:3px solid var(--line);margin-left:8px;padding-left:16px;position:relative}
+.steps li::before{content:"";position:absolute;left:-8px;top:14px;width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--line)}
+.steps li.done{border-left-color:var(--ok)}
+.steps li.done::before{background:var(--ok);border-color:var(--ok)}
+.steps li.now{border-left-color:var(--accent)}
+.steps li.now::before{background:#fff;border-color:var(--accent);border-width:4px}
+.steps b{display:block}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.rec{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;background:#fff;font-size:14px}
+.rec .meta{font-size:12px;color:var(--muted);margin-bottom:4px}
+mark.s{background:#e4f4ea;color:#14552f;padding:0 3px;border-radius:3px}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:10px 14px}
+legend{font-weight:600;padding:0 6px}
+label{display:block;margin:4px 0}
+dialog{border:1px solid var(--line);border-radius:8px;padding:20px;max-width:min(480px,92vw)}
+dialog::backdrop{background:rgba(20,30,45,.45)}
+input[type=text]{font:inherit;padding:7px 10px;border:1px solid #9aa6b6;border-radius:6px;width:100%}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dot.up{background:var(--ok)}.dot.down{background:#8a94a3}
+.bignum{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.catbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.catbtns .btn{text-align:center}
+.excerpt{background:#fafbfc;border-left:4px solid var(--accent);padding:14px 16px;border-radius:0 6px 6px 0;font-size:16px}
+footer{max-width:1120px;margin:auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+@media (max-width:860px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}h1{font-size:22px}main{padding:16px 14px 40px}section.panel{padding:14px}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<div class="banner" role="note">Mock-up, not a working page. All names, numbers and files are made up.</div>
+<header class="top"><div class="bar"><span class="brand">Refinery</span><nav aria-label="Mock-up pages"><a href="index.html">Overview</a><a href="supplier.html">Supplier</a><a href="buyer.html">Buyer</a><a href="labeler.html">Labeler</a><a href="operator.html" aria-current="page">Operator</a></nav></div></header>
+<main>
+
+<h1>Operator console</h1>
+<p class="lede">What is running, what it costs, and what is waiting for you. Idle month-to-date cost: <strong>$14.62</strong>.</p>
+
+<section class="panel" aria-labelledby="inf"><h2 id="inf">Infrastructure</h2>
+ <div class="tblwrap"><table>
+  <thead><tr><th>Component</th><th>State</th><th class="num">Idle cost / month</th><th>Action</th></tr></thead>
+  <tbody>
+<tr><td><strong>Core</strong><br><span class="small muted">Buckets, keys, control table, link broker</span></td><td><span class="dot up"></span>Up</td><td class="num">$6.90</td><td><button class="btn danger act" type="button" data-act="Tear down Core" data-word="CORE">Tear down</button></td></tr><tr><td><strong>Observability</strong><br><span class="small muted">Logs, metrics, dashboards</span></td><td><span class="dot up"></span>Up</td><td class="num">$2.10</td><td><button class="btn danger act" type="button" data-act="Tear down Observability" data-word="OBSERVABILITY">Tear down</button></td></tr><tr><td><strong>Ingestion</strong><br><span class="small muted">Queues, state machine, clean room functions; costs only while running</span></td><td><span class="dot up"></span>Up</td><td class="num">$0.00</td><td><button class="btn danger act" type="button" data-act="Tear down Ingestion" data-word="INGESTION">Tear down</button></td></tr><tr><td><strong>Labeling</strong><br><span class="small muted">Review queue and worker site</span></td><td><span class="dot down"></span>Down</td><td class="num">$0.00</td><td><button class="btn sec act" type="button" data-act="Bring up Labeling" data-word="LABELING">Bring up</button></td></tr><tr><td><strong>Training</strong><br><span class="small muted">Fireworks fine-tune jobs and SageMaker spot role; nothing left running</span></td><td><span class="dot down"></span>Down</td><td class="num">$0.00</td><td><button class="btn sec act" type="button" data-act="Bring up Training" data-word="TRAINING">Bring up</button></td></tr>
+  </tbody></table></div>
+ <p class="small muted" style="margin-top:8px">Core cannot be torn down while a supplier holds data. Every tear-down asks you to type the component name.</p>
+ <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Confirm</h2><p id="dmsg"></p>
+  <label>Type <strong id="dword"></strong> to confirm<input type="text" id="din" autocomplete="off"></label>
+  <div class="row" style="margin-top:12px"><button class="btn danger" id="dok" type="button" disabled>Confirm</button><button class="btn sec" id="dno" type="button">Cancel</button></div></dialog>
+</section>
+
+<section class="panel" aria-labelledby="al"><h2 id="al">Alerts</h2>
+ <div class="tblwrap"><table><thead><tr><th>Severity</th><th>What</th><th>Since</th></tr></thead><tbody>
+  <tr><td><span class="tag warn">Warning</span></td><td>Run NW-0007 waiting for supplier approval for 3 days</td><td>17 Nov</td></tr>
+  <tr><td><span class="tag bad">Action</span></td><td>Labeling job L-31: agreement 0.71 on the vendor tier, below 0.80 target</td><td>19 Nov</td></tr>
+  <tr><td><span class="tag info">Info</span></td><td>Fireworks fine-tune job T-12 finished; adapter stored, GPU billing stopped</td><td>19 Nov</td></tr>
+ </tbody></table></div></section>
+
+<section class="panel" aria-labelledby="pl"><h2 id="pl">Pipeline runs</h2>
+ <div class="tblwrap"><table><thead><tr><th>Run</th><th>Supplier</th><th class="num">Records</th><th>Status</th><th class="num">Cleaning cost</th></tr></thead><tbody>
+  <tr><td>NW-0007</td><td>Northwind Support Co.</td><td class="num">412,880</td><td><span class="tag warn">Awaiting approval</span></td><td class="num">$61.40</td></tr>
+  <tr><td>RC-0003</td><td>Redcliff Retail</td><td class="num">1,206,455</td><td><span class="tag ok">Published v1</span></td><td class="num">$171.95</td></tr>
+  <tr><td>AM-0002</td><td>Alder Manuals Ltd</td><td class="num">58,310</td><td><span class="tag bad">Held: recall 97.8%</span></td><td class="num">$9.12</td></tr>
+ </tbody></table></div></section>
+
+<section class="panel" aria-labelledby="lb"><h2 id="lb">Labeling jobs by tier</h2>
+ <div class="tblwrap"><table><thead><tr><th>Job</th><th>Tier</th><th class="num">Items</th><th class="num">Cost</th><th class="num">Agreement</th></tr></thead><tbody>
+  <tr><td>L-29</td><td>Private reviewers</td><td class="num">2,000</td><td class="num">$420.00</td><td class="num">0.91</td></tr>
+  <tr><td>L-31</td><td>Vendor workforce</td><td class="num">5,000</td><td class="num">$350.00</td><td class="num">0.71</td></tr>
+  <tr><td>L-33</td><td>Mechanical Turk</td><td class="num">20,000</td><td class="num">$240.00</td><td class="num">0.84</td></tr>
+ </tbody></table></div></section>
+
+<section class="panel" aria-labelledby="tr"><h2 id="tr">Training jobs</h2>
+ <div class="tblwrap"><table><thead><tr><th>Job</th><th>Where</th><th>Model</th><th>Status</th><th class="num">Cost</th></tr></thead><tbody>
+  <tr><td>T-12</td><td>Fireworks AI</td><td>Gemma, fine-tune on tickets v3</td><td><span class="tag ok">Done</span> <span class="small muted">GPU released</span></td><td class="num">$38.00</td></tr>
+  <tr><td>T-13</td><td>SageMaker spot</td><td>Gemma, fine-tune on chat v1</td><td><span class="tag info">Running</span> <span class="small muted">auto-stops in 2 h 10 min</span></td><td class="num">$22.40 so far</td></tr>
+ </tbody></table></div></section>
+
+<section class="panel" aria-labelledby="cr"><h2 id="cr">End-to-end cost report: tickets v3</h2>
+ <p class="small muted">Illustrative numbers. Projected volume: 50 million requests per month.</p>
+ <div class="grid g4" style="margin-bottom:14px">
+  <div class="card sub"><div class="muted small">Clean (412,880 records)</div><div class="bignum">$61</div></div>
+  <div class="card sub"><div class="muted small">Label (tiers L-29 to L-33)</div><div class="bignum">$1,010</div></div>
+  <div class="card sub"><div class="muted small">Train (Fireworks, T-12)</div><div class="bignum">$38</div></div>
+  <div class="card sub"><div class="muted small">One-time total</div><div class="bignum">$1,109</div></div>
+ </div>
+ <div class="tblwrap"><table><thead><tr><th>Serving 50M requests per month</th><th class="num">Monthly cost</th></tr></thead><tbody>
+  <tr><td>Fine-tuned Gemma on Fireworks AI</td><td class="num">$2,050</td></tr>
+  <tr><td>Gemini API</td><td class="num">$20,500</td></tr>
+  <tr><td><strong>Saving per month</strong></td><td class="num"><strong>$18,450 (90%)</strong></td></tr>
+  <tr><td>One-time data and training cost repaid in</td><td class="num">about 2 days of savings</td></tr>
+ </tbody></table></div>
+</section>
+
+</main>
+<footer>Mock-up of the future Refinery web product. Nothing here is saved or sent.</footer>
+<script>
+var d=document.getElementById('dlg'),i=document.getElementById('din'),ok=document.getElementById('dok'),w='';
+document.querySelectorAll('.act').forEach(function(b){b.onclick=function(){w=b.dataset.word;
+document.getElementById('dmsg').textContent=b.dataset.act+'? This changes live infrastructure.';
+document.getElementById('dword').textContent=w;i.value='';ok.disabled=true;d.showModal()}});
+i.oninput=function(){ok.disabled=i.value!==w};
+document.getElementById('dno').onclick=function(){d.close()};
+ok.onclick=function(){d.close()};
+</script>
+</body>
+</html>

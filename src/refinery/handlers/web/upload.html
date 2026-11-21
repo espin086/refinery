@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Secure file upload</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1b1f24; --bg:#f6f7f9; --card:#fff; --line:#d0d7de; --accent:#0b5fff; --ok:#1a7f37; --bad:#c62828; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6e8eb; --bg:#14171a; --card:#1d2125; --line:#38414a; --accent:#6ea0ff; --ok:#56d364; --bad:#ff7b72; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:44rem; margin:0 auto; padding:2rem 1rem 4rem; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  p.lead { margin:0 0 1.5rem; opacity:.8; }
+  #drop { border:2px dashed var(--line); border-radius:12px; background:var(--card); padding:2.5rem 1rem; text-align:center; cursor:pointer; }
+  #drop.over { border-color:var(--accent); }
+  #drop:focus-visible { outline:3px solid var(--accent); }
+  ul { list-style:none; padding:0; margin:1rem 0; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:.75rem 1rem; margin-bottom:.6rem; }
+  .row { display:flex; justify-content:space-between; gap:1rem; }
+  .name { overflow-wrap:anywhere; font-weight:600; }
+  .meta { opacity:.75; font-size:.9rem; white-space:nowrap; }
+  progress { width:100%; height:.6rem; margin-top:.5rem; }
+  .state { font-size:.9rem; margin-top:.35rem; }
+  .state.ok { color:var(--ok); } .state.bad { color:var(--bad); }
+  button { font:inherit; padding:.6rem 1.2rem; border-radius:8px; border:0; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  #banner { padding:1rem; border-radius:10px; margin:1rem 0; display:none; }
+  #banner.ok { display:block; border:1px solid var(--ok); color:var(--ok); }
+  #banner.bad { display:block; border:1px solid var(--bad); color:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Send your files</h1>
+  <p class="lead">Files go straight to a private, encrypted store. Each file is checked with a SHA-256 fingerprint so we know it arrived intact. This link works once and expires.</p>
+  <div id="drop" tabindex="0" role="button" aria-label="Choose files or drop them here">
+    <strong>Drop files here</strong> or click to choose
+    <input id="picker" type="file" multiple hidden>
+  </div>
+  <ul id="list" aria-live="polite"></ul>
+  <button id="start" disabled>Upload</button>
+  <div id="banner" role="status"></div>
+</main>
+<script>
+"use strict";
+// ---- Incremental SHA-256 (WebCrypto has no streaming digest) -------------------------------
+const K = new Uint32Array(64), H0 = new Uint32Array(8);
+(function () {
+  const primes = [];
+  for (let n = 2; primes.length < 64; n++) { if (primes.every(p => n % p)) primes.push(n); }
+  const frac = x => Math.floor((x - Math.floor(x)) * 4294967296) >>> 0;
+  primes.forEach((p, i) => { K[i] = frac(Math.cbrt(p)); if (i < 8) H0[i] = frac(Math.sqrt(p)); });
+})();
+const ror = (x, n) => (x >>> n) | (x << (32 - n));
+class Sha256 {
+  constructor() { this.h = new Uint32Array(H0); this.buf = new Uint8Array(64); this.bl = 0; this.len = 0; this.w = new Uint32Array(64); }
+  block(b, o) {
+    const w = this.w, h = this.h;
+    for (let t = 0; t < 16; t++, o += 4) w[t] = (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
+    for (let t = 16; t < 64; t++) {
+      const a = w[t - 15], c = w[t - 2];
+      w[t] = (w[t - 16] + (ror(a, 7) ^ ror(a, 18) ^ (a >>> 3)) + w[t - 7] + (ror(c, 17) ^ ror(c, 19) ^ (c >>> 10))) | 0;
+    }
+    let a = h[0], b1 = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (let t = 0; t < 64; t++) {
+      const t1 = (hh + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + w[t]) | 0;
+      const t2 = ((ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b1) ^ (a & c) ^ (b1 & c))) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b1; b1 = a; a = (t1 + t2) | 0;
+    }
+    h[0] += a; h[1] += b1; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+  }
+  update(data) {
+    this.len += data.length;
+    let i = 0;
+    if (this.bl) {
+      while (i < data.length && this.bl < 64) this.buf[this.bl++] = data[i++];
+      if (this.bl === 64) { this.block(this.buf, 0); this.bl = 0; }
+    }
+    for (; i + 64 <= data.length; i += 64) this.block(data, i);
+    while (i < data.length) this.buf[this.bl++] = data[i++];
+  }
+  hex() {
+    const hi = Math.floor(this.len / 0x20000000), lo = ((this.len % 0x20000000) * 8) >>> 0;
+    const padLen = (this.bl < 56 ? 56 : 120) - this.bl;
+    const pad = new Uint8Array(padLen + 8);
+    pad[0] = 0x80;
+    const dv = new DataView(pad.buffer);
+    dv.setUint32(padLen, hi); dv.setUint32(padLen + 4, lo);
+    const len = this.len; this.update(pad); this.len = len;
+    return Array.from(this.h, x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+  }
+}
+window.__Sha256 = Sha256;
+
+// ---- Page ---------------------------------------------------------------------------------
+const base = location.pathname.replace(/\/+$/, "");
+const token = base.split("/").pop();
+const $ = id => document.getElementById(id);
+const files = [];            // {file, name, li, bar, state}
+const finished = new Map();  // name -> {name, bytes, sha256}
+const PARALLEL = 4;
+const enc = encodeURIComponent;
+const safeName = n => n.replace(/[^A-Za-z0-9._=-]/g, "_").replace(/^\.+/, "_").slice(0, 200);
+const human = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.ceil(n / 1e3) + " KB";
+
+async function api(method, path, body) {
+  const r = await fetch(base + path, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error("rejected");
+  return r.json();
+}
+function banner(kind, text) { const b = $("banner"); b.className = kind; b.textContent = text; }
+function setState(f, kind, text) { f.state.className = "state " + kind; f.state.textContent = text; }
+
+function addFiles(list) {
+  for (const file of list) {
+    const name = safeName(file.name);
+    if (files.some(f => f.name === name)) continue;
+    const li = document.createElement("li");
+    li.innerHTML = '<div class="row"><span class="name"></span><span class="meta"></span></div><progress max="1" value="0"></progress><div class="state"></div>';
+    li.querySelector(".name").textContent = name;
+    li.querySelector(".meta").textContent = human(file.size);
+    $("list").appendChild(li);
+    const f = { file, name, li, bar: li.querySelector("progress"), state: li.querySelector(".state") };
+    if (file.size === 0) setState(f, "bad", "Empty files cannot be sent.");
+    files.push(f);
+  }
+  $("start").disabled = !files.some(f => f.file.size > 0);
+}
+
+function putPart(url, bytes, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url);
+    x.upload.onprogress = e => onProgress(e.loaded);
+    x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error("store " + x.status)));
+    x.onerror = () => reject(new Error("network"));
+    x.send(bytes);
+  });
+}
+
+async function sendPart(sess, partNumber, bytes, onProgress) {
+  let last;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const { url } = await api("POST", "/part", { uploadId: sess.uploadId, key: sess.key, partNumber });
+      await putPart(url, bytes, onProgress);
+      return;
+    } catch (e) { last = e; onProgress(0); await new Promise(r => setTimeout(r, 500 * (attempt + 1))); }
+  }
+  throw last;
+}
+
+async function uploadFile(f) {
+  const file = f.file;
+  const lsKey = ["refinery", token, f.name, file.size, file.lastModified].join(":");
+  let sess = null, have = new Map();
+  const saved = JSON.parse(localStorage.getItem(lsKey) || "null");
+  if (saved) {
+    try {
+      const st = await api("GET", "/status?name=" + enc(f.name) + "&uploadId=" + enc(saved.uploadId));
+      sess = { uploadId: saved.uploadId, key: saved.key, partSize: st.partSize };
+      st.parts.forEach(p => have.set(p.partNumber, p.size));
+    } catch (e) { localStorage.removeItem(lsKey); }
+  }
+  if (!sess) {
+    const s = await api("POST", "/start", { name: f.name, size: file.size });
+    sess = { uploadId: s.uploadId, key: s.key, partSize: s.partSize };
+    localStorage.setItem(lsKey, JSON.stringify({ uploadId: s.uploadId, key: s.key }));
+  }
+  const ps = sess.partSize, n = Math.max(1, Math.ceil(file.size / ps));
+  const sha = new Sha256(), inflight = new Set(), sent = new Array(n + 1).fill(0);
+  let failure = null;
+  const show = () => { f.bar.value = Math.min(1, sent.reduce((a, b) => a + b, 0) / file.size); };
+  setState(f, "", have.size ? "Resuming" : "Uploading");
+  for (let i = 0; i < n && !failure; i++) {
+    const start = i * ps, end = Math.min(file.size, start + ps);
+    const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer());
+    sha.update(bytes);                                   // hash every byte, uploaded earlier or not
+    if (have.get(i + 1) === end - start) { sent[i + 1] = end - start; show(); continue; }
+    while (inflight.size >= PARALLEL) await Promise.race(inflight);
+    const p = sendPart(sess, i + 1, bytes, loaded => { sent[i + 1] = loaded; show(); })
+      .then(() => { sent[i + 1] = end - start; show(); }, e => { failure = e; })
+      .finally(() => inflight.delete(p));
+    inflight.add(p);
+  }
+  await Promise.all(inflight);
+  if (failure) throw failure;
+  await api("POST", "/complete", { uploadId: sess.uploadId, key: sess.key, parts: Array.from({ length: n }, (_, i) => i + 1) });
+  localStorage.removeItem(lsKey);
+  f.bar.value = 1;
+  return { name: f.name, bytes: file.size, sha256: sha.hex() };
+}
+
+async function run() {
+  $("start").disabled = true;
+  banner("", "");
+  let bad = 0;
+  for (const f of files) {
+    if (f.file.size === 0 || finished.has(f.name)) continue;
+    try {
+      finished.set(f.name, await uploadFile(f));
+      setState(f, "ok", "Uploaded and fingerprinted");
+    } catch (e) {
+      bad++;
+      setState(f, "bad", "This file did not go through. Press Retry to continue where it stopped.");
+    }
+  }
+  if (bad) { $("start").textContent = "Retry"; $("start").disabled = false; banner("bad", "Some files did not finish. Nothing is lost: Retry resumes them."); return; }
+  try {
+    await api("POST", "/finish", { files: Array.from(finished.values()) });
+    banner("ok", "All files received. You can close this page. The link no longer works.");
+  } catch (e) {
+    $("start").textContent = "Retry"; $("start").disabled = false;
+    banner("bad", "The files arrived but could not be confirmed. Press Retry. If it keeps failing, contact the person who sent you this link.");
+  }
+}
+
+const drop = $("drop");
+drop.addEventListener("click", () => $("picker").click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("picker").click(); } });
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); });
+$("picker").addEventListener("change", e => addFiles(e.target.files));
+$("start").addEventListener("click", run);
+</script>
+</body>
+</html>

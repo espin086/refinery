@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labeler workspace | Refinery mock-up</title>
+<style>
+:root{--ink:#1b2430;--muted:#4f5b6b;--bg:#f6f7f9;--card:#fff;--line:#d9dee6;--accent:#1f5fbf;--accent-d:#174a96;--ok:#1d7a46;--warn:#9a5b00;--bad:#b3261e;--soft:#eaf1fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.banner{background:#fff4d6;border-bottom:1px solid #e6cf8a;color:#5c4400;text-align:center;font-size:13px;padding:5px 12px}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+.bar{max-width:1120px;margin:auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.02em}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none;padding:4px 0}
+nav a[aria-current=page]{color:var(--accent);border-bottom:2px solid var(--accent);font-weight:600}
+main{max-width:1120px;margin:auto;padding:24px 20px 56px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px}
+h2{font-size:19px;margin:0 0 10px}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px}
+.lede{color:var(--muted);margin-bottom:20px;max-width:70ch}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:18px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card.sub{background:#fafbfc}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f2a33a;outline-offset:2px}
+.btn{display:inline-block;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;padding:8px 16px;border-radius:6px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--accent-d)}
+.btn.sec{background:#fff;color:var(--accent)}
+.btn.sec:hover{background:var(--soft)}
+.btn.danger{background:#fff;color:var(--bad);border-color:var(--bad)}
+.btn.danger:hover{background:#fdecea}
+.btn.big{padding:12px 20px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f0f3f7;font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid var(--line);background:#f0f3f7;white-space:nowrap}
+.tag.ok{background:#e4f4ea;color:var(--ok);border-color:#b8dcc6}
+.tag.warn{background:#fff1d9;color:var(--warn);border-color:#ecd09a}
+.tag.bad{background:#fdecea;color:var(--bad);border-color:#f0b9b4}
+.tag.info{background:var(--soft);color:var(--accent-d);border-color:#bcd2f0}
+.dropzone{border:2px dashed #8aa9d6;background:var(--soft);border-radius:8px;padding:28px 16px;text-align:center}
+.progress{height:12px;background:#e3e8ef;border-radius:6px;overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--accent)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;padding:8px 0;border-left:3px solid var(--line);margin-left:8px;padding-left:16px;position:relative}
+.steps li::before{content:"";position:absolute;left:-8px;top:14px;width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--line)}
+.steps li.done{border-left-color:var(--ok)}
+.steps li.done::before{background:var(--ok);border-color:var(--ok)}
+.steps li.now{border-left-color:var(--accent)}
+.steps li.now::before{background:#fff;border-color:var(--accent);border-width:4px}
+.steps b{display:block}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.rec{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;background:#fff;font-size:14px}
+.rec .meta{font-size:12px;color:var(--muted);margin-bottom:4px}
+mark.s{background:#e4f4ea;color:#14552f;padding:0 3px;border-radius:3px}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:10px 14px}
+legend{font-weight:600;padding:0 6px}
+label{display:block;margin:4px 0}
+dialog{border:1px solid var(--line);border-radius:8px;padding:20px;max-width:min(480px,92vw)}
+dialog::backdrop{background:rgba(20,30,45,.45)}
+input[type=text]{font:inherit;padding:7px 10px;border:1px solid #9aa6b6;border-radius:6px;width:100%}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dot.up{background:var(--ok)}.dot.down{background:#8a94a3}
+.bignum{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.catbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.catbtns .btn{text-align:center}
+.excerpt{background:#fafbfc;border-left:4px solid var(--accent);padding:14px 16px;border-radius:0 6px 6px 0;font-size:16px}
+footer{max-width:1120px;margin:auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+@media (max-width:860px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}h1{font-size:22px}main{padding:16px 14px 40px}section.panel{padding:14px}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<div class="banner" role="note">Mock-up, not a working page. All names, numbers and files are made up.</div>
+<header class="top"><div class="bar"><span class="brand">Refinery</span><nav aria-label="Mock-up pages"><a href="index.html">Overview</a><a href="supplier.html">Supplier</a><a href="buyer.html">Buyer</a><a href="labeler.html" aria-current="page">Labeler</a><a href="operator.html">Operator</a></nav></div></header>
+<main>
+
+<h1>Labeling task: support ticket topic</h1>
+<p class="lede">Read the excerpt, then choose the topic that fits best. The text has already had personal details replaced.</p>
+
+<div class="grid g2">
+ <section class="panel" aria-labelledby="ex">
+  <div class="row" style="justify-content:space-between"><h2 id="ex" style="margin:0">Excerpt 37 of 100</h2><span class="tag info">Batch B-218</span></div>
+  <div class="progress" role="progressbar" aria-label="Batch progress" aria-valuenow="37" aria-valuemin="0" aria-valuemax="100" style="margin:10px 0 16px"><span style="width:37%"></span></div>
+  <div class="excerpt">I ordered a headset on the 3rd and the tracking page has said "out for delivery" for five days. <span style="background:#e4f4ea">Priya Raman</span> at your store said it would arrive Monday. Nobody has called me back.</div>
+  <p class="small muted" style="margin-top:8px">Names and addresses in this text are made-up replacements.</p>
+
+  <h3 style="margin-top:18px">Model suggestion</h3>
+  <p><span class="tag info">shipping</span> confidence 0.86. You can accept it or choose another topic.</p>
+
+  <h3>Choose a topic</h3>
+  <div class="catbtns">
+   <button class="btn" type="button">shipping (accept)</button>
+   <button class="btn sec" type="button">billing</button>
+   <button class="btn sec" type="button">login</button>
+   <button class="btn sec" type="button">product defect</button>
+   <button class="btn sec" type="button">other</button>
+  </div>
+  <label style="margin-top:14px"><input type="checkbox"> This excerpt still contains personal information (real name, phone, address, account number)</label>
+  <div class="row" style="margin-top:12px"><button class="btn sec" type="button">Skip</button><button class="btn sec" type="button">Back</button></div>
+ </section>
+
+ <aside>
+  <section class="panel" aria-labelledby="pr"><h2 id="pr">Your progress</h2>
+   <dl class="kv"><dt>Done today</dt><dd>37 of 100</dd><dt>Flagged for personal info</dt><dd>1</dd><dt>Average time</dt><dd>14 s per excerpt</dd><dt>Pay for this batch</dt><dd>$6.00 after review</dd></dl>
+  </section>
+  <section class="panel" aria-labelledby="qn"><h2 id="qn">Quality check</h2>
+   <p>About 1 in 10 excerpts has a known answer, placed at random. Your accuracy on these decides whether your work counts and whether you get more batches.</p>
+   <dl class="kv"><dt>Known-answer excerpts so far</dt><dd>4</dd><dt>Correct</dt><dd>4 of 4 <span class="tag ok">On track</span></dd><dt>Needed to continue</dt><dd>90% or higher</dd></dl>
+  </section>
+  <section class="panel" aria-labelledby="gd"><h2 id="gd">Guide</h2>
+   <ul style="margin:0;padding-left:18px"><li><strong>shipping</strong>: where an order is, delivery, returns in transit</li><li><strong>billing</strong>: charges, invoices, refunds</li><li><strong>login</strong>: sign-in, passwords, account access</li><li><strong>product defect</strong>: the item is broken or wrong</li><li><strong>other</strong>: none of the above</li></ul>
+  </section>
+ </aside>
+</div>
+
+</main>
+<footer>Mock-up of the future Refinery web product. Nothing here is saved or sent.</footer>
+
+</body>
+</html>

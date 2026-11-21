@@ -1,0 +1,60 @@
+schema: spec-driven
+
+context: |
+  Refinery is a serverless data refinery on AWS. It takes in business text that a supplier has
+  the right to license, removes PII, routes records to human labelers, and publishes immutable
+  JSONL dataset versions for LLM training. Training infrastructure is created for a job and
+  removed after it.
+
+  Python 3.12 CLI and library built from espin086/template-python-cli. Pure logic in
+  src/refinery/core/ (no I/O, no logging, no env, no boto3); thin adapters in cli/, aws/ and
+  handlers/. Infrastructure is Terraform under infra/ (modules, one root module per stack).
+  Typer + Rich for the CLI.
+
+  Rules every change is checked against (openspec/project.md has the reasons):
+  1. Zero idle cost. No resource that bills by the hour while no data is moving.
+  2. PII boundary. Raw text exists only in the quarantine zone. Nothing downstream of
+     de-identification, people included, reads it.
+  3. Rights gate. No stage runs for a supplier without an active rights grant.
+  4. Dataset types are plugins. A new type adds a plugin, not a pipeline.
+  5. Ports and adapters. Core depends on owned ports; AWS services sit behind adapters.
+  6. Tenants never mix. Four layers isolate each supplier; a canary leak test proves it.
+
+  Tests: pytest, known-answer fixtures, moto or LocalStack for adapters, assertions over
+  `terraform show -json` plan output for infrastructure. Tests that touch a real AWS account are marked and excluded from CI.
+  No change to src/, infra/, .github/, Dockerfile or pyproject.toml ships without a change
+  folder here. Architecture decisions live in context-lake/decisions/, diagrams in context-lake/architecture/.
+
+rules:
+  proposal:
+    - Identify the GitHub issue; this is a planning-only PR that must merge before implementation.
+    - State the user-visible outcome first, as a command someone can run.
+    - Always include a "Non-goals" section.
+    - State the idle cost of every new AWS resource (what it bills when no data moves) and its unit cost driver.
+    - State the throughput of every new stage (rate per worker, how it fans out) and the first quota that limits it.
+    - Say what each new stage logs and measures, which alert it raises, and confirm no record text reaches telemetry.
+    - Name the ADR each major service choice rests on, or add one in context-lake/decisions/.
+    - Link every prior change and external source relied on; no bare names.
+  design:
+    - Update context-lake/architecture/c4.md in the same PR when a container or an external system is added, removed or renamed.
+    - Say which tenant-isolation layers a change touches (addressing, keys, data role, process).
+    - Say which data zone each new component reads and writes, and why it never reads the quarantine zone if it sits after de-identification.
+    - Give every price as a rate with its source URL and fetch date, or mark it unverified.
+  tasks:
+    - Break tasks into chunks of at most ~2 hours, each with one coherent commit; group 1 to 3 related tasks per PR.
+    - Every capability task names the test that proves it.
+    - Every task that creates AWS resources names the command that destroys them.
+    - A capability that changes pipeline behaviour names the PoC measure that proves it on the public dataset.
+  specs:
+    - Every requirement has at least one "#### Scenario:" with WHEN / THEN lines.
+
+operations:
+  apply:
+    guidance:
+      - First verify the linked issue and planning PR merged into the default branch.
+      - Work one task per coherent commit; run relevant checks before ticking a box.
+      - Run `terraform plan` and the plan policy tests (idle cost, quarantine access, tags, alert runbooks) before any apply.
+      - Add the CHANGELOG [Unreleased] line in the same commit as the code.
+  archive:
+    guidance:
+      - Archive only after the PR merged and the spec deltas are synced to openspec/specs.

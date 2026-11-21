@@ -1,0 +1,112 @@
+# Price table for the cost report. Every price carries its unit, source, the date it was read
+# and whether it was verified from the vendor page. Edit freely; unverified prices are
+# placeholders and the report tags every figure that uses one.
+
+[fireworks_h100_hour]
+value = 8.00
+unit = "USD per GPU-hour (billed per minute, 0.134/min)"
+source = "https://fireworks.ai/pricing"
+read = "2026-11-20"
+verified = true
+
+[gemini_3_8_flash_input_2026]
+value = 0.75
+unit = "USD per 1M input tokens, through 2026-12-31"
+source = "https://aistudio.google.com/docs/pricing"
+read = "2026-11-20"
+verified = true
+through = "2026-12-31"
+
+[gemini_3_8_flash_output_2026]
+value = 3.75
+unit = "USD per 1M output tokens, through 2026-12-31"
+source = "https://aistudio.google.com/docs/pricing"
+read = "2026-11-20"
+verified = true
+through = "2026-12-31"
+
+[gemini_3_8_flash_input_2027]
+value = 1.50
+unit = "USD per 1M input tokens, from 2027-01-01"
+source = "https://aistudio.google.com/docs/pricing"
+read = "2026-11-20"
+verified = true
+from = "2027-01-01"
+
+[gemini_3_8_flash_output_2027]
+value = 7.50
+unit = "USD per 1M output tokens, from 2027-01-01"
+source = "https://aistudio.google.com/docs/pricing"
+read = "2026-11-20"
+verified = true
+from = "2027-01-01"
+
+[comprehend_per_100_chars]
+value = 0.0001
+unit = "USD per 100 characters (1 unit)"
+source = "https://aws.amazon.com/comprehend/pricing/"
+read = ""
+verified = false
+
+[groundtruth_per_object]
+value = 0.08
+unit = "USD per labeled object (Ground Truth fee)"
+source = "https://aws.amazon.com/sagemaker/groundtruth/pricing/"
+read = ""
+verified = false
+
+[mturk_per_judgment]
+value = 0.012
+unit = "USD per judgment (worker reward set by --price-usd)"
+source = "https://www.mturk.com/pricing"
+read = ""
+verified = false
+
+[sagemaker_ml_g5_2xlarge_hour]
+value = 1.515
+unit = "USD per instance-hour, on demand"
+source = "https://aws.amazon.com/sagemaker/pricing/"
+read = ""
+verified = false
+
+[bedrock_model_input_per_1m]
+value = 3.00
+unit = "USD per 1M input tokens (pre-label model)"
+source = "https://aws.amazon.com/bedrock/pricing/"
+read = ""
+verified = false
+
+[bedrock_model_output_per_1m]
+value = 15.00
+unit = "USD per 1M output tokens (pre-label model)"
+source = "https://aws.amazon.com/bedrock/pricing/"
+read = ""
+verified = false
+
+[lambda_gb_second]
+value = 0.0000166667
+unit = "USD per GB-second"
+source = "https://aws.amazon.com/lambda/pricing/"
+read = ""
+verified = false
+
+[stepfunctions_transition]
+value = 0.000025
+unit = "USD per state transition (standard workflow)"
+source = "https://aws.amazon.com/step-functions/pricing/"
+read = ""
+verified = false
+
+[s3_gb_month]
+value = 0.023
+unit = "USD per GB-month (S3 Standard)"
+source = "https://aws.amazon.com/s3/pricing/"
+read = ""
+verified = false
+
+[settings]
+gemini_model = "gemini-3.8-flash"
+gemini_endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# Google's docs also show an Interactions API (.../v1beta/interactions). Change the endpoint here
+# if generateContent is retired; the response parser in refinery.frontier.gemini accepts the
+# generateContent shape only.

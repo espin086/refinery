@@ -1,0 +1,33 @@
+# Allowlist of official base models (CONTRACTS section 20). Only these repositories can be
+# imported, trained on or served. `revision` is the pinned 40-character commit the proof run
+# uses; `refinery model resolve REPO` prints the current head for review. Gemma 4 E4B is pinned
+# to the commit read from the Hugging Face API on 2026-11-20 (one 16 GB model.safetensors,
+# LFS sha256 cfbd3d2f..., architecture Gemma4ForConditionalGeneration, no auto_map).
+
+default = "google/gemma-4-E4B-it"
+
+# Bases Fireworks lists as fine-tunable (--backend fireworks). Empty: Fireworks' Gemma 4 E4B
+# page says "Fine-tuning: Not Supported" (research note 2026-11-20).
+fireworks_trainable = []
+
+# Fireworks' own copy of the base, used by `--engine fireworks` adapter uploads.
+[fireworks_base]
+"google/gemma-4-E4B-it" = "accounts/fireworks/models/gemma-4-e4b"
+
+[models."google/gemma-4-E2B-it"]
+publisher = "google"
+license = "Apache-2.0"
+license_url = "https://ai.google.dev/gemma/apache_2"
+revision = ""
+
+[models."google/gemma-4-E4B-it"]
+publisher = "google"
+license = "Apache-2.0"
+license_url = "https://ai.google.dev/gemma/apache_2"
+revision = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+
+[models."google/gemma-4-12B-it"]
+publisher = "google"
+license = "Apache-2.0"
+license_url = "https://ai.google.dev/gemma/apache_2"
+revision = ""

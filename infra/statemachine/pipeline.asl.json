@@ -1,0 +1,329 @@
+{
+  "Comment": "refinery pipeline (CONTRACTS section 11)",
+  "StartAt": "Defaults",
+  "States": {
+    "Defaults": {
+      "Type": "Pass",
+      "Parameters": {
+        "merged.$": "States.JsonMerge(States.StringToJson('{\"concurrency\":${concurrency}}'), $, false)"
+      },
+      "OutputPath": "$.merged",
+      "Next": "Parse"
+    },
+    "Parse": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${parse_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "shards.$": "$.Payload.shards",
+        "records.$": "$.Payload.records",
+        "chars.$": "$.Payload.chars"
+      },
+      "ResultPath": "$.parse",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FinalizeFailed"
+        }
+      ],
+      "Next": "Deidentify"
+    },
+    "Deidentify": {
+      "Type": "Map",
+      "ItemsPath": "$.parse.shards",
+      "MaxConcurrencyPath": "$.concurrency",
+      "ItemSelector": {
+        "supplier_id.$": "$.supplier_id",
+        "run_id.$": "$.run_id",
+        "dataset_type.$": "$.dataset_type",
+        "shard.$": "$$.Map.Item.Value"
+      },
+      "ResultPath": "$.deid",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FinalizeFailed"
+        }
+      ],
+      "Next": "Gate",
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "DeidentifyShard",
+        "States": {
+          "DeidentifyShard": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${deidentify_arn}",
+              "Payload.$": "$"
+            },
+            "ResultSelector": {
+              "Payload.$": "$.Payload"
+            },
+            "ResultPath": "$",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0
+              }
+            ],
+            "End": true
+          }
+        }
+      }
+    },
+    "Gate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${gate_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "passed.$": "$.Payload.passed",
+        "recall.$": "$.Payload.recall"
+      },
+      "ResultPath": "$.gate",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FinalizeFailed"
+        }
+      ],
+      "Next": "Passed"
+    },
+    "Passed": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.gate.passed",
+          "BooleanEquals": true,
+          "Next": "Prelabel"
+        }
+      ],
+      "Default": "FinalizeHeld"
+    },
+    "Prelabel": {
+      "Type": "Map",
+      "ItemsPath": "$.parse.shards",
+      "MaxConcurrencyPath": "$.concurrency",
+      "ItemSelector": {
+        "supplier_id.$": "$.supplier_id",
+        "run_id.$": "$.run_id",
+        "dataset_type.$": "$.dataset_type",
+        "shard.$": "$$.Map.Item.Value"
+      },
+      "ResultPath": "$.prelabel",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FinalizeFailed"
+        }
+      ],
+      "Next": "FinalizeReady",
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "PrelabelShard",
+        "States": {
+          "PrelabelShard": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${prelabel_arn}",
+              "Payload.$": "$"
+            },
+            "ResultSelector": {
+              "Payload.$": "$.Payload"
+            },
+            "ResultPath": "$",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0
+              }
+            ],
+            "End": true
+          }
+        }
+      }
+    },
+    "FinalizeReady": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${finalize_arn}",
+        "Payload": {
+          "supplier_id.$": "$.supplier_id",
+          "run_id.$": "$.run_id",
+          "dataset_type.$": "$.dataset_type",
+          "mode": "ready",
+          "gate.$": "$.gate"
+        }
+      },
+      "ResultSelector": {
+        "Payload.$": "$.Payload"
+      },
+      "ResultPath": "$.final",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FinalizeFailed"
+        }
+      ],
+      "End": true
+    },
+    "FinalizeHeld": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${finalize_arn}",
+        "Payload": {
+          "supplier_id.$": "$.supplier_id",
+          "run_id.$": "$.run_id",
+          "dataset_type.$": "$.dataset_type",
+          "mode": "held",
+          "gate.$": "$.gate"
+        }
+      },
+      "ResultSelector": {
+        "Payload.$": "$.Payload"
+      },
+      "ResultPath": "$.final",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FinalizeFailed"
+        }
+      ],
+      "End": true
+    },
+    "FinalizeFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${finalize_arn}",
+        "Payload": {
+          "supplier_id.$": "$.supplier_id",
+          "run_id.$": "$.run_id",
+          "dataset_type.$": "$.dataset_type",
+          "mode": "failed",
+          "error.$": "$.error"
+        }
+      },
+      "ResultSelector": {
+        "Payload.$": "$.Payload"
+      },
+      "ResultPath": "$.final",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Next": "Failed"
+    },
+    "Failed": {
+      "Type": "Fail",
+      "Error": "PipelineFailed",
+      "Cause": "See the error field of the previous state output"
+    }
+  }
+}
