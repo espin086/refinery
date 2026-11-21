@@ -22,7 +22,7 @@ from botocore.exceptions import ClientError
 from refinery.cli.safety import Refused
 from refinery.ops.context import Context
 
-STACK_ORDER = ("core", "observability", "ingestion", "labeling", "training")
+STACK_ORDER = ("core", "observability", "ingestion", "labeling", "training", "analytics")
 LAMBDA_COMPONENTS = frozenset({"ingestion", "labeling", "training"})
 MIN_TERRAFORM = (1, 10)
 REPO_ROOT = Path(__file__).resolve().parents[3]

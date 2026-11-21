@@ -104,6 +104,13 @@ source = "https://aws.amazon.com/s3/pricing/"
 read = ""
 verified = false
 
+[athena_tb_scanned]
+value = 5.00
+unit = "USD per TB scanned (10 MB minimum per query)"
+source = "https://aws.amazon.com/athena/pricing/"
+read = ""
+verified = false
+
 [settings]
 gemini_model = "gemini-3.8-flash"
 gemini_endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"

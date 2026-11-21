@@ -16,7 +16,7 @@ state, so each can be deployed and destroyed alone through the `refinery` CLI.
 
 ## Components and order
 
-`refinery up` applies **core, observability, ingestion, labeling, training**. `refinery down`
+`refinery up` applies **core, observability, ingestion, labeling, training, analytics**. `refinery down`
 destroys the reverse. Only `core` holds data.
 
 | Stack | Creates | Variables it expects (besides `stage`, `region`) | Outputs |
@@ -26,6 +26,7 @@ destroys the reverse. Only `core` holds data.
 | `ingestion` | intake queue and DLQ, EventBridge rule, Lambdas start-run, parse, deidentify, gate, prelabel, finalize, link-broker (+ function URL), pipeline state machine | `table`, `buckets`, `platform_kms_key_arn`, `data_role_arn`, `lambda_zip_path`, `prelabel_model_id`; `ner`, `recall_threshold`, `pipeline_concurrency`, optional `sns_notice_arn` | state_machine_arn, intake_queue_url, link_broker_url, ner, recall_threshold, prelabel_model_id (also intake_dlq_name, function_names) |
 | `labeling` | Cognito pool, domain, client, group, users, SageMaker workforce and private workteam, labeling role, gt-pre and gt-post Lambdas | `table`, `buckets`, `platform_kms_key_arn`, `data_role_arn`, `lambda_zip_path`; `labeler_emails`, `public_workteam_arn`, optional `link_broker_url`, `prelabel_model_id`, `ner`, `recall_threshold` | private_workteam_arn, labeling_portal_url, public_workteam_arn, labeling_role_arn, gt_pre_lambda_arn, gt_post_lambda_arn, cognito_user_pool_id |
 | `training` | training role, reaper Lambda and 15-minute schedule, training image URI | `table`, `buckets`, `platform_kms_key_arn`, `data_role_arn`, `lambda_zip_path`; `dlc_account`, `training_image_tag`, `training_image_uri`, optional `link_broker_url`, `prelabel_model_id`, `ner`, `recall_threshold` | training_role_arn, training_image_uri, reaper_function_name |
+| `analytics` | Glue database and tables (from `tables.json`), Athena workgroup with a per-query scan limit, saved queries (`queries/*.sql`), read-only analyst policy and optional role | `buckets`, `platform_kms_key_arn`; `scan_limit_mb` (default 1024), `analyst_principal_arns` (empty creates no role) | analytics_database, analytics_workgroup, analytics_results_location, analytics_policy_arn, analytics_role_arn, analytics_queries |
 
 Stacks share nothing but plain variables. The CLI reads each applied stack's
 `terraform output -json` and writes a `-var-file` JSON for the next one (for example the
@@ -87,3 +88,15 @@ scheduled for deletion with a 30-day window. The control table has deletion prot
 - An account may have only **one private SageMaker workforce per region**; `labeling` fails if
   one exists. Import it or use another region.
 - Cognito: SageMaker rewrites the app client's callback URLs; Terraform ignores that drift.
+
+## Analytics
+
+`analytics` holds no data and bills nothing while no query runs. Its tables read files that
+`core` already stores: ledger batches in the labeled zone, published shards in the datasets
+zone, and the control snapshot that `refinery analytics sync` writes under
+`analytics/control/` in the artifacts zone. Query results go to `athena-results/` in the
+artifacts zone; the `core` stack expires them after 30 days, so re-apply `core` once after
+this stack is added. To let a person use the Athena console, attach the policy in
+`analytics_policy_arn` to their permission set, or pass their principal in
+`analyst_principal_arns` and have them assume `analytics_role_arn`. The policy denies the
+quarantine bucket and grants neither the clean zone nor labeled `final/` records.

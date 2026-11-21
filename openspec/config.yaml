@@ -4,7 +4,8 @@ context: |
   Refinery is a serverless data refinery on AWS. It takes in business text that a supplier has
   the right to license, removes PII, routes records to human labelers, and publishes immutable
   JSONL dataset versions for LLM training. Training infrastructure is created for a job and
-  removed after it.
+  removed after it. Four products are sold from that text (clean data, labeled data, model
+  weights, hosted model access), each checked against the supplier grants behind it.
 
   Python 3.12 CLI and library built from espin086/template-python-cli. Pure logic in
   src/refinery/core/ (no I/O, no logging, no env, no boto3); thin adapters in cli/, aws/ and

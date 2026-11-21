@@ -8,9 +8,14 @@ records to human labelers, and publishes versioned JSONL datasets that an AI dev
 buyer) can train on. It can also run a short training job on a dataset to prove the data is
 useful, then remove the training infrastructure.
 
-The business goal is a data brokerage. The platform therefore has two customers with opposite
-worries: a supplier who needs proof nothing personal left the building, and a buyer who needs
-proof of where every record came from and that it may be used for training.
+The business sells four products from the same supplier text: de-identified data, labeled
+data, the weights of a model trained on it, and paid access to a model it hosts
+([ADR 0022](../context-lake/decisions/0022-four-products-one-rights-chain.md)). The platform
+therefore has two customers with opposite worries: a supplier who needs proof nothing
+personal left the building and that its text was sold only in the ways it agreed to, and a
+buyer who needs proof of where every record or model came from and that it may be used.
+There are four kinds of buyer, one per product, and what each needs is in
+[change 0004's design](changes/0004-products-and-rights-ledger/design.md).
 
 It runs on AWS, costs close to nothing while idle, and is built from
 [espin086/template-python-cli](https://github.com/espin086/template-python-cli).
@@ -41,7 +46,9 @@ stacks. That rules out NAT gateways, load balancers, provisioned databases, Open
 domains, EKS clusters, SageMaker endpoints and notebook instances. Pay-per-request services
 (S3, Lambda, Step Functions, SQS, EventBridge, DynamoDB on-demand, Fargate tasks that exit,
 SageMaker training jobs) are the default. An exception needs its own ADR with the monthly
-cost. A test over the Terraform plan enforces the list.
+cost. A test over the Terraform plan enforces the list. One exception is planned: a hosted
+model deployment may bill by the hour only while a buyer's license covers it
+([ADR 0024](../context-lake/decisions/0024-selling-and-hosting-models.md)).
 See [ADR 0001](../context-lake/decisions/0001-aws-serverless-zero-idle-cost.md).
 
 ### 2. The PII boundary
@@ -57,7 +64,10 @@ See [ADR 0005](../context-lake/decisions/0005-pii-removal-open-source-detectors.
 
 Every pipeline run starts by checking that the supplier has an active rights grant covering
 the requested use. No grant, expired grant or revoked grant means the run stops before it
-reads data. Exports check again, against the buyer's license.
+reads data. Exports check again, against the buyer's license. A grant states a right for
+each sales channel (clean data, labeled data, training, model weights, hosted model), and every sale, delivery
+and deployment is checked against all the grants behind the dataset or model being sold
+([ADR 0023](../context-lake/decisions/0023-rights-ledger.md); planned in change 0004).
 See [ADR 0009](../context-lake/decisions/0009-rights-gate-keys-and-audit.md).
 
 ### 4. Dataset types are plugins

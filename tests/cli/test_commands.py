@@ -189,7 +189,7 @@ def test_deploy_and_destroy_are_shortcuts(run_cli, deployed, fake_tf, tmp_path):
     )
     assert r.exit_code == 0, r.output
     assert [c["component"] for c in json.loads(r.stdout)["components"]][0] == "core"
-    assert fake_tf.applied()[-1] == "training.tfplan"
+    assert fake_tf.applied()[-1] == "analytics.tfplan"
     r = run_cli("--stage", "test", "infra", "status", "--json")
     assert {c["component"]: c["state"] for c in json.loads(r.stdout)["components"]}[
         "training"
