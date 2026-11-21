@@ -12,13 +12,13 @@ answers "may we sell this model to this buyer" or "what stops if this supplier l
 
 ## Decision
 
-1. **A grant carries one right per channel.** Channels are `data`, `train`, `model-weights`
-   and `model-hosted`. Each right has its own terms:
+1. **A grant carries one right per channel.** Channels are `data` (clean data), `labeled-data`,
+   `train`, `model-weights` and `model-hosted`. Each right has its own terms:
 
    | Term | Meaning |
    |---|---|
    | `starts`, `ends` | When the right is in force |
-   | `tiers` (data only) | Which label tiers may be sold: `clean`, `model-labeled`, `human-verified` |
+   | `tiers` (`labeled-data` only) | Which label tiers may be sold: `model-labeled`, `human-verified` |
    | `exclusive_to` | A buyer who holds the channel alone, or none |
    | `buyers_denied` | Buyers who may not receive it, for example the supplier's competitors |
    | `field_of_use`, `territory` | Free-text limits, recorded and shown at every sale; checked by a person |
@@ -26,7 +26,9 @@ answers "may we sell this model to this buyer" or "what stops if this supplier l
    | `revenue_share` | The supplier's share, as a fraction, used to compute what is owed |
 
    `pooling` and `external-processing` stay as grant-wide flags. A channel a grant does not
-   list is refused.
+   list is refused. `data` and `labeled-data` are independent: a labeled version is sold
+   under `labeled-data` alone, with its own revenue share, and a grant that lists only
+   `data` allows the `clean` tier and nothing labeled.
 2. **Every sellable thing is an asset with a lineage.** A dataset version's lineage is the
    grants behind its shards (already in `lineage.json`). A model's lineage is its dataset
    version, so the same grants, plus the base model and its license.
@@ -68,11 +70,12 @@ answers "may we sell this model to this buyer" or "what stops if this supplier l
 
 - **Cost:** small control-table items. Usage is written per deployment-hour and per request
   batch, not per token, so writes stay in the thousands per month per deployment.
-- **Migration:** an existing grant's `training` use becomes `data` and `train` with
+- **Migration:** an existing grant's `training` use becomes `data`, `labeled-data` (both tiers, which is
+  what it allows today) and `train` with
   `stop-new`. No existing grant gains a model channel.
 - **Limit:** `field_of_use` and `territory` are text. The platform shows them and requires an
   operator's confirmation; it does not interpret them.
-- **Limit:** a delivered copy cannot be recalled. `wind-down` on `data` or `model-weights`
+- **Limit:** a delivered copy cannot be recalled. `wind-down` on `data`, `labeled-data` or `model-weights`
   ends our deliveries and triggers the license's deletion clause; it does not delete the
   buyer's copy.
 - **Tenants:** asset, license and usage items span suppliers when a version is pooled. They

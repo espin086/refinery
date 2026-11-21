@@ -16,10 +16,10 @@ they are destroyed.
 
 - [ ] 1.1 `core/rights.py`: channel terms model, `effective`, `may_license`, the affected-set
       computation. Proof: `tests/core/test_rights.py` (known answers for one supplier, pooled
-      suppliers, a missing channel, a denied buyer, exclusivity, earliest end, strictest
+      suppliers, `data` without `labeled-data`, a missing channel, a denied buyer, exclusivity, earliest end, strictest
       `on_end`, revenue share by record count).
 - [ ] 1.2 Grant item gains `rights`; `refinery grant add --channel`; migration of `training`
-      to `data` and `train`; change 0001's governance, dataset-export, training-jobs and
+      to `data`, `labeled-data` and `train`; change 0001's governance, dataset-export, training-jobs and
       cost-controls text amended; CONTRACTS sections 4 and 7. Proof:
       `tests/ops/test_grants_rights.py`, `tests/aws/test_control.py` (old grants still read).
 - [ ] 1.3 Re-point `dataset publish`, `dataset share` and `train run` at the channel check.

@@ -63,7 +63,7 @@ See [ADR 0005](../context-lake/decisions/0005-pii-removal-open-source-detectors.
 Every pipeline run starts by checking that the supplier has an active rights grant covering
 the requested use. No grant, expired grant or revoked grant means the run stops before it
 reads data. Exports check again, against the buyer's license. A grant states a right for
-each sales channel (data, training, model weights, hosted model), and every sale, delivery
+each sales channel (clean data, labeled data, training, model weights, hosted model), and every sale, delivery
 and deployment is checked against all the grants behind the dataset or model being sold
 ([ADR 0023](../context-lake/decisions/0023-rights-ledger.md); planned in change 0004).
 See [ADR 0009](../context-lake/decisions/0009-rights-gate-keys-and-audit.md).

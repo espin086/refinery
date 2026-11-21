@@ -38,7 +38,7 @@ with its term, price terms, exclusivity and the SHA-256 of the signed agreement.
 - **THEN** it SHALL be refused and name the existing license
 
 #### Scenario: Tier not granted
-- **WHEN** a `data` license is requested for a `human-verified` version and a grant in its lineage allows only the `clean` tier
+- **WHEN** a `labeled-data` license is requested for a `human-verified` version and a grant in its lineage allows only the `model-labeled` tier
 - **THEN** it SHALL be refused and name the supplier
 
 ### Requirement: Nothing is delivered without a license in force

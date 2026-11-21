@@ -20,7 +20,8 @@ The user-visible outcome, as commands:
 ```bash
 # what a supplier allows, per channel, with what happens when it ends
 refinery grant add --supplier acme --agreement grant.pdf \
-  --channel data:tiers=clean,human-verified \
+  --channel data:share=0.30 \
+  --channel labeled-data:tiers=model-labeled,human-verified,share=0.20 \
   --channel train \
   --channel model-hosted:on-end=wind-down:30,share=0.20
 
@@ -50,7 +51,7 @@ refinery ledger statement --month 2026-12
 
 - **Scope.** Four products over one rights chain; models are first-class assets.
   [ADR 0022](../../../context-lake/decisions/0022-four-products-one-rights-chain.md).
-- **Grants carry a right per channel** (`data`, `train`, `model-weights`, `model-hosted`),
+- **Grants carry a right per channel** (`data`, `labeled-data`, `train`, `model-weights`, `model-hosted`),
   each with dates, tiers, exclusivity, denied buyers, an end-of-right rule and a revenue
   share. [ADR 0023](../../../context-lake/decisions/0023-rights-ledger.md).
 - **Effective rights are computed from lineage** for any dataset version or model, and

@@ -23,10 +23,12 @@ which of these each supplier allowed, for every dataset and model it could sell.
    | Product | What the buyer gets | Channel | Can it be withdrawn later? |
    |---|---|---|---|
    | Clean data | A dataset version at the `clean` tier, by signed download | `data` | No new deliveries; delivered copies are governed by the license |
-   | Labeled data | A dataset version at the `model-labeled` or `human-verified` tier | `data` | Same |
+   | Labeled data | A dataset version at the `model-labeled` or `human-verified` tier | `labeled-data` | Same |
    | Model weights | A trained adapter with its model card and evaluation, by signed download | `model-weights` | No. A delivered copy is permanent |
    | Hosted model | An API to a model we run, billed by the hour or by use | `model-hosted` | Yes. Access ends when the deployment or key is removed |
 
+   Labeled data is its own channel (owner decision, 2026-11-21): labeling is value we add,
+   so a supplier grants it, and is paid for it, separately from clean data.
    Training is a fifth, internal channel, `train`: the right to train a model on the records
    at all. It is needed before either model product.
 2. **A product is always sold from an asset with a known lineage.** A dataset version or a
@@ -57,8 +59,8 @@ which of these each supplier allowed, for every dataset and model it could sell.
 
 - **Scope:** the foundation's "no inference infrastructure" requirement is replaced. The
   pipeline up to a published dataset version does not change.
-- **Suppliers:** the grant conversation gets longer: four channels, each with its own terms.
-  Existing grants gain no model rights; they map to `data` and `train` only.
+- **Suppliers:** the grant conversation gets longer: five channels, each with its own terms.
+  Existing grants gain no model rights; they map to `data`, `labeled-data` and `train` only.
 - **Risk:** a model can repeat text it was trained on. De-identification lowers that risk and
   does not remove it, so a model has its own release test.
 - **Counsel:** the questions grow. Whether weights are a derivative of the data, what a

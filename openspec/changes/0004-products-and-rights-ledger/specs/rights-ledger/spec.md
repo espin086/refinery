@@ -4,17 +4,25 @@
 
 ### Requirement: A grant states a right per channel
 
-The system SHALL record, on each grant, a right for each of the channels `data`, `train`,
-`model-weights` and `model-hosted` that the supplier allows, with its dates, tiers,
+The system SHALL record, on each grant, a right for each of the channels `data`, `labeled-data`,
+`train`, `model-weights` and `model-hosted` that the supplier allows, with its dates, tiers,
 exclusivity, denied buyers, end-of-right rule and revenue share.
 
 #### Scenario: Channel not listed
 - **WHEN** a grant lists `data` and `train` only
 - **THEN** every `model-weights` and `model-hosted` check on that supplier's records SHALL be refused
 
+#### Scenario: Labeled data is its own right
+- **WHEN** a grant lists `data` and not `labeled-data`
+- **THEN** a `clean` version of that supplier's records SHALL be sellable and a `model-labeled` or `human-verified` version SHALL be refused
+
+#### Scenario: Labeled data has its own share
+- **WHEN** a grant states different revenue shares for `data` and `labeled-data`
+- **THEN** revenue from a labeled version SHALL be shared at the `labeled-data` rate
+
 #### Scenario: Existing grant
 - **WHEN** a grant recorded before this change has the use `training`
-- **THEN** it SHALL be read as `data` and `train` with `stop-new`, and as no model channel
+- **THEN** it SHALL be read as `data`, `labeled-data` and `train` with `stop-new`, and as no model channel
 
 #### Scenario: Agreement on record
 - **WHEN** a grant is added or its rights change

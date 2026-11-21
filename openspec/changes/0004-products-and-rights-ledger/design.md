@@ -4,7 +4,7 @@
 
 ```
 supplier grant (rights per channel)
-   └─ run ─ dataset version (asset; lineage = grants)          ── data ──────────► buyer license ─ deliveries
+   └─ run ─ dataset version (asset; lineage = grants)          ── data / labeled-data ► buyer license ─ deliveries
                 └─ training run ─ model version (asset;         ── model-weights ─► buyer license ─ deliveries
                                    lineage = dataset + base)    ── model-hosted ──► buyer license ─ deployment, keys, usage
 ```
@@ -41,7 +41,8 @@ reason and the grant. `core.rights.may_license(effective, buyer, existing_licens
 the buyer-specific checks.
 
 Existing checks are re-pointed, not duplicated: `dataset publish` and `dataset share` use
-the `data` channel and its tiers; `train run` uses `train`.
+`data` for a `clean` version and `labeled-data` (with its tiers) for a labeled one; `train run`
+uses `train`.
 
 ## Ending a right
 
@@ -114,7 +115,7 @@ merged:
 
 - `training-jobs`: "No inference infrastructure is created" is replaced by `model-hosting`.
 - `governance`: "permitted uses" on a grant becomes channel rights (`rights-ledger`).
-- `dataset-export`: a license "covers the version" becomes a `data` license on that asset
+- `dataset-export`: a license "covers the version" becomes a `data` or `labeled-data` license on that asset
   whose tier is allowed (`products`).
 - `cost-controls`: the hourly rule gains the licensed-deployment exception (`model-hosting`).
 
@@ -126,8 +127,8 @@ model; the idle-cost table gains their rows.
 
 ## Open questions for the owner
 
-1. Is `data` one channel with tiers, as designed, or should labeled data be its own channel
-   with its own revenue share?
+1. Answered 2026-11-21: labeled data is its own channel, `labeled-data`, with its own
+   revenue share, because labeling is value we add.
 2. Default `on_end` for `model-hosted`: 30 days of wind-down, or stop at once?
 3. Should a supplier approve a model before release, as it approves clean data before
    publishing? The design does not require it.
