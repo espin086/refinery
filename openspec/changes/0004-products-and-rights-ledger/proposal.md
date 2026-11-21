@@ -63,8 +63,12 @@ refinery ledger statement --month 2026-12
 - **Model release gate** with a memorization test, and **weights delivery** by signed links.
   [ADR 0024](../../../context-lake/decisions/0024-selling-and-hosting-models.md).
 - **Hosting for buyers**: `dedicated` and `shared` modes behind a `HostingBackend` port,
-  Fireworks first and Bedrock Custom Model Import as the AWS backend, behind our own
-  metering gateway.
+  on Fireworks (the cheapest option found), behind our own metering gateway in our AWS
+  account so that buyers see only Refinery. Bedrock Custom Model Import is the fallback for
+  a buyer that requires AWS.
+- **A supplier can be a buyer.** A model trained on a supplier's data can be sold back to
+  that supplier as hosted access or weights, as well as to other businesses when its grant
+  allows.
 - **Zero idle cost gains one exception**: an hourly-billed deployment may exist only while a
   license covers it, with a reaper and an alert.
 - **BREAKING for the foundation's plan**: the training-jobs requirement "No inference
@@ -132,6 +136,9 @@ logs rates and record ids only.
   to measure on the PoC model, not a number assumed here.
 - **A deployment outlives its license.** Reaper, deadline and an urgent alert.
 - **Unverified facts.** Bedrock's support for Gemma and its current rates; the Fireworks
-  paths already listed as unverified in ADR 0017.
+  paths already listed as unverified in ADR 0017; whether Fireworks' terms allow reselling
+  its service under our name.
+- **Not naming the host.** The gateway hides it technically. Whether a buyer contract or a
+  privacy law requires naming subprocessors is for counsel before the first hosted sale.
 - **Rollback.** The plan is documents. In implementation, channel rights are additive on the
   grant item and the old `uses` field is kept until migration is proven.

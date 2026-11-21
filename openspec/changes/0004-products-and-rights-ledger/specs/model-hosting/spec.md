@@ -16,6 +16,10 @@ the hosting provider's credential.
 - **WHEN** the model's `model-hosted` right has ended and the wind-down has passed
 - **THEN** requests SHALL be refused
 
+#### Scenario: Host is not visible
+- **WHEN** the gateway returns a success, a streamed answer or an error to a buyer
+- **THEN** the response SHALL contain no hosting provider name, model id, header, request id or URL
+
 #### Scenario: Buyers are separate
 - **WHEN** two buyers use the same hosted model
 - **THEN** each SHALL have its own key and usage records, and neither SHALL see the other's

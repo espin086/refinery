@@ -45,15 +45,24 @@ All read 2026-11-21 unless a different date is given.
    |---|---|---|
    | `dedicated` | Hours a deployment is reserved for them | Only while a license with an hourly price covers it |
    | `shared` | Their own requests and tokens | On a deployment that scales to zero when nobody calls |
-4. **Fireworks is the first hosting backend, Bedrock Custom Model Import the AWS one.**
-   Fireworks is already built for evaluation and serves the adapter today. Bedrock keeps
-   prompts inside AWS and scales to zero in five minutes, so it is the preferred `shared`
-   backend once Gemma support is confirmed. A SageMaker endpoint is used only when a buyer's
-   contract requires AWS and Bedrock cannot serve the model.
+4. **Fireworks hosts the models, for both modes** (owner decision, 2026-11-21: it is the
+   cheapest option found and is already built for evaluation). Bedrock Custom Model Import
+   is the fallback for a buyer whose contract requires prompts to stay inside AWS, once
+   Gemma support is confirmed. A SageMaker endpoint is used only if that buyer's model
+   cannot run on Bedrock.
 5. **Buyers call our gateway, never the provider.** A Lambda function URL with response
    streaming checks the buyer's key, checks the license and the rights behind the model,
    forwards the call, and counts requests and tokens. Keys are stored hashed, like upload
    tokens. The provider's key never leaves Parameter Store.
+5a. **The host is not visible to buyers** (owner decision, 2026-11-21). The only address a
+   buyer ever sees is ours, in our AWS account and under our own domain. The gateway:
+   - maps our model names to the provider's and back, so no provider model id appears;
+   - drops every response header and request id the provider adds, and sets our own;
+   - replaces provider error bodies with our own error format;
+   - never returns a provider URL, region name or account id.
+   Model cards, API documentation, invoices and status messages given to buyers name
+   Refinery only. A test sends each kind of response through the gateway and fails if the
+   provider's name or any of its identifiers appears.
 6. **Zero idle cost gets one exception: paid hosting.** An hourly-billed deployment may exist
    only while a license covers it. Every deployment records its license, its hourly cost
    and a deadline. A reaper removes any deployment with no active license, and an urgent
@@ -83,8 +92,18 @@ All read 2026-11-21 unless a different date is given.
   hour on Fireworks and must be priced above that. The gateway is Lambda, billed per request.
 - **Throughput:** one gateway invocation per request; the first limit is Lambda concurrency,
   then the deployment's own throughput, which the PoC cost report already measures.
-- **Risk:** Fireworks is a subprocessor for buyer prompts and holds the adapter. Buyer
-  contracts must name it, and grants need `external-processing`. Bedrock avoids both.
+- **Risk:** Fireworks processes buyer prompts and holds the adapter, so supplier grants
+  need `external-processing`.
+- **Risk: hiding the host is a technical fact, not a legal position.** The gateway can keep
+  the provider's name out of everything a buyer sees. It cannot settle what a contract or a
+  privacy law requires us to tell a buyer who asks where its prompts are processed. Buyers
+  that send personal data, and most enterprise security reviews, ask for a list of
+  subprocessors, and some laws require one. Counsel decides the wording (for example
+  "third-party GPU infrastructure providers") and whether a named list is given under a
+  confidentiality agreement. Whether Fireworks' own terms allow reselling its service under
+  another name was not read and is unverified.
+- **Limit:** response speed and behaviour can still hint at the engine underneath. The
+  design hides names and identifiers, not every technical trait.
 - **Risk:** Bedrock's Gemma support and current rates are unverified. The first Bedrock
   import is a task, not an assumption.
 - **Isolation:** buyers share a model but never each other's keys, usage or prompts. A model
@@ -95,6 +114,8 @@ All read 2026-11-21 unless a different date is given.
 
 ## Revisit when
 
-Bedrock is confirmed for Gemma (make it the default for `shared`), a buyer needs a latency
+A buyer's contract requires prompts to stay inside AWS (use Bedrock for that buyer),
+counsel requires the host to be named, another GPU cloud undercuts Fireworks (the vLLM
+container moves as it is), a buyer needs a latency
 or uptime promise the gateway cannot meet, hosted revenue justifies reserved capacity, or
 buyers ask for full weights.

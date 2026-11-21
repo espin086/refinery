@@ -8,7 +8,7 @@ they are destroyed.
 
 - [x] 0.1 Issue [#10](https://github.com/espin086/refinery/issues/10), this change folder,
       ADRs 0022 to 0024, C4 and `project.md` updates.
-- [ ] 0.2 Owner answers the four open questions in `design.md`.
+- [ ] 0.2 Owner answers the open questions in `design.md` (question 4 answered 2026-11-21).
 - [ ] 0.3 Counsel reviews the channel list and terms before a real grant uses a model channel.
 - [ ] 0.4 Planning PR merged by the maintainer.
 
@@ -32,8 +32,9 @@ they are destroyed.
       `tests/ops/test_assets.py`.
 - [ ] 2.2 `refinery rights check` and `refinery rights impact`. Proof:
       `tests/ops/test_rights_commands.py`, `tests/cli/test_rights_commands.py`.
-- [ ] 2.3 Licenses by asset and channel, exclusivity clash, old licenses migrated. Proof:
-      `tests/ops/test_licenses.py`.
+- [ ] 2.3 Licenses by asset and channel, exclusivity clash, old licenses migrated, and a
+      buyer record that can be linked to a supplier (selling a model back to the business
+      whose data trained it). Proof: `tests/ops/test_licenses.py`.
 - [ ] 2.4 Delivery records on every share; `refinery ledger statement`. Proof:
       `tests/ops/test_ledger_statement.py` (revenue and supplier share known answer).
 - [ ] 2.5 Ending a right: daily sweep, affected set, license state changes, urgent alert and
@@ -64,7 +65,8 @@ they are destroyed.
 - [ ] 4.3 `hosting` stack: gateway function URL, reaper, two alarms. Proof:
       `tests/infra/test_hosting_stack.py` (no hourly-billed resource, no S3 permission on
       the gateway), `tests/handlers/test_gateway.py` (unknown key, ended license, rights
-      ended, counts written, no prompt text logged). Destroy: `refinery infra down hosting`.
+      ended, counts written, no prompt text logged, and no provider name, model id, header,
+      request id or URL in any success, stream or error response). Destroy: `refinery infra down hosting`.
 - [ ] 4.4 `refinery host deploy`, `undeploy`, `key create`, `key revoke`, `usage`; a
       deployment refuses without a covering license; reaper removes unlicensed deployments;
       runbooks `unlicensed-deployment` and `hosted-model-errors`. Proof:

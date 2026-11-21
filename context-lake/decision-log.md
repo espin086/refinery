@@ -7,6 +7,7 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 51 | 2026-11-21 | Hosted models run on Fireworks because it is cheapest, behind our own endpoint in our AWS account; buyers see only Refinery, and a model can be sold back to the supplier whose data trained it | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
 | 50 | 2026-11-21 | Models are released through a gate with a memorization test; weights go by signed links; hosted models sit behind our own metering gateway, on Fireworks first and Bedrock when confirmed; an hourly deployment exists only while a license covers it | Owner asked, plan proposes | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
 | 49 | 2026-11-21 | A rights ledger: grants carry a right per channel, what may be sold is computed from lineage, and licenses, deliveries and usage are records | Owner asked, plan proposes | [ADR 0023](decisions/0023-rights-ledger.md) |
 | 48 | 2026-11-21 | The business sells four products, not only data: clean data, labeled data, model weights and hosted model access, each to several buyers | Owner | [ADR 0022](decisions/0022-four-products-one-rights-chain.md) |
@@ -68,5 +69,6 @@ options.
 | Link broker limits: link lifetime for the slowest download, and whether a web firewall is needed | Tasks 3.4 and 6.3 |
 | Counsel's answers on the rights chain and data broker registration | Privacy lawyer |
 | Whether model weights are a derivative of the training data, what a supplier may revoke after weights are delivered, and liability for a hosted model's output | Counsel, before a real grant uses a model channel |
-| The four open questions in change 0004's design (labeled data as its own channel, default wind-down, supplier approval of models, Fireworks as a named subprocessor) | Owner |
+| Open questions in change 0004's design (labeled data as its own channel, default wind-down, supplier approval of models, pricing a supplier's purchase of its own model) | Owner |
+| How buyer contracts describe subprocessors without naming the host, and whether Fireworks' terms allow reselling under our name | Counsel, before the first hosted sale |
 | Whether Bedrock Custom Model Import accepts Gemma, and its rate | Task 4.1 of change 0004 |

@@ -29,6 +29,10 @@ with its term, price terms, exclusivity and the SHA-256 of the signed agreement.
 - **WHEN** two buyers are licensed the same asset through the same channel and neither license is exclusive
 - **THEN** both licenses SHALL be recorded
 
+#### Scenario: Supplier buys its own model
+- **WHEN** a supplier is licensed hosted access to a model trained on its own records
+- **THEN** the license SHALL be recorded like any other buyer's and linked to that supplier
+
 #### Scenario: Exclusive clash
 - **WHEN** a license is requested for an asset and channel that another buyer holds exclusively
 - **THEN** it SHALL be refused and name the existing license

@@ -68,8 +68,15 @@ training job's evaluation step, so it adds no service.
 ## Hosting
 
 `HostingBackend` gains `deploy`, `undeploy`, `status` and `invoke` for both modes. Fireworks
-is the existing adapter, extended. Bedrock Custom Model Import is a second adapter, built
-after a spike confirms it accepts the Gemma base and adapter.
+is the host for both (owner decision, 2026-11-21) through the existing adapter, extended.
+Bedrock Custom Model Import is a second adapter for buyers whose contract requires prompts
+to stay inside AWS, built after a spike confirms it accepts the Gemma base and adapter.
+
+The host is not visible to buyers. The gateway is the only buyer-facing address, in our AWS
+account under our own domain. It maps model names both ways, drops provider headers and
+request ids, rewrites provider errors into our own format, and never returns a provider
+URL. Buyer-facing documents name Refinery only. What a contract or law requires us to
+disclose about subprocessors is counsel's call (ADR 0024).
 
 The gateway is one Lambda function URL with response streaming, in a new `hosting` stack.
 It reads the key, the license and the asset's effective rights (cached for a minute),
@@ -124,5 +131,9 @@ model; the idle-cost table gains their rows.
 2. Default `on_end` for `model-hosted`: 30 days of wind-down, or stop at once?
 3. Should a supplier approve a model before release, as it approves clean data before
    publishing? The design does not require it.
-4. Is Fireworks acceptable as a named subprocessor in buyer contracts, or should hosted
-   sales wait for Bedrock?
+4. Answered 2026-11-21: host on Fireworks because it is cheapest, behind our own AWS
+   endpoint, with the provider not visible to buyers. Still open, for counsel: how buyer
+   contracts describe subprocessors without naming the host, and whether Fireworks' terms
+   allow it.
+5. A supplier may buy access to the model trained on its own data. Does it pay the same
+   price as other buyers, and does its revenue share apply to its own purchases?
