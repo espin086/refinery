@@ -31,5 +31,6 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0017](0017-training-on-sagemaker-spot-hosting-on-fireworks.md) | Data on AWS; train on SageMaker spot, host on Fireworks | proposed |
 | [0018](0018-evaluation-frontier-comparison-and-cost-report.md) | Evaluation, Gemini comparison and the end-to-end cost report | proposed |
 | [0019](0019-cli-safety-aws-cli-integration-and-component-lifecycle.md) | CLI component lifecycle, destructive-action safety, AWS CLI integration | proposed |
+| [0020](0020-analytics-on-athena.md) | Analytics on Athena: a Glue catalog over the ledger, datasets and a control snapshot | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).

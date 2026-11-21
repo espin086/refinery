@@ -7,6 +7,7 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 46 | 2026-11-21 | Query datasets, the label ledger and run history together in Athena, with saved queries as dashboards and nothing billed while idle | Owner asked, plan proposes | [ADR 0020](decisions/0020-analytics-on-athena.md) |
 | 45 | 2026-11-20 | Only official model files are used: allowlisted publishers, pinned commits, safetensors only, no remote code, checksums against the Hub, one verified copy in S3 with provenance | Owner | CONTRACTS section 20 |
 | 44 | 2026-11-20 | Hosting on Fireworks runs a vLLM container (bring-your-own container with vLLM settings), with Fireworks' own engine as a fallback | Owner | [ADR 0017](decisions/0017-training-on-sagemaker-spot-hosting-on-fireworks.md), CONTRACTS section 16 |
 | 43 | 2026-11-20 | Static mock-ups of the supplier, buyer, labeler and operator views live in `site/mockups/` | Owner | `site/mockups/index.html` |
