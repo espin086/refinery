@@ -172,6 +172,30 @@ These comparisons are loose, for four reasons. The PoC data are synthetic, and s
 
 The published figures were read from the linked pages on 2026-11-22 and were not checked against the papers' PDFs.
 
+### Newer work, 2024 to 2026
+
+Most recent results are preprints, and several test language models instead of the detector services used here. They were read from the linked pages on 2026-11-22 through a summarizing fetch and were not checked against the PDFs.
+
+| Paper | Status | Data | Result | Matching rule |
+|---|---|---|---|---|
+| [Altalla' and others, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11785955/), GPT models on clinical notes | Peer-reviewed, Scientific Reports | 100 discharge summaries, one hospital | GPT-4 with no examples: recall 0.832, precision 0.993 | Not stated |
+| [Singh and others, 2025](https://arxiv.org/abs/2505.18380), RedactOR | Preprint, vendor-authored | 100 notes sampled from i2b2 2014 | Their product: recall 0.953, precision 0.977. The AWS service they tested: recall 0.943, precision 0.955 | Entity level, text and label must match |
+| [Aghakasiri and others, 2025](https://arxiv.org/abs/2509.14464) | Preprint, listed as accepted to EMNLP 2025 | Survey of other studies plus their own test | Cites GPT-4 with one example at recall 0.97 on i2b2 and 0.87 on n2c2; 0.75 with no example | Varies by cited study |
+| [Garza and others, 2025](https://arxiv.org/abs/2508.05545), PRvL | Preprint | AI4Privacy synthetic sets, 1,000 test records | Fine-tuned open model: recall 0.981, precision 0.973 | Span correct |
+| [Ponomarenko and others, 2026](https://arxiv.org/abs/2602.10074), CAPID | Preprint | 200 synthetic samples and 150 Reddit excerpts | Presidio: recall 0.439, precision 0.702. GPT-4.1-mini: recall 0.944, precision 0.872 | Mixed token and character span |
+| [Vats and others, 2026](https://arxiv.org/abs/2606.19881), REDACT | Preprint, vendor-authored | Synthetic, 25 languages, 12 domains including customer service | F1 with partial overlap: Claude Sonnet 4.6 0.636, GPT-4.1 0.597, Presidio 0.195 | Partial overlap |
+| [Jha, 2026](https://arxiv.org/abs/2604.15776), PIIBench | Preprint | Ten public datasets merged, 48 entity types | Eight baselines, all below 0.14 F1; Presidio highest at 0.139 | Span level, strict |
+| [Morris and others, 2024](https://arxiv.org/abs/2410.17035), re-identification after redaction | Preprint | Clinical notes masked by the best of three tools | A language-model adversary still re-identified 9 percent of notes | Not shown on the page |
+
+What the newer work adds:
+
+- **Presidio's low precision here is consistent with other tests.** Two 2026 preprints on non-clinical text put Presidio's recall at 0.44 and its F1 below 0.20, well under the language models they compare it with. Both use synthetic data and one is vendor-authored.
+- **A general language model with no examples does not beat the result in this PoC.** The one peer-reviewed test has GPT-4 at recall 0.83 on clinical notes; with one example other studies report 0.87 to 0.97.
+- **Fine-tuned open models report the highest figures on synthetic PII data** (recall 0.98), which is the kind of data used here. No such model was tested in this PoC.
+- **Scores swing with the matching rule.** The same family of tools scores 0.95 on one benchmark and under 0.14 on another that demands exact spans across 48 types. A recall figure means little without its rule.
+- **Redaction recall is not the same as privacy.** One preprint re-identified 9 percent of notes after the best available masking, using what the text still implied.
+- **Still missing:** no peer-reviewed comparison of Amazon Comprehend with the other cloud services on support tickets or business documents was found, and no paper proposing a numeric recall threshold.
+
 ### Recall by identifier category, three runs pooled
 
 | Category | Truth spans | First runs | With the second scan |
