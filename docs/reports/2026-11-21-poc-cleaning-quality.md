@@ -28,7 +28,7 @@ Each file was uploaded with `refinery ingest` through a one-time upload link. Ev
 
 The data are the public synthetic sets from `refinery poc prepare`: Nemotron-PII and Gretel records carry ground-truth spans; the Bitext records carry none and are not scored.
 
-**Detection cost:** 7,744,860 characters at USD 0.0001 per 100 characters is about USD 7.74. The price comes from `src/refinery/prices.toml`, where it is marked unverified, and no AWS bill has been checked.
+**Detection cost:** about USD 8.73. The pool is 7,744,860 characters, billed as 87,261 units of 100 characters because each short text is charged a 3-unit minimum, at USD 0.0001 per unit. The price comes from `src/refinery/prices.toml`, where it is marked unverified, and no AWS bill has been checked.
 
 ## Method
 
@@ -136,7 +136,7 @@ Gains are upper bounds on span recall for the recall set (15,129 spans, 3,404 mi
 | 5 | Decide on sensitive attributes (388 misses) | 0.943 to 0.968 | none if treated as attributes | policy decision |
 | 6 | Gate by identifier class | not a recall change | none | small |
 
-1. **Store the detected spans.** Today each rule change has to be proven by paying for Comprehend again, about USD 1.95 for the recall set. If the cleaning step saved its detections, new rules could be scored against the saved Comprehend output for nothing, and precision would be exact instead of recovered. This makes every later step cheaper, so it comes first.
+1. **Store the detected spans.** Today each rule change has to be proven by paying for Comprehend again, about USD 2.05 for the recall set. If the cleaning step saved its detections, new rules could be scored against the saved Comprehend output for nothing, and precision would be exact instead of recovered. This makes every later step cheaper, so it comes first.
 2. **Correct the check set.** Drop or relabel Gretel spans that are not identifiers (relative dates, team and department names), or gate support tickets on their Nemotron records only. Until then the ticket recall is not a fair measure.
 3. **Add identifier rules.** Extend `core/detectors/rules.py` with keyword-anchored patterns: a value following "MRN", "employee ID", "customer ID", "member ID", "license", "device ID", and cookie or token assignments. Anchoring on the keyword protects precision. This is the largest gain that adds no running cost.
 4. **Add an organization detector.** The design already calls for an open-source named-entity detector (decision 0005; task 4.4 is open). It would run inside the existing Lambda step, so the added cost is compute time, not a per-character fee. A second Comprehend call for entities is the alternative; it adds a per-character charge that is not yet in `prices.toml` and should be priced before it is considered. The same detector should help with short first names (gap 4). First decide whether company names are personal data for this product; if they are not, remove `company_name` from the gate and take the gain for free.

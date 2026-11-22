@@ -27,9 +27,30 @@ def _default_factory(settings: Settings) -> list[Any]:
         return [ComprehendDetector()]
     if settings.ner == "comprehend+entities":
         return [ComprehendDetector(), ComprehendEntityDetector()]
+    if settings.ner == "comprehend+gliner":
+        return [ComprehendDetector(), _open_model()]
     if settings.ner == "comprehend+entities+gliner":
         return [ComprehendDetector(), _cross_checked()]
     return []
+
+
+def _model_dir(ner: str) -> str:
+    model_dir = os.environ.get("REFINERY_GLINER_MODEL_DIR")
+    if not model_dir:
+        raise RuntimeError(
+            f"ner is {ner} but REFINERY_GLINER_MODEL_DIR is not set: "
+            "deploy the deidentify function from the container image"
+        )
+    return model_dir
+
+
+@functools.cache
+def _open_model() -> Any:
+    """The open model as the second scan. Built once per container."""
+    from refinery.detectors.gliner import GlinerDetector
+
+    threshold = float(os.environ.get("REFINERY_GLINER_THRESHOLD", "0.7"))
+    return GlinerDetector(model_dir=_model_dir("comprehend+gliner"), threshold=threshold)
 
 
 @functools.cache
@@ -37,12 +58,7 @@ def _cross_checked() -> Any:
     """Built once per container: loading the model takes seconds and about a gigabyte."""
     from refinery.detectors.gliner import CrossCheckedDetector, GlinerDetector
 
-    model_dir = os.environ.get("REFINERY_GLINER_MODEL_DIR")
-    if not model_dir:
-        raise RuntimeError(
-            "ner is comprehend+entities+gliner but REFINERY_GLINER_MODEL_DIR is not set: "
-            "deploy the deidentify function from the container image"
-        )
+    model_dir = _model_dir("comprehend+entities+gliner")
     return CrossCheckedDetector(ComprehendEntityDetector(), GlinerDetector(model_dir=model_dir))
 
 

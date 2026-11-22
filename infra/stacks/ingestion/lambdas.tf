@@ -101,7 +101,9 @@ module "fn" {
   extra_policy_json    = lookup(local.extra_policies, each.key, null)
   environment = merge(
     module.vars_other.values,
+    { REFINERY_RECALL_GATE = var.recall_gate },
     each.key == "parse" && var.shard_bytes > 0 ? { REFINERY_SHARD_BYTES = tostring(var.shard_bytes) } : {},
+    each.key == "deidentify" ? { REFINERY_GLINER_THRESHOLD = tostring(var.gliner_threshold) } : {},
   )
 }
 

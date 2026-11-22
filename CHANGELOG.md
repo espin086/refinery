@@ -19,7 +19,11 @@ PyPI publishes that version (see `docs/RELEASING.md`).
 
 - An open model as a second opinion in PII cleaning. With the stage's `ner` set to `comprehend+entities+gliner`, the cleaning step keeps an entity-scan detection only where a GLiNER model also found something, and adds the model's own finds for the types nothing else catches: sensitive attributes (race, religion, political view, sexual orientation), organizations and identifier formats. The cleaning function then runs from a container image that carries the model at a pinned revision and checksum; build it with `scripts/build_deidentify_image.py`, set `deidentify_image_uri`, and use small shards (`shard_bytes`) and a `pipeline_concurrency` that fits the account's Lambda limit. Sensitive attributes are now a replaceable type in both dataset policies. Off by default (#27).
 
+- The recommended PII setting, `ner = comprehend+gliner`: Comprehend PII detection first, then the open model as the second scan, with `gliner_threshold` (default 0.7) deciding how confident the model must be. It needs no second Comprehend charge (#27).
+
 ### Changed
+
+- The recall gate records instead of holding. Recall, per-label recall and leaked values are still measured wherever a run has ground truth and are stored on the run, but a run below the bar now proceeds to labeling. Set `recall_gate = enforce` for a stage to restore the hold. Real supplier data has no answer key, so the bar is established on labeled test sets (`docs/reports/2026-11-22-pii-redaction-methodology.md`) (#27).
 
 - PR gates exempt bot authors (Dependabot) from the OpenSpec, CHANGELOG, title and issue gates; the version gate still applies. Dependabot commits now use `build(deps)` / `ci(deps)` prefixes. The Claude review and conformance jobs skip bot PRs and, when `ANTHROPIC_API_KEY` is unset, warn and pass instead of failing (#12).
 

@@ -99,13 +99,20 @@ def handler(event: Any, context: Any = None) -> dict[str, Any]:
             )
             leaked |= {o for o in originals if o in blob}
         leaks = len(leaked)
-    passed = bool(gate_ok and leaks == 0)
+    meets_bar = bool(gate_ok and leaks == 0)
+    # "record" (the default): the measurement is kept on the run and never holds it. Real
+    # supplier data has no answer key, so a hold would rest on nothing; the bar was set on the
+    # labeled PoC sets instead (docs/reports/2026-11-22-pii-redaction-methodology.md).
+    # "enforce": a run below the bar, or with a leaked value, is held.
+    passed = meets_bar if settings.recall_gate == "enforce" else True
     stats = {
         "recall": rc,
         "leaks": leaks,
         "check_set": check_set,
         "recall_by_label": (summary or {}).get("by_label", {}),
         "gate_passed": passed,
+        "gate_mode": settings.recall_gate,
+        "meets_recall_bar": meets_bar if check_set != "none" or scores else None,
     }
     if run is not None:
         status = "gated" if runstate.can_move(run.status, "gated") else None

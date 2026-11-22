@@ -166,6 +166,7 @@ def test_gate_passes(world, monkeypatch):
 
 def test_gate_holds_on_low_recall(world, monkeypatch):
     env, control, sid, rid = world
+    monkeypatch.setenv("REFINERY_RECALL_GATE", "enforce")
     _stub(monkeypatch, {})  # NER finds nothing; the email rule still catches the email
     h.write_upload(env, sid, rid, rows())
     p = parse.handler(ev(sid, rid))
@@ -177,6 +178,7 @@ def test_gate_holds_on_low_recall(world, monkeypatch):
 
 def test_gate_leak_alone_fails(world, monkeypatch):
     env, control, sid, rid = world
+    monkeypatch.setenv("REFINERY_RECALL_GATE", "enforce")
     _stub(monkeypatch, {"Jane Doe": "PERSON"})
     h.write_upload(env, sid, rid, rows())
     p = parse.handler(ev(sid, rid))
@@ -329,3 +331,34 @@ def test_cross_check_setting_needs_the_model_folder(env, monkeypatch):
     ]
     assert names == ["comprehend", "comprehend-entities+gliner"]
     deidentify._cross_checked.cache_clear()
+
+
+def test_gate_records_low_recall_without_holding_by_default(world, monkeypatch):
+    # The recall gate measures and records; it holds a run only when set to enforce.
+    env, control, sid, rid = world
+    monkeypatch.delenv("REFINERY_RECALL_GATE", raising=False)
+    _stub(monkeypatch, {})  # NER finds nothing, so recall is low and an original leaks
+    h.write_upload(env, sid, rid, rows())
+    p = parse.handler(ev(sid, rid))
+    for i in p["shards"]:
+        deidentify.handler(ev(sid, rid, shard=i))
+    g = gate.handler(ev(sid, rid))
+    assert g["passed"] is True and g["recall"] < 0.99 and g["leaks"] >= 1
+    stats = control.get_run(sid, rid).stats
+    assert stats["gate_mode"] == "record" and stats["meets_recall_bar"] is False
+    assert stats["recall"] == g["recall"] and stats["recall_by_label"]
+
+
+def test_open_model_setting_uses_the_threshold_and_needs_the_model_folder(env, monkeypatch):
+    # The chosen setting: Comprehend PII detection first, the open model second.
+    deidentify._open_model.cache_clear()
+    monkeypatch.delenv("REFINERY_GLINER_MODEL_DIR", raising=False)
+    settings = h.make_settings(ner="comprehend+gliner")
+    with pytest.raises(RuntimeError, match="REFINERY_GLINER_MODEL_DIR"):
+        deidentify._default_factory(settings)
+    monkeypatch.setenv("REFINERY_GLINER_MODEL_DIR", "/opt/gliner-model")
+    monkeypatch.setenv("REFINERY_GLINER_THRESHOLD", "0.8")
+    deidentify._open_model.cache_clear()
+    pii, model = deidentify._default_factory(settings)
+    assert (pii.name, model.name, model.threshold) == ("comprehend", "gliner", 0.8)
+    deidentify._open_model.cache_clear()
