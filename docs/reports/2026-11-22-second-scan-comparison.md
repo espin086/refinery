@@ -321,7 +321,7 @@ Yes, and the test shows by how much. The NVIDIA model was trained on Nemotron-PI
 - **The skew is fifteen recall points.** On the data it was built from it looks close to perfect; on the other source it is worse than the current pipeline (0.909 on the same Gretel records).
 - **It is not memorized records.** Train-split and test-split records score within a point of each other. The current pipeline, which was trained on neither, shows a larger gap between the same two groups (0.977 against 0.943), so that gap comes from which records fell in each group.
 - **It is the same generator.** The test split was made by the same process as the training data, so holding out the test split does not remove the advantage. A fair figure for such a model needs data from a different source.
-- **For this reason the NVIDIA model's pooled figure (recall 0.927, precision 0.902) is not in the results table.** Two thirds of the sample's Nemotron spans would be scored in its favor.
+- **For this reason the NVIDIA model's pooled figure (recall 0.927, precision 0.902) is not in the results table.** 61 percent of the sample's truth spans are in Nemotron records, and all of those would be scored in its favor.
 
 The knowledgator card does not state its training data, so the same question is open for it. Its Gretel figures (recall 0.806 to 0.887 depending on strategy) are well below its Nemotron figures (0.93 to 0.99), the same direction as the NVIDIA model, though the current pipeline also scores Gretel lower. Its publisher should be asked before its Nemotron figures are trusted.
 
