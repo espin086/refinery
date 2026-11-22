@@ -61,13 +61,33 @@ class Detector(Protocol):
     def detect(self, texts: Sequence[str]) -> list[list[Entity]]: ...
 
 
-def pieces(text: str, words: int) -> list[tuple[int, str]]:
-    """(character offset, piece) with at most `words` whitespace-separated words each."""
-    spans = [(m.start(), m.end()) for m in _WORD.finditer(text)]
-    out = []
-    for i in range(0, len(spans), words):
-        part = spans[i : i + words]
-        out.append((part[0][0], text[part[0][0] : part[-1][1]]))
+def pieces(text: str, words: int, max_chars: int = 900) -> list[tuple[int, str]]:
+    """(character offset, piece), each at most `words` words and `max_chars` characters.
+
+    The model's memory and time grow with the number of tokens in a piece, and a log line or
+    an encoded token is one "word" that can hold hundreds of them. So a piece is closed on
+    either limit, and a single word longer than `max_chars` is cut.
+    """
+    out: list[tuple[int, str]] = []
+    start = end = -1
+    count = 0
+    for m in _WORD.finditer(text):
+        s, e = m.start(), m.end()
+        while e - s > max_chars:  # one oversized word: emit it in slices
+            if count:
+                out.append((start, text[start:end]))
+                count = 0
+            out.append((s, text[s : s + max_chars]))
+            s += max_chars
+        if count and (count >= words or e - start > max_chars):
+            out.append((start, text[start:end]))
+            count = 0
+        if not count:
+            start = s
+        end = e
+        count += 1
+    if count:
+        out.append((start, text[start:end]))
     return out
 
 
@@ -88,8 +108,8 @@ class GlinerDetector:
         model: Any = None,
         model_dir: str | Path | None = None,
         threshold: float = 0.3,
-        batch_size: int = 4,
-        words: int = 220,
+        batch_size: int = 2,
+        words: int = 120,
     ) -> None:
         if model is None and model_dir is None:
             raise ValueError("give a loaded model or the folder that holds one")

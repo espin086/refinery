@@ -106,3 +106,15 @@ def test_model_is_loaded_from_a_local_folder_only(tmp_path):
         GlinerDetector()
     with pytest.raises(FileNotFoundError, match="no GLiNER model"):
         gliner.load_model(tmp_path)
+
+
+def test_pieces_are_bounded_by_words_and_by_characters():
+    # Issue #27: a log line or an encoded token is one "word" with hundreds of model tokens,
+    # which ran the function out of memory on AWS.
+    text = "a b c d e " + "x" * 2500 + " tail words here"
+    out = gliner.pieces(text, words=3, max_chars=1000)
+    assert all(len(p) <= 1000 for _, p in out)
+    assert all(text[off : off + len(p)] == p for off, p in out)  # offsets point into the text
+    assert "".join(p for _, p in out).replace(" ", "") == text.replace(" ", "")  # nothing lost
+    assert [p for _, p in out][:2] == ["a b c", "d e"]
+    assert gliner.pieces("", 3) == [] and gliner.pieces("one", 3) == [(0, "one")]

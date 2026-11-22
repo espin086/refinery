@@ -39,7 +39,9 @@ ENV REFINERY_GLINER_MODEL_DIR=/opt/gliner-model \
     HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1 \
     HF_HOME=/tmp/hf \
-    TOKENIZERS_PARALLELISM=false
+    TOKENIZERS_PARALLELISM=false \
+    OMP_NUM_THREADS=2 \
+    MALLOC_ARENA_MAX=2
 
 RUN python -c "from refinery.detectors.gliner import load_model; load_model('/opt/gliner-model'); print('model loads offline')"
 
