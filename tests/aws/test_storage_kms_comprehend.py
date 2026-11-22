@@ -131,3 +131,64 @@ def test_comprehend_chunks_long_text_with_offsets():
     ents = ComprehendDetector(client=stub).detect([text])[0]
     assert len(ents) == 1 and text[ents[0].start : ents[0].end] == "Jane"
     assert max(len(c.encode()) for c in stub.calls) <= comprehend.MAX_BYTES
+
+
+class EntityStub:
+    """DetectEntities answers for one fixed sentence."""
+
+    TEXT = "Jane of Acme Corp in Austin, ref MRN-3456789, bought a laptop for work on Monday"
+
+    def __init__(self):
+        self.calls = []
+
+    def detect_entities(self, **kw):
+        text = kw["Text"]
+        self.calls.append(text)
+
+        def ent(kind, value):
+            i = text.find(value)
+            return {"Score": 0.9, "Type": kind, "BeginOffset": i, "EndOffset": i + len(value)}
+
+        if text != self.TEXT:
+            return {"Entities": []}
+        return {
+            "Entities": [
+                ent("PERSON", "Jane"),
+                ent("ORGANIZATION", "Acme Corp"),
+                ent("LOCATION", "Austin"),
+                ent("OTHER", "MRN-3456789"),
+                ent("COMMERCIAL_ITEM", "laptop"),
+                ent("OTHER", "work"),
+                ent("DATE", "Monday"),
+            ]
+        }
+
+
+def test_entity_detector_keeps_identifying_types_and_digit_bearing_other():
+    # Issue #25: organizations and identifier formats come from general entity detection.
+    stub = EntityStub()
+    d = comprehend.ComprehendEntityDetector(client=stub, sleep=lambda s: None)
+    out = d.detect([EntityStub.TEXT])[0]
+    found = {EntityStub.TEXT[e.start : e.end]: e.type for e in out}
+    assert found == {
+        "Jane": "PERSON",
+        "Acme Corp": "ORGANIZATION",
+        "Austin": "ADDRESS",
+        "MRN-3456789": "ACCOUNT_NUMBER",
+        "Monday": "DATE",
+    }  # the product name and the plain word tagged OTHER stay in the text
+    assert {e.detector for e in out} == {"comprehend-entities"}
+
+
+def test_entity_detector_retries_throttling():
+    class Throttled(EntityStub):
+        fail = 2
+
+        def detect_entities(self, **kw):
+            if self.fail:
+                self.fail -= 1
+                raise ClientError({"Error": {"Code": "ThrottlingException", "Message": "x"}}, "op")
+            return super().detect_entities(**kw)
+
+    d = comprehend.ComprehendEntityDetector(client=Throttled(), sleep=lambda s: None)
+    assert len(d.detect([EntityStub.TEXT])[0]) == 5

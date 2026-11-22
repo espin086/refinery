@@ -24,6 +24,7 @@ class Settings:
     state_machine_arn: str = ""
     ner: str = "comprehend"
     recall_threshold: float = 0.99
+    recall_gate: str = "record"
     prelabel_model_id: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -54,6 +55,7 @@ class Settings:
             state_machine_arn=e.get("REFINERY_STATE_MACHINE_ARN", ""),
             ner=e.get("REFINERY_NER", "comprehend"),
             recall_threshold=float(e.get("REFINERY_RECALL_THRESHOLD", "0.99")),
+            recall_gate=e.get("REFINERY_RECALL_GATE", "record"),
             prelabel_model_id=e.get("REFINERY_PRELABEL_MODEL_ID", ""),
         )
 
@@ -74,6 +76,7 @@ class Settings:
             state_machine_arn=v.get("state_machine_arn", ""),
             ner=v.get("ner", "comprehend"),
             recall_threshold=float(v.get("recall_threshold", 0.99)),
+            recall_gate=v.get("recall_gate", "record"),
             prelabel_model_id=v.get("prelabel_model_id", ""),
             extra={
                 k: x

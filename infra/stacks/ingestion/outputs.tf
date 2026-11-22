@@ -34,3 +34,8 @@ output "recall_threshold" {
 output "prelabel_model_id" {
   value = var.prelabel_model_id
 }
+
+output "deidentify_repository_url" {
+  value       = aws_ecr_repository.deidentify.repository_url
+  description = "Push the deidentify container image here (scripts/build_deidentify_image.py)."
+}

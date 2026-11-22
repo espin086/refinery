@@ -23,6 +23,12 @@ variable "zip_path" {
   type = string
 }
 
+variable "image_uri" {
+  type        = string
+  default     = null
+  description = "Container image for the function. When set, the zip and handler are not used."
+}
+
 variable "memory_size" {
   type    = number
   default = 256
@@ -149,11 +155,13 @@ resource "aws_iam_role_policy" "base" {
 resource "aws_lambda_function" "this" {
   function_name                  = var.function_name
   role                           = aws_iam_role.this.arn
-  runtime                        = "python3.12"
+  package_type                   = var.image_uri == null ? "Zip" : "Image"
+  image_uri                      = var.image_uri
+  runtime                        = var.image_uri == null ? "python3.12" : null
   architectures                  = ["arm64"]
-  handler                        = var.handler
-  filename                       = var.zip_path
-  source_code_hash               = filebase64sha256(var.zip_path)
+  handler                        = var.image_uri == null ? var.handler : null
+  filename                       = var.image_uri == null ? var.zip_path : null
+  source_code_hash               = var.image_uri == null ? filebase64sha256(var.zip_path) : null
   memory_size                    = var.memory_size
   timeout                        = var.timeout
   reserved_concurrent_executions = var.reserved_concurrency

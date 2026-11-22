@@ -46,7 +46,7 @@ def handler(event: Any, context: Any = None) -> dict[str, Any]:
     mode = event.get("mode")
     if mode not in {"held", "ready", "failed"}:
         raise ValueError("mode must be held, ready or failed")
-    control = Control(settings)
+    control = c.tenant_control(sid, rid, settings)
     run = control.get_run(sid, rid)
     if run is None:
         raise LookupError("unknown run")

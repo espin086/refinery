@@ -54,7 +54,7 @@ data "aws_iam_policy_document" "deidentify" {
   statement {
     # Comprehend detection actions do not support resource-level permissions.
     sid       = "DetectPii"
-    actions   = ["comprehend:DetectPiiEntities"]
+    actions   = ["comprehend:DetectPiiEntities", "comprehend:DetectEntities"]
     resources = ["*"]
   }
 }
@@ -90,7 +90,8 @@ module "fn" {
   function_name        = "${local.prefix}-${each.key}"
   handler              = "refinery.handlers.${replace(each.key, "-", "_")}.handler"
   zip_path             = var.lambda_zip_path
-  memory_size          = each.value.memory
+  image_uri            = each.key == "deidentify" && var.deidentify_image_uri != "" ? var.deidentify_image_uri : null
+  memory_size          = each.key == "deidentify" && var.deidentify_image_uri != "" ? var.deidentify_memory_mb : each.value.memory
   timeout              = each.value.timeout
   region               = var.region
   table_arn            = local.table_arn
@@ -98,7 +99,12 @@ module "fn" {
   platform_kms_key_arn = var.platform_kms_key_arn
   attach_extra_policy  = contains(keys(local.extra_policies), each.key)
   extra_policy_json    = lookup(local.extra_policies, each.key, null)
-  environment          = module.vars_other.values
+  environment = merge(
+    module.vars_other.values,
+    { REFINERY_RECALL_GATE = var.recall_gate },
+    each.key == "parse" && var.shard_bytes > 0 ? { REFINERY_SHARD_BYTES = tostring(var.shard_bytes) } : {},
+    each.key == "deidentify" ? { REFINERY_GLINER_THRESHOLD = tostring(var.gliner_threshold) } : {},
+  )
 }
 
 module "link_broker" {
@@ -136,6 +142,17 @@ resource "aws_lambda_permission" "link_broker_url" {
   function_name          = module.link_broker.name
   principal              = "*"
   function_url_auth_type = "NONE"
+}
+
+# Lambda requires both permissions for a function URL: without this one every call is
+# answered 403 before the handler runs (issue #20). The condition limits the grant to calls
+# that arrive through the URL, so nobody can invoke the function directly.
+resource "aws_lambda_permission" "link_broker_url_invoke" {
+  statement_id             = "AllowPublicInvokeViaFunctionUrl"
+  action                   = "lambda:InvokeFunction"
+  function_name            = module.link_broker.name
+  principal                = "*"
+  invoked_via_function_url = true
 }
 
 resource "aws_lambda_event_source_mapping" "intake" {

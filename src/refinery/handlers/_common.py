@@ -10,6 +10,8 @@ import time
 from datetime import UTC, date, datetime
 from typing import Any
 
+from refinery.aws.control import Control
+from refinery.aws.tenant import session_for
 from refinery.config import Settings
 from refinery.core.ids import is_valid
 
@@ -20,6 +22,32 @@ _LOG = logging.getLogger("refinery")
 
 def settings() -> Settings:
     return Settings.from_env()
+
+
+def tenant_control(supplier_id: str, run_id: str, settings: Settings) -> Control:
+    """Control table through the supplier's data role.
+
+    Function roles may only touch TOKEN#, SHARE# and BUYER# items. Everything under
+    SUP#<supplier> (profile, grants, runs, audit) is reachable only with the per-supplier
+    session, so a stage working for one supplier cannot read another's items.
+    """
+    return Control(settings, session_for(supplier_id, run_id, settings))
+
+
+def error_fields(e: BaseException) -> dict[str, str]:
+    """Error class, plus the AWS error code and operation when the SDK raised it.
+
+    Codes such as AccessDeniedException name the cause without carrying record content.
+    """
+    out = {"error": type(e).__name__}
+    resp = getattr(e, "response", None)
+    code = (resp.get("Error") or {}).get("Code") if isinstance(resp, dict) else None
+    if code:
+        out["code"] = str(code)[:80]
+    op = getattr(e, "operation_name", None)
+    if op:
+        out["operation"] = str(op)[:80]
+    return out
 
 
 def today() -> date:
