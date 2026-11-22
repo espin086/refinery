@@ -17,6 +17,8 @@ PyPI publishes that version (see `docs/RELEASING.md`).
 
 - A second PII scan with Amazon Comprehend entity detection. Set the stage's `ner` to `comprehend+entities` and the cleaning step also replaces organizations, people, locations, dates and identifier-like values that PII detection alone misses (company names, record and employee numbers). It adds a second per-character Comprehend charge, so it is off by default (#25).
 
+- An open model as a second opinion in PII cleaning. With the stage's `ner` set to `comprehend+entities+gliner`, the cleaning step keeps an entity-scan detection only where a GLiNER model also found something, and adds the model's own finds for the types nothing else catches: sensitive attributes (race, religion, political view, sexual orientation), organizations and identifier formats. The cleaning function then runs from a container image that carries the model at a pinned revision and checksum; build it with `scripts/build_deidentify_image.py`, set `deidentify_image_uri`, and use small shards (`shard_bytes`) and a `pipeline_concurrency` that fits the account's Lambda limit. Sensitive attributes are now a replaceable type in both dataset policies. Off by default (#27).
+
 ### Changed
 
 - PR gates exempt bot authors (Dependabot) from the OpenSpec, CHANGELOG, title and issue gates; the version gate still applies. Dependabot commits now use `build(deps)` / `ci(deps)` prefixes. The Claude review and conformance jobs skip bot PRs and, when `ANTHROPIC_API_KEY` is unset, warn and pass instead of failing (#12).

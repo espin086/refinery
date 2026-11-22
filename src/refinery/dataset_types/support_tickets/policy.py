@@ -37,6 +37,7 @@ POLICY = DeidPolicy(
             "IP_ADDRESS",
             "USERNAME",
             "AGE",
+            "SENSITIVE_ATTRIBUTE",
         }
     ),
     drop_types=frozenset({"SECRET"}),

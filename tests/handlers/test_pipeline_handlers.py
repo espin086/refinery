@@ -313,3 +313,19 @@ def test_detector_factory_follows_the_ner_setting(env):
     assert names("comprehend") == ["comprehend"]
     assert names("comprehend+entities") == ["comprehend", "comprehend-entities"]
     assert names("none") == []
+
+
+def test_cross_check_setting_needs_the_model_folder(env, monkeypatch):
+    # Issue #27: this setting only works in the container image that carries the model.
+    deidentify._cross_checked.cache_clear()
+    monkeypatch.delenv("REFINERY_GLINER_MODEL_DIR", raising=False)
+    with pytest.raises(RuntimeError, match="REFINERY_GLINER_MODEL_DIR"):
+        deidentify._default_factory(h.make_settings(ner="comprehend+entities+gliner"))
+    monkeypatch.setenv("REFINERY_GLINER_MODEL_DIR", "/opt/gliner-model")
+    deidentify._cross_checked.cache_clear()
+    names = [
+        d.name
+        for d in deidentify._default_factory(h.make_settings(ner="comprehend+entities+gliner"))
+    ]
+    assert names == ["comprehend", "comprehend-entities+gliner"]
+    deidentify._cross_checked.cache_clear()

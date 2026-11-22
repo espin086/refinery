@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import functools
+import os
 import time
 from collections.abc import Callable
 from typing import Any
@@ -25,7 +27,23 @@ def _default_factory(settings: Settings) -> list[Any]:
         return [ComprehendDetector()]
     if settings.ner == "comprehend+entities":
         return [ComprehendDetector(), ComprehendEntityDetector()]
+    if settings.ner == "comprehend+entities+gliner":
+        return [ComprehendDetector(), _cross_checked()]
     return []
+
+
+@functools.cache
+def _cross_checked() -> Any:
+    """Built once per container: loading the model takes seconds and about a gigabyte."""
+    from refinery.detectors.gliner import CrossCheckedDetector, GlinerDetector
+
+    model_dir = os.environ.get("REFINERY_GLINER_MODEL_DIR")
+    if not model_dir:
+        raise RuntimeError(
+            "ner is comprehend+entities+gliner but REFINERY_GLINER_MODEL_DIR is not set: "
+            "deploy the deidentify function from the container image"
+        )
+    return CrossCheckedDetector(ComprehendEntityDetector(), GlinerDetector(model_dir=model_dir))
 
 
 # Tests replace this to inject a stub NER detector.

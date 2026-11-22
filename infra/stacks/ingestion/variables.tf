@@ -39,8 +39,8 @@ variable "ner" {
   type    = string
   default = "comprehend"
   validation {
-    condition     = contains(["comprehend", "comprehend+entities", "none"], var.ner)
-    error_message = "ner must be comprehend, comprehend+entities or none."
+    condition     = contains(["comprehend", "comprehend+entities", "comprehend+entities+gliner", "none"], var.ner)
+    error_message = "ner must be comprehend, comprehend+entities, comprehend+entities+gliner or none."
   }
 }
 
@@ -64,4 +64,22 @@ variable "sns_notice_arn" {
   type        = string
   default     = ""
   description = "Notice topic (observability output). Accepted so one var file feeds every stack; the stack has no use for it yet and does not depend on it."
+}
+
+variable "deidentify_image_uri" {
+  type        = string
+  default     = ""
+  description = "Container image for the deidentify function, built by scripts/build_deidentify_image.py. Empty keeps the zip package. Required when ner is comprehend+entities+gliner."
+}
+
+variable "deidentify_memory_mb" {
+  type        = number
+  default     = 3008
+  description = "Memory for the deidentify function when it runs from the container image. The model needs about 1.5 GB."
+}
+
+variable "shard_bytes" {
+  type        = number
+  default     = 0
+  description = "Target size of a quarantine shard in bytes. 0 keeps the parser's default. The open model is slower than the Comprehend calls, so use small shards with it (for example 150000)."
 }

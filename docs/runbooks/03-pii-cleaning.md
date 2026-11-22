@@ -34,3 +34,35 @@ refinery review export --run run_... --out ./review
 
 It writes a sample of cleaned records and the scorecard. Names should be realistic fakes,
 the same fake for the same person everywhere.
+
+## Choosing the detectors
+
+The stage's `ner` setting decides what the cleaning step runs. Each step up catches more and
+costs more.
+
+| `ner` | What runs | When to use it |
+|---|---|---|
+| `comprehend` (default) | Amazon Comprehend PII detection and the built-in rules | Direct identifiers only |
+| `comprehend+entities` | The above and Comprehend entity detection | Company names and record or employee numbers matter. Doubles the Comprehend charge |
+| `comprehend+entities+gliner` | The above, with an open GLiNER model as a second opinion on the entity scan and as the detector for sensitive attributes | Precision matters, or race, religion, political view and sexual orientation must be removed |
+
+The third setting needs the cleaning function to run from a container image, because the model
+does not fit a zip package:
+
+```bash
+refinery infra up ingestion                       # creates the image repository
+python scripts/build_deidentify_image.py --repository <deidentify_repository_url> --tag <tag>
+```
+
+Then set these for the stage (the `extra` map in `~/.refinery/<stage>.settings.json`) and run
+`refinery infra up ingestion` again. The first apply after `deidentify_image_uri` is set replaces
+the cleaning function, so the CLI asks for confirmation.
+
+| Setting | Value | Why |
+|---|---|---|
+| `ner` | `comprehend+entities+gliner` | Turns the second opinion on |
+| `deidentify_image_uri` | The `image:` line the build script printed | The image with the pinned model |
+| `shard_bytes` | `150000` | The model takes about 3 seconds a record on Lambda; a shard must finish inside 15 minutes |
+| `pipeline_concurrency` | Below the account's Lambda concurrent-executions limit (6 for a limit of 10) | Shards run for minutes, and throttled ones fail the run once their retries are spent |
+
+Measured results for each setting are in `docs/reports/2026-11-22-second-scan-comparison.md`.

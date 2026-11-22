@@ -90,7 +90,8 @@ module "fn" {
   function_name        = "${local.prefix}-${each.key}"
   handler              = "refinery.handlers.${replace(each.key, "-", "_")}.handler"
   zip_path             = var.lambda_zip_path
-  memory_size          = each.value.memory
+  image_uri            = each.key == "deidentify" && var.deidentify_image_uri != "" ? var.deidentify_image_uri : null
+  memory_size          = each.key == "deidentify" && var.deidentify_image_uri != "" ? var.deidentify_memory_mb : each.value.memory
   timeout              = each.value.timeout
   region               = var.region
   table_arn            = local.table_arn
@@ -98,7 +99,10 @@ module "fn" {
   platform_kms_key_arn = var.platform_kms_key_arn
   attach_extra_policy  = contains(keys(local.extra_policies), each.key)
   extra_policy_json    = lookup(local.extra_policies, each.key, null)
-  environment          = module.vars_other.values
+  environment = merge(
+    module.vars_other.values,
+    each.key == "parse" && var.shard_bytes > 0 ? { REFINERY_SHARD_BYTES = tostring(var.shard_bytes) } : {},
+  )
 }
 
 module "link_broker" {
