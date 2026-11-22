@@ -54,7 +54,7 @@ data "aws_iam_policy_document" "deidentify" {
   statement {
     # Comprehend detection actions do not support resource-level permissions.
     sid       = "DetectPii"
-    actions   = ["comprehend:DetectPiiEntities"]
+    actions   = ["comprehend:DetectPiiEntities", "comprehend:DetectEntities"]
     resources = ["*"]
   }
 }

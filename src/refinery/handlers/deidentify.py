@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from refinery.aws.comprehend import ComprehendDetector
+from refinery.aws.comprehend import ComprehendDetector, ComprehendEntityDetector
 from refinery.aws.keys_kms import decrypt_secret
 from refinery.aws.storage import Storage
 from refinery.aws.tenant import session_for
@@ -21,7 +21,11 @@ from refinery.handlers import _common as c
 
 
 def _default_factory(settings: Settings) -> list[Any]:
-    return [ComprehendDetector()] if settings.ner == "comprehend" else []
+    if settings.ner == "comprehend":
+        return [ComprehendDetector()]
+    if settings.ner == "comprehend+entities":
+        return [ComprehendDetector(), ComprehendEntityDetector()]
+    return []
 
 
 # Tests replace this to inject a stub NER detector.

@@ -15,6 +15,8 @@ PyPI publishes that version (see `docs/RELEASING.md`).
 
 - Athena analytics: a sixth component, `refinery infra up analytics`, creates a Glue database, an Athena workgroup with a per-query scan limit and twelve saved queries over the label ledger, published datasets and a snapshot of run history. `refinery analytics sync` makes new data queryable, and `refinery analytics query` runs a saved query or one statement and prints the bytes scanned. Nothing bills while no query runs. `refinery deploy` now brings this component up too (#8).
 
+- A second PII scan with Amazon Comprehend entity detection. Set the stage's `ner` to `comprehend+entities` and the cleaning step also replaces organizations, people, locations, dates and identifier-like values that PII detection alone misses (company names, record and employee numbers). It adds a second per-character Comprehend charge, so it is off by default (#25).
+
 ### Changed
 
 - PR gates exempt bot authors (Dependabot) from the OpenSpec, CHANGELOG, title and issue gates; the version gate still applies. Dependabot commits now use `build(deps)` / `ci(deps)` prefixes. The Claude review and conformance jobs skip bot PRs and, when `ANTHROPIC_API_KEY` is unset, warn and pass instead of failing (#12).

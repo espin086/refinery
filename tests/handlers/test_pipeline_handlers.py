@@ -305,3 +305,11 @@ def test_start_run_ignores_other_keys(world, monkeypatch):
         ]
     }
     assert start_run.handler(ev_)["results"] == [{"skipped": "not-a-manifest"}]
+
+
+def test_detector_factory_follows_the_ner_setting(env):
+    # Issue #25: the second scan is opt-in; the default stays PII detection alone.
+    names = lambda ner: [d.name for d in deidentify._default_factory(h.make_settings(ner=ner))]  # noqa: E731
+    assert names("comprehend") == ["comprehend"]
+    assert names("comprehend+entities") == ["comprehend", "comprehend-entities"]
+    assert names("none") == []

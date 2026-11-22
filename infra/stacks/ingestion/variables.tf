@@ -39,8 +39,8 @@ variable "ner" {
   type    = string
   default = "comprehend"
   validation {
-    condition     = contains(["comprehend", "none"], var.ner)
-    error_message = "ner must be comprehend or none."
+    condition     = contains(["comprehend", "comprehend+entities", "none"], var.ner)
+    error_message = "ner must be comprehend, comprehend+entities or none."
   }
 }
 
