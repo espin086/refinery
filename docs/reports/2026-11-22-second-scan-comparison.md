@@ -255,6 +255,89 @@ What the newer work adds:
 
 Company names, sensitive attributes, passwords and other secrets, age, state and country are outside these categories; they are in the all-label figures earlier in this report.
 
+## Open fine-tuned models, tested locally
+
+The second scan raised recall and cost eight points of precision. This test asks whether an open model that runs on our own compute can win some of that precision back, or lift the categories that are still weak, and whether a model trained on the PoC's own datasets would flatter the result.
+
+### Models and what they were trained on
+
+| Model | License | Training data, as its model card states | Trained on the PoC's datasets? |
+|---|---|---|---|
+| [`knowledgator/gliner-pii-base-v1.0`](https://huggingface.co/knowledgator/gliner-pii-base-v1.0) | Apache-2.0 | Not stated | Unknown. The card does not say |
+| [`urchade/gliner_multi_pii-v1`](https://huggingface.co/urchade/gliner_multi_pii-v1) | Apache-2.0 | `urchade/synthetic-pii-ner-mistral-v1` | No |
+| [`nvidia/gliner-PII`](https://huggingface.co/nvidia/gliner-PII) | NVIDIA Open Model License | `nvidia/nemotron-pii`, about 100,000 records | **Yes.** The PoC's Nemotron records come from that dataset |
+
+All three are GLiNER models, which take the list of entity types to look for at run time. The first two were asked for 26 types in plain words, including the weak ones (organization, record and employee numbers, race, religion, political view, sexual orientation). The NVIDIA model was asked with the Nemotron label names it was trained on. The PoC's other source is `gretelai/synthetic_pii_finance_multilingual`; none of the three cards names it.
+
+Each model scanned every fifth scored record: 1,069 records and 8,618 truth spans. Its detections were then combined with the cached AWS results, as in step 1. These are replays on a 20 percent sample, not AWS runs. GLiNER 0.2.30, score threshold 0.3 unless stated.
+
+### Results
+
+| Strategy | Model | Span recall | Precision | F1 |
+|---|---|---|---|---|
+| PII scan only (first runs) | none | 0.800 | 0.944 | 0.844 |
+| **PII scan and Comprehend entity scan (current)** | none | **0.943** | **0.860** | **0.888** |
+| PII scan and model, no Comprehend entity scan, score 0.5 or more | knowledgator | 0.900 | 0.917 | 0.895 |
+| PII scan and model, no Comprehend entity scan, score 0.7 or more | urchade | 0.913 | 0.807 | 0.850 |
+| Keep a Comprehend entity only when the model also found something there | urchade | 0.896 | 0.926 | 0.900 |
+| Same | knowledgator | 0.915 | 0.915 | 0.902 |
+| Same, plus the model's own finds in the weak categories, score 0.5 or more | knowledgator | 0.929 | 0.907 | 0.905 |
+| Same, score 0.7 or more | urchade | 0.919 | 0.875 | 0.889 |
+| Everything current, plus the model's finds in the weak categories, score 0.5 or more | knowledgator | 0.957 | 0.854 | 0.891 |
+| Same | urchade | 0.968 | 0.789 | 0.862 |
+
+- **Precision can be won back.** Using the knowledgator model as a second opinion on Comprehend's entity detections, and letting it add its own finds in the weak categories, moves precision from 0.860 to 0.907 and F1 from 0.888 to 0.905. Recall falls from 0.943 to 0.929.
+- **Recall can be raised instead.** Adding the model's weak-category finds on top of everything current moves recall from 0.943 to 0.957 at almost the same precision (0.854).
+- **The paid second scan can be dropped.** The PII scan plus the knowledgator model alone reaches precision 0.917 and recall 0.900, with no second Comprehend charge.
+- **No strategy improved recall and precision together.** Each is a trade.
+- **The model that is confirmed clean is the weaker one.** `urchade/gliner_multi_pii-v1` helps most as a second opinion (precision 0.926) and makes many wrong replacements when its own finds are added.
+
+### What the models add in the weak categories
+
+Spans caught in the sample, with everything current, before and after adding the model's weak-category finds:
+
+| Label | Truth | Current | With knowledgator | With urchade |
+|---|---|---|---|---|
+| `company` (Gretel) | 202 | 73 | 160 | 186 |
+| `race_ethnicity` | 46 | 1 | 46 | 44 |
+| `political_view` | 31 | 8 | 27 | 27 |
+| `religious_belief` | 26 | 10 | 25 | 24 |
+| `company_name` (Nemotron) | 286 | 268 | 281 | 285 |
+| `sexuality` | 9 | 0 | 8 | 7 |
+| `customer_id` | 284 | 266 | 272 | 271 |
+
+The sensitive attributes, which no Comprehend call finds, go from almost none to almost all. The counts are small because this is a sample.
+
+### Would a model trained on the PoC's data skew the numbers
+
+Yes, and the test shows by how much. The NVIDIA model was trained on Nemotron-PII. Used in place of the Comprehend entity scan:
+
+| Records | Span recall | Precision |
+|---|---|---|
+| Nemotron, from the dataset's train split | 0.994 | 0.949 |
+| Nemotron, from the dataset's test split | 0.984 | 0.945 |
+| Gretel, which it was not trained on | 0.830 | 0.844 |
+
+- **The skew is fifteen recall points.** On the data it was built from it looks close to perfect; on the other source it is worse than the current pipeline (0.909 on the same Gretel records).
+- **It is not memorized records.** Train-split and test-split records score within a point of each other. The current pipeline, which was trained on neither, shows a larger gap between the same two groups (0.977 against 0.943), so that gap comes from which records fell in each group.
+- **It is the same generator.** The test split was made by the same process as the training data, so holding out the test split does not remove the advantage. A fair figure for such a model needs data from a different source.
+- **For this reason the NVIDIA model's pooled figure (recall 0.927, precision 0.902) is not in the results table.** Two thirds of the sample's Nemotron spans would be scored in its favor.
+
+The knowledgator card does not state its training data, so the same question is open for it. Its Gretel figures (recall 0.806 to 0.887 depending on strategy) are well below its Nemotron figures (0.93 to 0.99), the same direction as the NVIDIA model, though the current pipeline also scores Gretel lower. Its publisher should be asked before its Nemotron figures are trusted.
+
+### Cost and what it would take to use one
+
+- **No per-character fee.** On a laptop CPU the knowledgator model took about 0.4 seconds per record, so roughly 55 minutes for the pool's 7,882 records; the NVIDIA model about 0.6 seconds.
+- **It does not fit the current functions.** Like Presidio, the model and its libraries exceed a zip package, so it needs a container-image function or a batch step. That work was not done and none of these strategies ran on AWS.
+- **Dropping the Comprehend entity scan for the model** would save about USD 8.73 on this pool.
+
+### Limits of this test
+
+- A 20 percent sample of the scored records; small labels have few examples.
+- One threshold grid and one label list; neither was tuned on held-out data, so the best rows are somewhat optimistic.
+- Precision is a lower bound, as elsewhere in this report.
+- `openai/privacy-filter` and other models found in the search were not tested.
+
 ## Who uses Comprehend for this
 
 These are organizations named in public AWS pages as Comprehend users, read on 2026-11-22. They show that the service is used for redaction in production elsewhere. They say nothing about its accuracy, and none of them publishes recall or precision.
@@ -284,7 +367,7 @@ These are organizations named in public AWS pages as Comprehend users, read on 2
 1. **Use the Comprehend second scan for the PoC.** It is one setting, it is measured on AWS, and at PoC volumes the extra cost is a few dollars.
 2. **Keep it off by default.** The cost doubles at every volume, and the precision loss means more real text is replaced; a supplier with little organization or identifier content gains little.
 3. **Fix the check set and decide on sensitive attributes next.** Those two account for most of what is still missed and cost nothing to run.
-4. **Revisit Presidio only if Comprehend's per-character cost becomes the constraint** at production volume, and tune it before comparing again.
+4. **For precision, an open GLiNER model is a better next step than Presidio.** Used as a second opinion on the entity scan it raised precision from 0.860 to 0.907 in the local test. Confirm the model's training data with its publisher and measure it on data from a source it has not seen before building the container function it needs.
 5. **Settle the canary (issue #24) first** if the clean-zone canary check matters for the PoC report.
 
 ## Limits
