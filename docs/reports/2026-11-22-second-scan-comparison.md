@@ -106,6 +106,94 @@ Comprehend bills per unit of 100 characters with a minimum of 3 units per reques
 - **What the extra dollar buys:** 14.6 points of span recall and 9,416 fewer missed tokens on this pool, for 6,404 more wrong replacements.
 - **Presidio:** no per-character fee. The offline pass took 95 seconds of laptop CPU for 5.9 million characters. Running it in the pipeline needs a container-image function, because the model (about 400 MB) does not fit a zip package; that packaging work is the real cost and was not done.
 
+## Can both scans run as one call to save money
+
+No. AWS documents no call that returns PII types and general entity types together, so the second scan is always a second charge.
+
+- `DetectPiiEntities` takes only the text and a language and returns PII types only ([API reference](https://docs.aws.amazon.com/comprehend/latest/APIReference/API_DetectPiiEntities.html)).
+- The general types (organization, person, location and the rest) come only from `DetectEntities`, `BatchDetectEntities` and entity detection jobs ([entities guide](https://docs.aws.amazon.com/comprehend/latest/dg/how-entities.html)).
+- The asynchronous PII job has two modes, redaction or offsets, and both are PII only.
+- No lower price for batch or asynchronous use of the built-in detectors was found on the [pricing page](https://aws.amazon.com/comprehend/pricing/). Its rate tables did not load when read on 2026-11-22, so volume tiers for PII and entity detection are unconfirmed.
+
+Ways to lower the bill that do exist:
+
+| Option | Saving | Status |
+|---|---|---|
+| Free tier: 50,000 units (5 million characters) per API per month for an account's first 12 months | Covers most of a PoC-sized run for each of the two calls | On the pricing page; not checked against a bill |
+| Screen with `ContainsPiiEntities` first and run full PII detection only on documents it flags | The pricing page's example prices it at USD 0.000002 per unit, one fiftieth of PII detection | Untested. A document the screen misses is never scanned, so its recall must be measured first. It does not apply to the second scan |
+| Run the second scan only for dataset types that need it | The whole second charge for the others | The gain was 18.0 points on business documents and 12.6 to 13.1 on support tickets |
+| Replace the second call with rules for identifier formats and an open-source detector for organizations | The whole second charge | Not built. Offline, the "other" identifiers were 5.4 of the 14.7 recall points; organizations, people, locations and dates were the rest |
+
+24 percent of the pool's characters are in records with no truth labels (the Bitext support templates). Whether those hold personal data was not measured; if they hold little, the screen in row two would pay for itself there.
+
+## What else in Comprehend could raise the score
+
+| Feature | What it could add | Cost and limits | Verdict |
+|---|---|---|---|
+| Custom entity recognition | A recognizer trained for the types still missed: record, employee and plan numbers, or a list of known company names. Trains from an entity list or from annotations (at least 25 per type), up to 25 types per model | Training USD 3 per hour, USD 0.50 per month per model, asynchronous inference USD 0.0005 per unit, which is five times the PII price. A real-time endpoint bills per second from start until it is deleted, and accepts 5 KB per document | Works, but a third and dearer call. Rules for identifier formats do the same job at no running cost |
+| Comprehend Medical `DetectPHI` | An `ID` type aimed at record and plan numbers, plus name, date, address, phone, email, age, URL and profession | English only, 20 KB per document. Its price was not found | Only relevant if suppliers send medical text |
+| Score threshold | Nothing. There is no sensitivity setting in the request; each result carries a score and filtering is done by the caller | None | The pipeline already keeps every detection whatever its score, so there is no recall left to gain here |
+| Asynchronous PII redaction job | Nothing for recall. Its settings choose which types to mask and how | Same detector | No |
+| Flywheels | Retraining for custom models only | Not documented for built-in PII | No |
+
+Not found in the documentation: whether a custom recognizer also returns the built-in types in the same call. If it does, a custom model could replace the second scan instead of adding a third.
+
+Within Comprehend the entity scan in this PR is the main lever, and it is already used. What is left is cheaper to get outside Comprehend: identifier rules, a corrected check set and the policy decisions listed in the earlier report.
+
+## How these numbers compare with published work
+
+**No regulation sets a number.** HIPAA's expert determination requires that the re-identification risk be "very small", and its Safe Harbor method lists identifiers to remove without a detection threshold ([45 CFR 164.514](https://www.law.cornell.edu/cfr/text/45/164.514)). GDPR Recital 26 tests "all the means reasonably likely to be used" to identify a person. NIST SP 800-188 speaks of standards "with measurable performance levels" and names none (abstract read only). The 0.99 gate is this project's own bar.
+
+**The one published bar for "acceptable"** comes from Ferrández and others (2012), as quoted by Steinkamp and others (2020): recall of 95 percent and precision of 80 percent for patient names and social security numbers, and recall of 85 percent and precision of 70 percent for other identifier types. The 2012 paper itself was not opened.
+
+| Reference point | Recall | Precision | How it was measured |
+|---|---|---|---|
+| **This PoC, first runs**, identifier categories in the HIPAA list | 0.855 | 0.948 (all labels) | Recall: span, caught when half is covered. Precision: token level, lower bound. Synthetic data |
+| **This PoC, with the second scan**, same categories | 0.970 | 0.864 (all labels) | Same |
+| This PoC, names: first runs, then second scan | 0.876, then 0.985 | not measured per type | Same |
+| Best system, i2b2/UTHealth 2014 challenge, HIPAA identifiers ([Stubbs and others, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4989908/)) | 0.939 | 0.976 | Entity level, exact span and type. 1,304 real clinical records |
+| Same system, same challenge | 0.963 | 0.989 | Token level |
+| Neural model on i2b2 2014 ([Dernoncourt and others, 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC7787254)) | 0.974 | 0.983 | Token level, HIPAA types |
+| Philter on 2,000 UCSF notes ([Norgeot and others, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7156708)) | 0.995 | 0.783 | Word level. Built to put recall first |
+| Rule-based software on nursing notes, test set ([Neamatullah and others, 2008](https://pmc.ncbi.nlm.nih.gov/articles/PMC2526997)) | 0.943 | not measured | Per identifier instance |
+| One clinician removing identifiers by hand (same paper) | 0.81, range 0.63 to 0.94 | | Against a gold standard |
+| Two clinicians; three clinicians (same paper) | 0.94; 0.98 | | Same |
+| Amazon Comprehend Medical, names only ([Xiao and others, 2023](https://arxiv.org/abs/2305.11348), preprint) | 0.925 | 0.923 | 16,000 synthetic notes |
+| Azure PII and Google Cloud DLP, names only (same preprint) | 0.960 and 0.869 | 0.664 and 0.609 | Same |
+
+What this says about the PoC numbers:
+
+- **Against the published bar, the second scan passes and the first runs do not.** With the second scan, names are at 0.985 and SSNs at 0.986, above 95 percent, and every other identifier category is at 0.90 or higher, above 85 percent. Overall precision of 0.864 is above 80 percent, though precision was not measured per type. Without the second scan, names are at 0.876 and medical record numbers at 0.042.
+- **0.970 is in the range of the best published research systems** (0.94 to 0.97 on real clinical text) and above one clinician working by hand (0.81).
+- **The 0.99 gate is stricter than almost everything published.** Only Philter reports recall above 0.99, and it gives up precision to get there (0.78). Three clinicians together reached 0.98.
+- **Precision of 0.864 is below the research systems** (0.98) and above the recall-first tools (0.78). It is a lower bound here.
+
+These comparisons are loose, for four reasons. The PoC data are synthetic, and synthetic text is usually easier than real records. The published figures are for clinical notes, not support tickets or business documents. Matching rules differ: the PoC's half-coverage rule is more lenient than exact entity matching and closer to token-level scoring. And the label sets differ, so "HIPAA categories" here is a mapping from the PoC's labels made for this report. No published baseline was found for the two datasets used here (Nemotron-PII and Gretel), and no independent evaluation of Presidio was found.
+
+The published figures were read from the linked pages on 2026-11-22 and were not checked against the papers' PDFs.
+
+### Recall by identifier category, three runs pooled
+
+| Category | Truth spans | First runs | With the second scan |
+|---|---|---|---|
+| Names | 12,741 | 0.876 | 0.985 |
+| Geographic, below state | 3,087 | 0.940 | 0.980 |
+| Dates | 8,711 | 0.833 | 0.916 |
+| Phone and fax | 1,972 | 0.998 | 0.998 |
+| Email | 3,092 | 0.996 | 0.996 |
+| Social security number | 209 | 0.981 | 0.986 |
+| Medical record number | 240 | 0.042 | 0.983 |
+| Health plan number | 216 | 0.116 | 0.903 |
+| Account numbers | 1,468 | 0.954 | 0.997 |
+| Certificate or license | 490 | 0.831 | 0.988 |
+| Vehicle and device identifiers | 582 | 0.825 | 0.976 |
+| URL and IP address | 1,695 | 0.998 | 1.000 |
+| Biometric identifier | 379 | 0.206 | 0.995 |
+| Other unique identifiers | 2,602 | 0.534 | 0.976 |
+| **All of the above** | 37,484 | **0.855** | **0.970** |
+
+Company names, sensitive attributes, passwords and other secrets, age, state and country are outside these categories; they are in the all-label figures earlier in this report.
+
 ## Recommendation
 
 1. **Use the Comprehend second scan for the PoC.** It is one setting, it is measured on AWS, and at PoC volumes the extra cost is a few dollars.
