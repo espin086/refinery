@@ -338,6 +338,43 @@ The knowledgator card does not state its training data, so the same question is 
 - Precision is a lower bound, as elsewhere in this report.
 - `openai/privacy-filter` and other models found in the search were not tested.
 
+## The open-model step on AWS
+
+The second-opinion strategy from the local test was then built into the pipeline (issue #27) and all three files were cleaned again on AWS with `ner = comprehend+entities+gliner`. The cleaning function ran from a container image carrying `knowledgator/gliner-pii-base-v1.0` at a pinned revision.
+
+| Measure, three runs pooled, 5,345 scored records | First runs | Two Comprehend scans | With the open-model second opinion |
+|---|---|---|---|
+| Span recall | 0.798 | 0.944 | 0.938 |
+| Precision (lower bound) | 0.948 | 0.864 | 0.898 |
+| Token recall | 0.764 | 0.913 | 0.908 |
+| F1 | 0.846 | 0.888 | 0.903 |
+| Accuracy | 0.978 | 0.982 | 0.984 |
+| Missed tokens | 14,877 | 5,461 | 5,812 |
+| Wrong replacements | 2,658 | 9,062 | 6,508 |
+
+| File | Span recall, two scans | Span recall, with the model | Precision, two scans | Precision, with the model | Result |
+|---|---|---|---|---|---|
+| `recall-set.jsonl` | 0.954 | 0.967 | 0.894 | 0.928 | held |
+| `supplier-a.jsonl` | 0.935 | 0.920 | 0.841 | 0.876 | held |
+| `supplier-b.jsonl` | 0.941 | 0.926 | 0.859 | 0.891 | held |
+
+Runs: `run_01M81V74SG9B4YK09BQDP8PKYX`, `run_01M81XBCCGFTJ7D0P7X9YV7ZHB`, `run_01M81YJM80HFHCS1BNTWRT4J45`. Every Step Functions execution succeeded.
+
+- **The model took back 28 percent of the wrong replacements** (9,062 to 6,508) for 0.6 points of span recall. F1 is the highest of the three versions.
+- **On business documents both measures rose.** On support tickets precision rose and recall fell by about 1.5 points.
+- **The AWS result matches the local replay** (F1 0.903 against 0.905 on the sample), as it did for the second scan.
+- **Sensitive attributes are now caught:** race and ethnicity misses fell from 202 to 18 of 208, religious belief from 112 to 25 of 165, sexuality from 81 to 25, political view from 130 to 71 of 152.
+- **Gretel `date` misses rose from 711 to 1,266.** The model does not agree that phrases such as "today" are dates, so the cross-check drops them. That lowers the recall figure and is the correct behavior.
+- **The canary is still replaced** in 1,557 of 1,662 and 1,657 of 1,678 scored records (issue #24).
+
+What it took to run on AWS:
+
+- **A container image.** The model and its libraries are 3.5 GB; the default torch wheel made it 11.4 GB, over Lambda's 10 GB limit, until the CPU build was used.
+- **Small shards and low concurrency.** The model takes about 3 seconds a record on Lambda. Shards were cut to about 100 records (150,000 bytes) and the pipeline's concurrency set to 6, because this account allows 10 concurrent executions and the first attempt was throttled until its retries ran out.
+- **Memory at the ceiling.** A new account caps a function at 3,008 MB. The first support-ticket run was killed for memory; after the model's input pieces were bounded by characters, shards finished at 2.8 to 3.0 GB. A higher account limit would remove the risk.
+- **Time.** About 20 minutes for the 2,000-record file and about 12 to 15 minutes for each ticket file at that concurrency.
+- **Cost.** Both Comprehend charges still apply (about USD 17.45 for the pool). The model adds Lambda compute and no per-character fee; the Lambda cost was not measured from a bill.
+
 ## Who uses Comprehend for this
 
 These are organizations named in public AWS pages as Comprehend users, read on 2026-11-22. They show that the service is used for redaction in production elsewhere. They say nothing about its accuracy, and none of them publishes recall or precision.
@@ -367,7 +404,7 @@ These are organizations named in public AWS pages as Comprehend users, read on 2
 1. **Use the Comprehend second scan for the PoC.** It is one setting, it is measured on AWS, and at PoC volumes the extra cost is a few dollars.
 2. **Keep it off by default.** The cost doubles at every volume, and the precision loss means more real text is replaced; a supplier with little organization or identifier content gains little.
 3. **Fix the check set and decide on sensitive attributes next.** Those two account for most of what is still missed and cost nothing to run.
-4. **For precision, an open GLiNER model is a better next step than Presidio.** Used as a second opinion on the entity scan it raised precision from 0.860 to 0.907 in the local test. Confirm the model's training data with its publisher and measure it on data from a source it has not seen before building the container function it needs.
+4. **For precision, use the open-model second opinion.** It is built (issue #27) and on AWS it raised precision from 0.864 to 0.898 and F1 from 0.888 to 0.903. Before relying on it, confirm the model's training data with its publisher, measure it on data from a source it has not seen, and get the account's Lambda memory limit raised.
 5. **Settle the canary (issue #24) first** if the clean-zone canary check matters for the PoC report.
 
 ## Limits
