@@ -9,7 +9,7 @@ The first PoC cleaning runs were held at a recall of 0.77 to 0.81 against a gate
 ## Summary
 
 - **A second scan with Comprehend entity detection lifts recall from 0.798 to 0.944** across the three PoC files, measured on AWS. Precision falls from 0.948 to 0.864 and F1 rises from 0.846 to 0.888.
-- **It doubles the detection cost.** The second call is billed per character like the first: about USD 7.74 more for the 7.74 million characters of the PoC pool, if entity detection is priced like PII detection (see Cost).
+- **It doubles the detection cost.** The second call is billed like the first: about USD 8.73 more for the PoC pool, if entity detection is priced like PII detection (see Cost).
 - **Presidio scored lower on both measures** in the offline test: recall 0.901 and precision 0.752 with its named-entity types. It has no per-character fee, but it cannot ship in the current zip-packaged functions.
 - **All three reruns are still held.** 0.93 to 0.95 is below 0.99. What remains is mostly truth labels that are not personal data, and sensitive attributes such as race and religion.
 - **The canary problem got worse.** The second scan replaces the tenant-isolation canary in nearly every record (issue #24).
@@ -95,15 +95,18 @@ With the second scan the canary token is replaced in 1,658 of 1,662 scored recor
 
 Comprehend bills per unit of 100 characters with a minimum of 3 units per request. The AWS pricing page gives USD 0.0001 per unit in its PII example (read 2026-11-22). The page's rate table for entity recognition did not load when read, so the entity price below assumes the same rate and is unverified. No AWS bill was checked. The pricing page also lists a free tier of 50,000 units per API per month for an account's first 12 months, which may reduce what this account is actually charged.
 
-| Item | Characters | Cost at USD 0.0001 per unit |
-|---|---|---|
-| PII detection alone, full pool (the first runs) | 7,744,860 | about USD 7.74 |
-| Second scan, full pool (added by the rerun) | 7,744,860 | about USD 7.74 |
-| PII detection plus second scan, full pool | | about USD 15.49 |
-| Step 1 offline entity scan, scored records only (61,840 units) | 5,911,341 | about USD 6.18 |
+The pipeline sends each text of a record as its own request, so the pool's 7,882 records are 10,382 requests. Many of the Bitext texts are shorter than 300 characters and are billed at the 3-unit minimum, so the pool is 87,261 units per scan, not the 77,449 that its 7,744,860 characters alone would give. Earlier figures in this project that divided characters by 100 (about USD 7.74 per scan) were 11 percent low.
 
-- **Per million characters:** about USD 1.00 for PII detection alone, about USD 2.00 with the second scan.
-- **What the extra dollar buys:** 14.6 points of span recall and 9,416 fewer missed tokens on this pool, for 6,404 more wrong replacements.
+| Item | Units | Cost at USD 0.0001 per unit |
+|---|---|---|
+| PII detection alone, full pool (the first runs) | 87,261 | about USD 8.73 |
+| Second scan, full pool (added by the rerun) | 87,261 | about USD 8.73 |
+| PII detection plus second scan, full pool | 174,522 | about USD 17.45 |
+| Step 1 offline entity scan, scored records only | 61,840 | about USD 6.18 |
+| Document screen, full pool, at USD 0.000002 per unit | 87,261 | about USD 0.17 |
+
+- **Per million characters of this pool:** about USD 1.13 for PII detection alone, about USD 2.25 with the second scan.
+- **What the extra charge buys:** 14.6 points of span recall and 9,416 fewer missed tokens on this pool, for 6,404 more wrong replacements.
 - **Presidio:** no per-character fee. The offline pass took 95 seconds of laptop CPU for 5.9 million characters. Running it in the pipeline needs a container-image function, because the model (about 400 MB) does not fit a zip package; that packaging work is the real cost and was not done.
 
 ## Can both scans run as one call to save money
@@ -120,11 +123,45 @@ Ways to lower the bill that do exist:
 | Option | Saving | Status |
 |---|---|---|
 | Free tier: 50,000 units (5 million characters) per API per month for an account's first 12 months | Covers most of a PoC-sized run for each of the two calls | On the pricing page; not checked against a bill |
-| Screen with `ContainsPiiEntities` first and run full PII detection only on documents it flags | The pricing page's example prices it at USD 0.000002 per unit, one fiftieth of PII detection | Untested. A document the screen misses is never scanned, so its recall must be measured first. It does not apply to the second scan |
+| Screen with `ContainsPiiEntities` first and run full PII detection only on documents it flags | The pricing page's example prices it at USD 0.000002 per unit, one fiftieth of PII detection | Tested below. It saves 14 percent at best and is unsafe as the only gate |
 | Run the second scan only for dataset types that need it | The whole second charge for the others | The gain was 18.0 points on business documents and 12.6 to 13.1 on support tickets |
 | Replace the second call with rules for identifier formats and an open-source detector for organizations | The whole second charge | Not built. Offline, the "other" identifiers were 5.4 of the 14.7 recall points; organizations, people, locations and dates were the rest |
 
-24 percent of the pool's characters are in records with no truth labels (the Bitext support templates). Whether those hold personal data was not measured; if they hold little, the screen in row two would pay for itself there.
+
+## The document screen, tested
+
+`ContainsPiiEntities` answers one question per document: which PII types does it contain. It costs one fiftieth of PII detection, so the idea is to screen every text and pay for full detection only where the screen says there is something to find. It was run over all 10,382 texts of the pool for about USD 0.17, and the result was replayed against the cached detections.
+
+**The screen misses too much to be a gate.**
+
+| Scored records | Records with labeled personal data | Not flagged by the screen | Share of truth spans in records it did not flag |
+|---|---|---|---|
+| All | 5,314 | 694 (13.1%) | 9.3% |
+| Nemotron | 3,666 | 436 (11.9%) | 9.8% |
+| Gretel | 1,648 | 258 (15.7%) | 8.4% |
+
+**Where it saves money, the answer is unknown.** The screen flags 88 percent of Nemotron texts and 84 percent of Gretel texts, so there is little to skip. It flags only 22 percent of the 5,000 Bitext texts, which is where the saving would come from, but those have no truth labels, so what would be lost by skipping them cannot be measured here.
+
+**Five ways to combine the screen with the two scans**, scored on the 5,345 labeled records, with list-price cost for the whole pool:
+
+| Strategy | Span recall | Precision | F1 | Cost |
+|---|---|---|---|---|
+| 1. PII scan only (the first runs) | 0.798 | 0.948 | 0.846 | USD 8.73 |
+| 2. PII scan and entity scan on everything (the reruns) | 0.945 | 0.863 | 0.890 | USD 17.45 |
+| 3. Screen, then both scans on flagged texts only | 0.862 | 0.868 | 0.849 | USD 12.27 |
+| 4. Screen, PII scan on flagged texts only, entity scan on everything | 0.940 | 0.863 | 0.889 | USD 14.95 |
+| 5. PII scan on everything, screen, entity scan on flagged texts only | 0.930 | 0.873 | 0.887 | USD 14.95 |
+| 6. Entity scan only, no PII scan | 0.872 | 0.865 | 0.868 | USD 8.73 |
+
+- **The screen does not raise any score.** It can only remove detections, so the best it can do is hold recall while cutting cost.
+- **Strategy 4 is the only sensible use:** it gives up half a recall point to save USD 2.50, or 14 percent. Nearly all of that saving is on Bitext texts whose loss is unmeasured.
+- **Strategy 3 is not safe.** Skipping both scans where the screen is silent drops recall by eight points.
+- **Strategy 6 is a finding in its own right.** For the price of the PII scan alone, the entity scan alone reaches 0.872 against 0.798. It is a floor, because this replay also drops the repo's own rules for those records. Precision is eight points lower.
+- **The screen cannot check cleaned output either.** The pipeline replaces values with realistic fakes, and the screen would flag those as personal data.
+
+Strategies 3 to 6 are replays on cached detections, not AWS runs. In a record the screen does not flag, the replay drops everything the first run replaced, including what the repo's own rules found, so the figures for 3, 4 and 6 are slightly pessimistic.
+
+**Decision:** the screen is not added to the pipeline. At PoC volume it saves cents, and at production volume its 13 percent miss rate would have to be re-measured on real data before any text is skipped on its word.
 
 ## What else in Comprehend could raise the score
 
@@ -217,6 +254,30 @@ What the newer work adds:
 | **All of the above** | 37,484 | **0.855** | **0.970** |
 
 Company names, sensitive attributes, passwords and other secrets, age, state and country are outside these categories; they are in the all-label figures earlier in this report.
+
+## Who uses Comprehend for this
+
+These are organizations named in public AWS pages as Comprehend users, read on 2026-11-22. They show that the service is used for redaction in production elsewhere. They say nothing about its accuracy, and none of them publishes recall or precision.
+
+**PII detection or redaction**
+
+| Organization | Use | Source |
+|---|---|---|
+| Reveal's Logikcull (legal e-discovery) | Detects and redacts PII in legal documents, screening with `ContainsPiiEntities` and then calling `DetectPiiEntities` | [AWS Machine Learning Blog, 1 Nov 2023](https://aws.amazon.com/blogs/machine-learning/how-reveals-logikcull-used-amazon-comprehend-to-detect-and-redact-pii-from-legal-documents-at-scale/), written by three Logikcull engineers |
+| The Very Group (UK retailer) | Redacts PII from application logs before they are indexed | [AWS Machine Learning Blog, 12 Jan 2023](https://aws.amazon.com/blogs/machine-learning/redacting-pii-data-at-the-very-group-with-amazon-comprehend/), a guest post by its principal platform engineer |
+| TeraDact Solutions (information-sharing software) | PII redaction added to its tokenization system | [AWS launch post, 17 Sep 2020](https://aws.amazon.com/blogs/machine-learning/detecting-and-redacting-pii-using-amazon-comprehend/), a quote from its CEO in AWS marketing copy |
+| Siemens | Names anonymized in survey responses before analysis | [AWS Comprehend customers page](https://aws.amazon.com/comprehend/customers/), undated marketing copy |
+
+**Entity detection, the feature the second scan uses**
+
+| Organization | Use | Source |
+|---|---|---|
+| FINRA (US financial regulator) | Extracts people and organizations from documents and matches them to its records | AWS Comprehend customers page, undated marketing copy |
+| LexisNexis | Custom entity recognition for judges and attorneys across more than 200 million documents | Same page |
+
+- **Logikcull uses the same screen-then-detect pattern tested above,** on legal documents. Their post does not report what the screen misses.
+- **No named customer was found using Comprehend PII detection in finance, healthcare or insurance,** and none for Comprehend Medical.
+- **Two of the four PII examples are engineering write-ups** by the customer's own staff; the other two are AWS marketing copy.
 
 ## Recommendation
 
