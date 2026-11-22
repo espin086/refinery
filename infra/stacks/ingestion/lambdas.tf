@@ -138,6 +138,17 @@ resource "aws_lambda_permission" "link_broker_url" {
   function_url_auth_type = "NONE"
 }
 
+# Lambda requires both permissions for a function URL: without this one every call is
+# answered 403 before the handler runs (issue #20). The condition limits the grant to calls
+# that arrive through the URL, so nobody can invoke the function directly.
+resource "aws_lambda_permission" "link_broker_url_invoke" {
+  statement_id             = "AllowPublicInvokeViaFunctionUrl"
+  action                   = "lambda:InvokeFunction"
+  function_name            = module.link_broker.name
+  principal                = "*"
+  invoked_via_function_url = true
+}
+
 resource "aws_lambda_event_source_mapping" "intake" {
   event_source_arn = aws_sqs_queue.intake.arn
   function_name    = module.fn["start-run"].arn

@@ -6,7 +6,6 @@ import random
 import re
 from typing import Any
 
-from refinery.aws.control import Control
 from refinery.aws.storage import Storage
 from refinery.aws.tenant import session_for
 from refinery.core import recall, runstate
@@ -55,7 +54,7 @@ def collect_originals(storage: Storage, sid: str, rid: str, dt: Any) -> list[str
 def handler(event: Any, context: Any = None) -> dict[str, Any]:
     settings = c.settings()
     sid, rid, dtype = c.ctx_ids(event)
-    control = Control(settings)
+    control = c.tenant_control(sid, rid, settings)
     run = control.get_run(sid, rid)
     if run is not None and run.status in _BAD_STATES:
         c.log("gate.refused", supplier_id=sid, run_id=rid, status=run.status)

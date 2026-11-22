@@ -223,3 +223,16 @@ def test_ingest_file_is_the_operator_path(ctx, stack, tmp_path):
     assert res["files"] == 1
     with pytest.raises(Refused, match="not found"):
         intake.ingest_file(ctx, tmp_path / "nope", stack["sid"], "support-tickets")
+
+
+def test_a_403_from_the_function_url_is_not_reported_as_a_bad_link(monkeypatch):
+    # Issue #20: AWS answered 403 before the handler ran; the client blamed the link.
+    import urllib.error
+
+    def forbidden(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", None, None)
+
+    monkeypatch.setattr(intake.urllib.request, "urlopen", forbidden)
+    with pytest.raises(intake.UploadError, match="HTTP 403") as e:
+        intake._call("POST", "https://example.invalid/u/x/start", {"name": "a", "size": 1})
+    assert "rejected" not in str(e.value)

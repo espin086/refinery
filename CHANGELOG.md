@@ -21,6 +21,10 @@ PyPI publishes that version (see `docs/RELEASING.md`).
 
 - Every pull request closes a GitHub issue. PR gate 5 checks GitHub's `closingIssuesReferences`, and a `pr-issue-link` hook stops Claude Code and Codex from opening an unlinked PR. Planning PRs close a `Plan:` sub-issue (#7).
 
+### Fixed
+
+- The pipeline now runs on a real AWS account. Upload links answered HTTP 403 because the link service's function URL lacked the `lambda:InvokeFunction` permission, and every pipeline function was denied the supplier's records because it read them with its own credentials. Functions now read supplier records through the per-supplier data role, as the tenant-isolation design requires. A failed upload reports the HTTP status, and the link service logs the AWS error code. The ingestion stack needs AWS provider 6.73 or later; run `refinery infra up ingestion` to apply (#20).
+
 ## [0.1.0] - 2026-09-16
 
 ### Added

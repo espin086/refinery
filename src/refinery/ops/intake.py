@@ -141,7 +141,17 @@ def _call(
             with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310
                 return cast(dict[str, Any], json.loads(r.read() or b"{}"))
         except urllib.error.HTTPError as e:
-            raise UploadError("the link was rejected (expired, used or revoked?)") from e
+            if e.code == 404:
+                # The link service answers 404 for every refusal, so a caller learns nothing
+                # about why. The operator reads the cause in the link-broker log.
+                raise UploadError(
+                    "the link was rejected (HTTP 404): expired, used or revoked, or the link "
+                    "service failed; its log names the cause"
+                ) from e
+            raise UploadError(
+                f"the link service answered HTTP {e.code}; the request did not reach the "
+                "link checks (function URL permissions or deployment)"
+            ) from e
         except (urllib.error.URLError, TimeoutError) as e:
             last = e
             time.sleep(0.5 * (attempt + 1))

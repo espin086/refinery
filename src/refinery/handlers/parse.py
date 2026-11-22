@@ -10,7 +10,6 @@ import time
 from collections.abc import Iterator
 from typing import Any, cast
 
-from refinery.aws.control import Control
 from refinery.aws.storage import Storage
 from refinery.aws.tenant import session_for
 from refinery.core import sharding, sizing
@@ -119,7 +118,7 @@ def handler(event: Any, context: Any = None) -> dict[str, Any]:
     t0 = time.time()
     settings = c.settings()
     sid, rid, dtype = c.ctx_ids(event)
-    control = Control(settings)
+    control = c.tenant_control(sid, rid, settings)
     grant = control.active_grant(sid, USE, c.today())
     if grant is None:
         run = control.get_run(sid, rid)

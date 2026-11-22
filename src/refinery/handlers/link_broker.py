@@ -127,8 +127,11 @@ class Broker:
     def _upload_storage(self, t: dict[str, Any]) -> Storage:
         return Storage(self.settings, session_for(t["supplier_id"], t["run_id"], self.settings))
 
+    def _tenant_control(self, t: dict[str, Any]) -> Control:
+        return c.tenant_control(t["supplier_id"], t["run_id"], self.settings)
+
     def _kms(self, t: dict[str, Any]) -> str:
-        sup = self.control.get_supplier(t["supplier_id"])
+        sup = self._tenant_control(t).get_supplier(t["supplier_id"])
         if not sup:
             raise NotFoundError
         return cast(str, sup["kms_key_arn"])
@@ -229,7 +232,7 @@ class Broker:
             {"files": clean},
             kms,
         )
-        self.control.audit(
+        self._tenant_control(t).audit(
             t["supplier_id"],
             "upload-finished",
             "link_broker",
@@ -315,5 +318,5 @@ def handler(event: Any, context: Any = None) -> dict[str, Any]:
     except NotFoundError:
         pass
     except Exception as e:
-        c.log("link_broker.error", error=type(e).__name__, route=path.split("/")[1:2])
+        c.log("link_broker.error", **c.error_fields(e), route=path.split("/")[1:2])
     return _not_found()

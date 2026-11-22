@@ -7,7 +7,6 @@ from collections.abc import Callable
 from typing import Any
 
 from refinery.aws.comprehend import ComprehendDetector
-from refinery.aws.control import Control
 from refinery.aws.keys_kms import decrypt_secret
 from refinery.aws.storage import Storage
 from refinery.aws.tenant import session_for
@@ -96,7 +95,7 @@ def handler(event: Any, context: Any = None) -> dict[str, Any]:
     dt = registry.get(dtype)
     session = session_for(sid, rid, settings)
     storage = Storage(settings, session)
-    control = Control(settings)
+    control = c.tenant_control(sid, rid, settings)
     sup = control.get_supplier(sid)
     if sup is None:
         raise LookupError("unknown supplier")
