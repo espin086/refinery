@@ -6,7 +6,7 @@
 
 The model products in [ADR 0022](decisions/0022-four-products-one-rights-chain.md) assume that a business gains from training a model on its own cleaned and labeled records. A buyer has cheaper alternatives: prompt a frontier model, put its history in a vector database, or pay people to label. This note puts all of them on the same 3,080 held-out records so the value of training, and of the labeled data behind it, can be read off one table.
 
-**In one line:** labeled data is what buys accuracy. Every method that used the 10,003 labeled training records reached 81 to 94 percent; the best method without them reached 82 percent at about USD 5,550 per million labels. With that many labels, a well-chosen embedding model with nearest-neighbour search matches a fine-tuned classifier, so training a model is not the only way to cash in on clean labels.
+**In one line:** labeled data is what buys accuracy. Every method that used the 10,003 labeled training records reached 81 to 94 percent, and training added 18 to 42 points to each open model; the best method without them reached 82 percent at about USD 5,550 per million labels. With that many labels, a well-chosen embedding model with nearest-neighbour search matches a fine-tuned classifier, so training a model is not the only way to cash in on clean labels.
 
 ## Setup
 
@@ -22,12 +22,12 @@ The model products in [ADR 0022](decisions/0022-four-products-one-rights-chain.m
 |---|---|---|---|---|
 | ModernBERT-base | 0.757 (5 nearest neighbours on raw embeddings) | **0.936** (fine-tuned, 3 epochs) | +17.9 points | laptop CPU, 33 s |
 | Gemma 4 E4B, 4-bit | 0.621 (81 invalid answers) | 0.814 (LoRA rank 8, 2,400 iterations; 97 invalid) | +19.3 points | laptop GPU, 23 to 86 min |
-| Laya 0.5.2, 0.8B reader | 0.456 (500-record sample) | full run in progress; 0.65 on a 20-record smoke test after 400 examples, against 0.50 untrained on the same 20 | pending | laptop CPU or GPU |
+| Laya 0.5.2, 0.8B reader | 0.456 (500-record sample) | **0.876** (learned from all 10,003 labels in 3 h 25 min on the laptop GPU; no weights changed) | +42.0 points | laptop GPU, 29 min |
 | bge-base-en-v1.5 + nearest neighbours (vector-search stand-in) | **0.939** with k = 5 (0.931 with k = 1) | 0.930 with a logistic layer on the frozen embeddings | none needed | laptop CPU, 5 min to embed 13,083 records |
 | Claude Haiku 5.5 | 0.711 (83 invalid) | not trained | | USD 0.28 |
 | Claude Sonnet 5.5 | 0.821 (38 invalid) | not trained | | USD 17.10 |
 
-Macro F1 tracks accuracy within 0.01 for every full-set run. Each figure is one run.
+Macro F1 tracks accuracy within 0.01 for every full-set run. Each figure is one run. Laya's trained score matches its authors' reported 0.875 on Banking77 with a 4B reader after 4,928 rows (self-reported, [Laya README and preprint](https://doi.org/10.20944/preprints202611.0781.v1)); here the default 0.8B reader learned from all 10,003. Laya also returns a calibrated probability, an abstain flag and a review route with every answer, which the other open models do not; those were not scored here.
 
 **Cost per million labels at the measured token use** (about 1,350 input tokens a record, because the prompt lists all 77 labels; ADR 0025 assumed 650): Haiku about USD 90, Sonnet about USD 5,550, list price, on demand, no batch discount. Batch pricing halves both; caching the label list would cut more.
 

@@ -137,7 +137,7 @@ in the local trial logs (`refinery-trial-logs/bakeoff/runs/`), not in the repo.
 |---|---|---|---|
 | ModernBERT-base | 0.757 (5 nearest neighbours, raw embeddings) | **0.936** (fine-tuned, 3 epochs, 1,566 s) | 92 records a second, CPU |
 | Gemma 4 E4B (4-bit), LoRA rank 8 on 16 layers, 2,400 iterations, batch 4, lr 1e-4 | 0.621 | **0.814** (about 1 h 43 min; final validation loss 0.062) | 0.6 untrained, 2.27 tuned, records a second |
-| Laya 0.5.2, 0.8B reader | 0.456 (500-record sample) | full run in progress | 0.44 records a second, CPU |
+| Laya 0.5.2, 0.8B reader | 0.456 (500-record sample) | **0.876** (learned from all 10,003 labels in 3 h 25 min, laptop GPU) | 0.44 untrained (CPU), 1.78 learned (GPU), records a second |
 | bge-base-en-v1.5 + 5 nearest neighbours (vector-search stand-in) | **0.939** | not needed | CPU, 5 min to embed |
 | Claude Haiku 5.5, zero-shot | 0.711 | | USD 0.28 for 3,080 records |
 | Claude Sonnet 5.5, zero-shot | 0.821 | | USD 17.10 for 3,080 records |
