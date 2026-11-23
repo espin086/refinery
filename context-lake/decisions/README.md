@@ -36,5 +36,6 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0022](0022-four-products-one-rights-chain.md) | Four products over one rights chain: clean data, labeled data, model weights, hosted models (supersedes the scope statement in 0008) | proposed |
 | [0023](0023-rights-ledger.md) | A rights ledger: channel rights in, licenses out, and a check derived from lineage | proposed |
 | [0024](0024-selling-and-hosting-models.md) | Selling model weights and hosted model access; paid hosting as the one exception to zero idle cost | proposed |
+| [0028](0028-human-labeling-after-the-clouds-left.md) | Human labeling after AWS, Google Cloud and Azure stopped selling it: self-hosted Label Studio in our account, labelers under contract, labeling as an investment | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).

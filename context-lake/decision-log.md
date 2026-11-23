@@ -7,6 +7,8 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 64 | 2026-11-22 | Human labels are treated as an investment: the fixed audit repays itself through the labeled-tier price, the classifier it trains and a gold set reused across archives | Owner asked, plan proposes | [ADR 0028](decisions/0028-human-labeling-after-the-clouds-left.md) |
+| 63 | 2026-11-22 | Human labeling moves off Ground Truth to a self-hosted Label Studio in the clean-zone account; labelers from a contracted company sign in to it; the public crowd tier is removed | Owner asked, plan proposes | [ADR 0028](decisions/0028-human-labeling-after-the-clouds-left.md) |
 | 53 | 2026-11-21 | The supplier approves only its cleaned data; we approve a model's release, and the approval is recorded | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
 | 52 | 2026-11-21 | Labeled data is its own channel with its own revenue share, separate from clean data, because labeling is value we add | Owner | [ADR 0023](decisions/0023-rights-ledger.md) |
 | 51 | 2026-11-21 | Hosted models run on Fireworks because it is cheapest, behind our own endpoint in our AWS account; buyers see only Refinery, and a model can be sold back to the supplier whose data trained it | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
@@ -70,6 +72,7 @@ options.
 | Whether to sell datasets that pool several suppliers | Owner and co-founders |
 | Link broker limits: link lifetime for the slowest download, and whether a web firewall is needed | Tasks 3.4 and 6.3 |
 | Counsel's answers on the rights chain and data broker registration | Privacy lawyer |
+| Whether de-identified data cleaned with a destroyed mapping is outside the California Delete Act, which license clause meets the CCPA recipient duty, and how EDPS v SRB applies to a model developer as buyer | Counsel, before the first sale ([research note](2026-11-22-anonymization-liability-and-proof.md)) |
 | Whether model weights are a derivative of the training data, what a supplier may revoke after weights are delivered, and liability for a hosted model's output | Counsel, before a real grant uses a model channel |
 | Open questions in change 0004's design (default wind-down, pricing a supplier's purchase of its own model) | Owner |
 | How buyer contracts describe subprocessors without naming the host, and whether Fireworks' terms allow reselling under our name | Counsel, before the first hosted sale |
