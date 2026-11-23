@@ -46,7 +46,7 @@ things. The third column is Refinery's position on 2026-11-22.
 
 | # | Proof | Expected evidence | Refinery today |
 |---|---|---|---|
-| 1 | **Direct identifiers are found** | Recall and precision per type, on labeled test sets, with the method written down | Have: recall 0.866 and precision 0.941 for the chosen setting ([methodology report](../docs/reports/2026-11-22-pii-redaction-methodology.md)). Gap: the 0.99 bar is not met; the gate records instead of holding |
+| 1 | **Direct identifiers are found** | Recall and precision per type, on labeled test sets, with the method written down | Have: recall 0.843 and precision 0.930 for the chosen setting, leaving out Nemotron train records (0.866 and 0.941 over all scored records) ([methodology report](../docs/reports/2026-11-22-pii-redaction-methodology.md)). Gap: the 0.99 bar is not met; the gate records instead of holding |
 | 2 | **What is left cannot single a person out, link records or support inference** | A risk assessment of quasi-identifiers (job title plus city plus a rare event, a small company's only accountant), with a measured or argued risk level; a motivated-intruder test, including one run with an LLM | **Missing.** Nothing measures re-identification risk from what remains |
 | 3 | **The key is gone or out of the recipient's reach** | Mapping destroyed or held apart under access control; recipients cannot obtain it | **Gap now:** the per-supplier surrogate secret never expires. Planned fix: a run-scoped mapping destroyed after each run, in the consistent-surrogates plan that follows this note |
 | 4 | **Recipients are bound not to re-identify** | License terms forbidding re-identification and linkage, with audit and termination rights | Planned in the rights ledger ([ADR 0023](decisions/0023-rights-ledger.md)); clause not yet written |
@@ -61,7 +61,7 @@ identifiers. The memorization test in [ADR 0024](decisions/0024-selling-and-host
 - **Proof 2 is the largest gap**, and it is the one a buyer's counsel will ask about first. It needs
   its own change: a quasi-identifier inventory per dataset type, a re-identification test on the PoC
   data (including an LLM acting as the motivated intruder), and a stated risk threshold.
-- **Proof 3 is fixed by the consistent-surrogates plan**, which is why its run-scoped mapping matters legally, not only for data
+- **Proof 3 is fixed by the planned consistent-surrogates change** (not yet written), which is why its run-scoped mapping matters legally, not only for data
   quality: after SRB, a recipient who cannot reach the key has the strongest case that the data is not
   personal data for them.
 - **The outside review** is the evidence for proof 5 and the closest equivalent to

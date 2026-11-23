@@ -10,7 +10,7 @@ The brokerage plans to sell trained models and hosted model access, not only dat
 Where things stand on 2026-11-22:
 
 - **Cleaning is complete.** PII redaction runs on AWS with precision 0.930 and recall 0.843 on held-out labeled data ([methodology](../../docs/reports/2026-11-22-pii-redaction-methodology.md)).
-- **Training and evaluation code exists but has never run.** `refinery train run` fine-tunes Gemma 4 E4B with QLoRA on SageMaker spot ([ADR 0013](0013-gemma-fine-tuning-on-aws.md), runbook 06). `refinery eval run` scores a tuned model against Gemini and optionally Claude on Bedrock ([ADR 0018](0018-evaluation-frontier-comparison-and-cost-report.md), runbook 09).
+- **Training and evaluation code exists but has never run in the cloud.** A first local run on a laptop is recorded under "Early local measurements" below. `refinery train run` fine-tunes Gemma 4 E4B with QLoRA on SageMaker spot ([ADR 0013](0013-gemma-fine-tuning-on-aws.md), runbook 06). `refinery eval run` scores a tuned model against Gemini and optionally Claude on Bedrock ([ADR 0018](0018-evaluation-frontier-comparison-and-cost-report.md), runbook 09).
 - **No labeled business dataset has been chosen** beyond the PoC pool, whose labels are PII spans, not business decisions.
 - **Bedrock access is denied in the `poc` account** (new-account hold), so a Claude column through Bedrock cannot run today.
 
@@ -127,6 +127,28 @@ What follows:
 - **Fireworks** stays the host for models of 12 billion parameters and up, where an L4 is too small.
 - **Inferentia (`inf2`)** is a later cost step, once Gemma 4 is confirmed to compile.
 
+## Early local measurements (2026-11-23)
+
+Measured on one Apple laptop (MLX for Gemma, PyTorch on the CPU for the encoder), outside the Refinery
+pipeline, on the public Banking77 split: 10,003 training records, all 3,080 test records. Raw outputs are
+in the local trial logs (`refinery-trial-logs/bakeoff/runs/`), not in the repo.
+
+| Method | Accuracy | Macro F1 | Test records | Throughput | Training |
+|---|---|---|---|---|---|
+| ModernBERT-base, fine-tuned, 3 epochs | **0.936** | 0.936 | 3,080 | 92 records a second, CPU | 1,566 s |
+| Gemma 4 E4B (4-bit), LoRA rank 8 on 16 layers, 2,400 iterations, batch 4, lr 1e-4 | **0.814** | 0.824 | 3,080 | 2.27 records a second | about 1 h 43 min; final validation loss 0.062 |
+| Laya, zero-shot with the 77 label names | 0.456 | 0.425 | 500 (seeded sample) | 0.44 records a second | none |
+
+- **The encoder check in decision 4 is met in the encoder's favour:** it beats tuned Gemma by 12.2
+  points, not merely within 1. On this evidence the labeler product ships the encoder, and Gemma is
+  kept for work that needs generation.
+- **Gemma's errors include format failures:** 97 of 3,080 answers (3.1 percent) were not one of the 77
+  labels; accuracy on the remaining 2,983 is 0.841. Constrained decoding or a label-only output head
+  would remove that class of error. Hyperparameters were not searched.
+- **Not yet measured:** the Claude columns, the SageMaker pipeline path, and Bitext. These figures
+  are one run each and do not replace the pass thresholds' measurements.
+- Earlier smoke runs of base Gemma on 5 and 8 records are too small to report and are not used.
+
 ## Decision
 
 1. **The first business model is a labeler.** A chatbot follows on the same pipeline as phase 2.
@@ -137,7 +159,7 @@ What follows:
    - *Business case:* tuned Gemma comes within 1 accuracy point of the best Claude method, at under one tenth of Haiku 5.5's batch cost per million records, measured.
    - *Encoder check:* if the encoder matches Gemma within 1 point, the labeler product ships the encoder, and Gemma is kept for tasks that need generation.
 5. **Batch runs on SageMaker Batch Transform; the live API on a SageMaker real-time endpoint with one adapter per customer.** This amends ADR 0017 decision 5 and ADR 0024 decision 4 for models up to about 8 billion parameters. The live endpoint is an hourly-billed resource and falls under ADR 0024's exception: it exists only while a paid license covers it.
-6. **When a business has no labels,** labels come from the human-verified audit set ([ADR 0006](0006-labeling-on-aws-services.md)), topped up by Opus-generated labels that people spot-check. Claude-generated labels train a model only after counsel confirms Anthropic's terms allow it (open question below).
+6. **When a business has no labels,** labels come from the fixed human audit set ([ADR 0026](0026-economics-of-deidentification-and-labeling.md), labeled in the self-hosted tool of [ADR 0027](0027-human-labeling-after-the-clouds-left.md)), topped up by Opus-generated labels that people spot-check. Claude-generated labels train a model only after counsel confirms Anthropic's terms allow it (open question below).
 7. **Every model passes the release gate in ADR 0024,** memorization test included, before it is sold or hosted.
 
 ## Other things that add value

@@ -1,4 +1,4 @@
-# 0028. Human labeling after AWS, Google Cloud and Azure stopped selling it: a self-hosted open-source tool in our account, labelers under contract, and labeling treated as an investment
+# 0027. Human labeling after AWS, Google Cloud and Azure stopped selling it: a self-hosted open-source tool in our account, labelers under contract, and labeling treated as an investment
 
 **Status:** proposed · **Date:** 2026-11-22 · **Issue:** [#34: Human labeling rests on Ground Truth, which is closed to new customers, and nothing records what a de-identification seller must prove](https://github.com/espin086/refinery/issues/34)
 **Amends:** [ADR 0006](0006-labeling-on-aws-services.md) (Ground Truth as the labeling service) and
@@ -64,7 +64,7 @@ before the vendor's margin is known.
 
 ### 3. Is human labeling really a cost? It is spent like one and returns like an investment
 
-The fixed audit in ADR 0026 is 4,802 judgments per dataset, about USD 1,285 at USD 15 an hour. It
+The fixed audit in ADR 0026 is 4,802 judgments per dataset, about USD 920: USD 900 of labeler time at USD 15 an hour and about USD 17 of Fargate time. It
 buys three things:
 
 1. **The price of the labeled product.** Labeled data is a separate sales channel with its own revenue
@@ -73,17 +73,19 @@ buys three things:
 
    | Sale price of the archive | Price lift that repays the audit |
    |---|---|
-   | USD 10 thousand | 12.9% |
-   | USD 50 thousand | 2.6% |
-   | USD 100 thousand | 1.3% |
+   | USD 10 thousand | 9.2% |
+   | USD 50 thousand | 1.8% |
+   | USD 100 thousand | 0.9% |
 
    The premium a buyer pays for human-verified labels over model labels has no verified source (class
    A); the first priced offer for both tiers measures it.
 2. **A cheaper labeler.** Human labels are the training and test set for the small classifier in
    [ADR 0021](0021-pre-labels-classifier-models-vs-llms.md). If the classifier passes that ADR's
-   bake-off, it replaces a Flash-class LLM that costs about USD 493 per GB of archive. For one 10 GB
-   archive that is about USD 4,928 saved against USD 1,285 spent: repaid within the first archive of
-   that dataset type, then saved again on every later one.
+   bake-off, it replaces an LLM pre-labeler. Against a Flash-class model (about USD 493 per GB) one
+   10 GB archive saves about USD 4,928 against USD 920 spent: repaid within the first archive. Against
+   Claude Haiku 5.5 (about USD 65 per GB on demand, ADR 0025's price) it saves about USD 646 per 10 GB
+   archive, so the audit is repaid during the second archive of that dataset type, then saved again on
+   every later one.
 3. **A reusable gold set.** The audit set of one dataset type checks every later archive of that
    type, and checks the vendor's own accuracy, so its cost is spread over every archive sold. That is
    the economy of scale in labeling: the people cost is per dataset type, not per record.

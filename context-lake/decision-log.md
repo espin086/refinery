@@ -7,8 +7,8 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
-| 64 | 2026-11-22 | Human labels are treated as an investment: the fixed audit repays itself through the labeled-tier price, the classifier it trains and a gold set reused across archives | Owner asked, plan proposes | [ADR 0028](decisions/0028-human-labeling-after-the-clouds-left.md) |
-| 63 | 2026-11-22 | Human labeling moves off Ground Truth to a self-hosted Label Studio in the clean-zone account; labelers from a contracted company sign in to it; the public crowd tier is removed | Owner asked, plan proposes | [ADR 0028](decisions/0028-human-labeling-after-the-clouds-left.md) |
+| 61 | 2026-11-22 | Human labels are treated as an investment: the fixed audit repays itself through the labeled-tier price, the classifier it trains and a gold set reused across archives | Owner asked, plan proposes | [ADR 0027](decisions/0027-human-labeling-after-the-clouds-left.md) |
+| 60 | 2026-11-22 | Human labeling moves off Ground Truth to a self-hosted Label Studio in the clean-zone account; labelers from a contracted company sign in to it; the public crowd tier is removed | Owner asked, plan proposes | [ADR 0027](decisions/0027-human-labeling-after-the-clouds-left.md) |
 | 59 | 2026-11-22 | Human labeling is a fixed audit sample per dataset (2,401 records, two people each), bought from a vendor workforce; Mechanical Turk is closed and leaves the tiers | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
 | 58 | 2026-11-22 | De-identification stays in-house; it is not sold as a service until an outside review and three suppliers, and then as clean-room software in the customer's account | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
 | 57 | 2026-11-22 | Batch inference for small tuned models runs on SageMaker Batch Transform; a live API runs on a SageMaker real-time endpoint with one adapter per customer, only while a paid license covers it | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |

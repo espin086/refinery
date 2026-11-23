@@ -30,7 +30,7 @@ grow with records.
 
 A fixed audit sample does what the review is for, which is measuring label quality: 2,401 records
 estimate agreement within 2 points at 95 percent confidence (`n = 1.96² × 0.25 / 0.02²`), so two
-people each on that sample is 4,802 judgments, about **USD 1,285 per dataset at any size**. Records
+people each on that sample is 4,802 judgments, about **USD 920 per dataset at any size** (USD 900 of labeler time plus about USD 17 of Fargate time for the self-hosted labeling tool in [ADR 0027](0027-human-labeling-after-the-clouds-left.md); Ground Truth is closed to new customers, so its USD 0.08 per object no longer applies). Records
 below the confidence threshold are dropped from the labeled product or published at the
 model-labeled tier, not sent to people.
 
@@ -38,17 +38,24 @@ model-labeled tier, not sent to people.
 
 Gross margin before the supplier's revenue share, per archive:
 
-| Archive | Today's stack: Comprehend + open model, a Flash-class LLM pre-labels, fixed audit | Lean stack: open model only, small classifier pre-labels, fixed audit |
-|---|---|---|
-| 1 GB (1.0 million records) | cost USD 3.5 thousand; margin 65% at 10k, 97% at 100k | cost USD 2.0 thousand; 80% at 10k, 98% at 100k |
-| 10 GB (10 million records) | cost USD 12 thousand; **minus 22% at 10k**, 88% at 100k | cost USD 2.7 thousand; 74% at 10k, 97% at 100k |
-| 100 GB (100 million records) | cost USD 89 thousand; **minus 78% at 50k**, 11% at 100k | cost USD 9.6 thousand; 4% at 10k, 90% at 100k |
+| Archive | Today's stack, Flash-class LLM pre-labels | Today's stack, Claude Haiku 5.5 pre-labels | Lean stack: open model only, small classifier pre-labels |
+|---|---|---|---|
+| 1 GB (1.0 million records) | cost USD 3.1 thousand; margin 69% at 10k, 97% at 100k | cost USD 2.7 thousand; 73% at 10k, 97% at 100k | cost USD 1.6 thousand; 84% at 10k, 98% at 100k |
+| 10 GB (10 million records) | cost USD 11.6 thousand; **minus 16% at 10k**, 88% at 100k | cost USD 7.4 thousand; 26% at 10k, 93% at 100k | cost USD 2.3 thousand; 77% at 10k, 98% at 100k |
+| 100 GB (100 million records) | cost USD 88.6 thousand; **minus 77% at 50k**, 11% at 100k | cost USD 45.8 thousand; 8% at 50k, 54% at 100k | cost USD 9.2 thousand; 8% at 10k, 91% at 100k |
+
+Every column includes de-identification on Comprehend plus the open model (the lean column: open model
+only), the fixed audit at USD 920 and the owner's 6 hours. The Flash-class column prices pre-labels at
+about USD 493 per GB. The Haiku column uses ADR 0025's list price (USD 0.10 in and 0.50 out per million
+tokens, read 2026-11-22) at 546 input and 20 output tokens a record: about USD 65 per GB on demand, half
+that by batch. These figures adjust the first draft's totals for the two changes; they are not a full
+rerun of the cost model.
 
 The two choices:
 
 - **Pre-labels.** The Bedrock model in `prices.toml` (USD 3 and 15 per million tokens) costs
   USD 20 thousand for a 10 GB archive, more than all of de-identification. A Flash-class model costs a
-  quarter of that, and a small classifier ([ADR 0021](0021-pre-labels-classifier-models-vs-llms.md))
+  quarter of that, Claude Haiku 5.5 about a thirtieth (USD 646 on demand), and a small classifier ([ADR 0021](0021-pre-labels-classifier-models-vs-llms.md))
   costs Lambda time only.
 - **Detection.** Comprehend is 80 to 90 percent of de-identification cost. Its volume tiers bring
   it from about USD 1,060 per GB at 1 GB to about 300 per GB at 100 GB. The open model alone costs
@@ -59,15 +66,15 @@ The two choices:
 
 | Option | Cost for 10 GB | Realistic, consistent surrogates | Raw text leaves our AWS account |
 |---|---|---|---|
-| **In-house, today's stack** | **USD 5.9 thousand** (USD 593 per GB) | Yes, after change 0007 | No |
-| In-house, open model only | USD 1.4 thousand (137 per GB), recall unmeasured | Yes, after change 0007 | No |
+| **In-house, today's stack** | **USD 5.9 thousand** (USD 593 per GB) | Yes, after the planned consistent-surrogates change | No |
+| In-house, open model only | USD 1.4 thousand (137 per GB), recall unmeasured | Yes, after the planned consistent-surrogates change | No |
 | [Private AI](https://private-ai.com/en/pricing/), hosted, list | USD 600 thousand at USD 0.00006 a character; one reported enterprise contract was USD 46 thousand a year ([Vendr](https://vendr.com/buyer-guides/private-ai), one deal) | Yes | Yes, unless self-hosted |
 | [Tonic Textual](https://www.tonic.ai/pricing) | Rate per 1,000 words not published; each USD 0.01 per 1,000 words is about USD 17 thousand | Yes | Yes, unless self-hosted |
 | [Google Sensitive Data Protection](https://cloud.google.com/sensitive-data-protection/pricing) | About USD 46 at USD 3 per GB inspected and 2 per GB transformed (localized pages disagree) | No: tokens such as `PERSON(10):x9f…`, not names | Yes |
 
 We license the data and sign the buyer contract, so a re-identification claim reaches us whoever ran
 the scrub; a hosted vendor also becomes a sub-processor every supplier contract has to name. The only
-cheap option does not produce the product. The build cost (change 0007's eleven tasks, about 30
+cheap option does not produce the product. The build cost (the planned consistent-surrogates change, not yet written; estimated at eleven tasks, about 30
 hours) is repaid by the first archive against any vendor that does.
 
 ### 4. The public crowd is gone
@@ -84,7 +91,7 @@ The fixed audit is 60 labeler-hours per dataset at 80 records an hour. Done by t
 USD 6,000 at an opportunity cost of USD 100 an hour, and a week of work per supplier. Bought from a
 vendor at USD 15 an hour (US general annotation is quoted at USD 15 to 25,
 [Upwork](https://www.upwork.com/resources/data-annotation-outsourcing); managed offshore vendors
-lower) it is USD 1,285. The owner keeps a small slice of the audit to check the vendor's agreement.
+lower) it is about USD 920. The owner keeps a small slice of the audit to check the vendor's agreement.
 
 ### 6. De-identification as a service: attractive on paper, not yet
 
@@ -113,12 +120,13 @@ run in the customer's account, means we never hold their raw data.
 | Lambda price | USD 0.0000166667 per GB-second | M | `prices.toml` |
 | Records per labeler-hour | 80 | A | ADR 0010 |
 | Labeler rate | USD 15 an hour | R: 6 to 25 | Upwork guide and vendor pages, Tier C |
-| Ground Truth fee | USD 0.08 per object | M, unverified | `prices.toml` |
+| Labeling tool time | about USD 0.10 an hour, one week open per audit (USD 17) | A | Fargate, 2 vCPU and 4 GB; rate not read this session ([ADR 0027](0027-human-labeling-after-the-clouds-left.md)) |
+| Haiku 5.5 price | USD 0.10 in, 0.50 out per million tokens | M | Anthropic list price, read 2026-11-22 ([ADR 0025](0025-train-on-business-data-labeler-first.md)) |
 | Share of records sent to people under ADR 0006 | 17% | A | ADR 0006 thresholds, not yet measured |
 | Pre-label tokens per record | 546 in, 20 out | D | characters ÷ 4 plus a 300-token prompt |
 | Owner hours per archive | 6, at USD 100 an hour | A | none |
 | Sale price per archive | USD 10 to 100 thousand | A | owner's earlier research |
-| Outside review of the method | not priced | A | no published prices found; task 6.1 of change 0007 gets quotes |
+| Outside review of the method | not priced | A | no published prices found; the planned consistent-surrogates change gets quotes |
 
 ## What would change this decision
 
@@ -126,7 +134,7 @@ run in the customer's account, means we never hold their raw data.
   not available, and 100 GB archives need a higher price or a volume discount from AWS.
 - A buyer contract requires human review of every label: price that dataset per record, not per archive.
 - A real sale lands well outside USD 10 to 100 thousand.
-- Three suppliers through change 0007 with an outside review passed: reopen point 6.
+- Three suppliers through the consistent-surrogates change with an outside review passed: reopen point 6.
 
 ## Follow-ups
 
