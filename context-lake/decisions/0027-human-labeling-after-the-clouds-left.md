@@ -12,7 +12,7 @@ clouds stopped offering human labeling to new customers:
 
 | Cloud | Service | What happened | Source |
 |---|---|---|---|
-| AWS | SageMaker Ground Truth | Closed to new customers from **2026-07-30**; existing customers keep it, no new features | [AWS docs](https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html), [AWS service availability update, June 2026](https://aws.amazon.com/about-aws/whats-new/2026/06/aws-service-availability/) |
+| AWS | SageMaker Ground Truth | Closed to new customers (AWS docs); the **2026-07-30** date is from the June 2026 AWS update and was not re-confirmed on 2026-11-23. Existing customers keep it, apparently without the Mechanical Turk workforce after 2026-09-30 (Carnegie Mellon notice) | [AWS docs](https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html), [AWS service availability update, June 2026](https://aws.amazon.com/about-aws/whats-new/2026/06/aws-service-availability/) |
 | AWS | Ground Truth Plus (AWS-managed labelers) | End of support **2026-06-30** | Same AWS update |
 | AWS | Mechanical Turk, and its worker type in Ground Truth | Closed **2026-09-30** | [TechRepublic](https://techrepublic.com/article/news-amazon-mechanical-turk-shutdown/), [Carnegie Mellon notice](https://www.cmu.edu/research-compliance/human-subjects-research/documents/amazon-mturk-closure-information-website-1.pdf) |
 | Google Cloud | Vertex AI Data Labeling Service | Shut down **2024-10-03**; Google points to partners in its Marketplace | [Vertex AI deprecations](https://docs.cloud.google.com/vertex-ai/docs/deprecations) |

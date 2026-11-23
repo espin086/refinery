@@ -133,11 +133,16 @@ Measured on one Apple laptop (MLX for Gemma, PyTorch on the CPU for the encoder)
 pipeline, on the public Banking77 split: 10,003 training records, all 3,080 test records. Raw outputs are
 in the local trial logs (`refinery-trial-logs/bakeoff/runs/`), not in the repo.
 
-| Method | Accuracy | Macro F1 | Test records | Throughput | Training |
-|---|---|---|---|---|---|
-| ModernBERT-base, fine-tuned, 3 epochs | **0.936** | 0.936 | 3,080 | 92 records a second, CPU | 1,566 s |
-| Gemma 4 E4B (4-bit), LoRA rank 8 on 16 layers, 2,400 iterations, batch 4, lr 1e-4 | **0.814** | 0.824 | 3,080 | 2.27 records a second | about 1 h 43 min; final validation loss 0.062 |
-| Laya, zero-shot with the 77 label names | 0.456 | 0.425 | 500 (seeded sample) | 0.44 records a second | none |
+| Method | Untrained | Trained on the 10,003 labels | Throughput |
+|---|---|---|---|
+| ModernBERT-base | 0.757 (5 nearest neighbours, raw embeddings) | **0.936** (fine-tuned, 3 epochs, 1,566 s) | 92 records a second, CPU |
+| Gemma 4 E4B (4-bit), LoRA rank 8 on 16 layers, 2,400 iterations, batch 4, lr 1e-4 | 0.621 | **0.814** (about 1 h 43 min; final validation loss 0.062) | 0.6 untrained, 2.27 tuned, records a second |
+| Laya 0.5.2, 0.8B reader | 0.456 (500-record sample) | full run in progress | 0.44 records a second, CPU |
+| bge-base-en-v1.5 + 5 nearest neighbours (vector-search stand-in) | **0.939** | not needed | CPU, 5 min to embed |
+| Claude Haiku 5.5, zero-shot | 0.711 | | USD 0.28 for 3,080 records |
+| Claude Sonnet 5.5, zero-shot | 0.821 | | USD 17.10 for 3,080 records |
+
+All on the full 3,080-record test set unless stated. **Claude was scored through the local Claude Code CLI until Bedrock access to Claude is granted in the `poc` account,** and is to be re-run through Bedrock then. Full write-up, human-labeler estimates and the vector-search comparison: [2026-11-23-labeling-bakeoff-local-results.md](../2026-11-23-labeling-bakeoff-local-results.md).
 
 - **The encoder check in decision 4 is met in the encoder's favour:** it beats tuned Gemma by 12.2
   points, not merely within 1. On this evidence the labeler product ships the encoder, and Gemma is
@@ -145,9 +150,11 @@ in the local trial logs (`refinery-trial-logs/bakeoff/runs/`), not in the repo.
 - **Gemma's errors include format failures:** 97 of 3,080 answers (3.1 percent) were not one of the 77
   labels; accuracy on the remaining 2,983 is 0.841. Constrained decoding or a label-only output head
   would remove that class of error. Hyperparameters were not searched.
-- **Not yet measured:** the Claude columns, the SageMaker pipeline path, and Bitext. These figures
+- **Not yet measured:** Claude Opus, Claude through Bedrock, few-shot Claude, the SageMaker pipeline path, and Bitext. These figures
   are one run each and do not replace the pass thresholds' measurements.
 - Earlier smoke runs of base Gemma on 5 and 8 records are too small to report and are not used.
+- **A vector lookup matches the fine-tuned encoder** (0.939 against 0.936): with this many labels, training is one of two ways to use them, and the labels are what carry the accuracy.
+- **Untrained Sonnet costs about USD 5,550 per million labels** at the measured 1,350 input tokens a record (the full label list), not the 650 assumed under "Cost"; the cost tables above use the assumption and are not yet corrected.
 
 ## Decision
 
