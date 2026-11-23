@@ -7,6 +7,8 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 59 | 2026-11-22 | Human labeling is a fixed audit sample per dataset (2,401 records, two people each), bought from a vendor workforce; Mechanical Turk is closed and leaves the tiers | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
+| 58 | 2026-11-22 | De-identification stays in-house; it is not sold as a service until an outside review and three suppliers, and then as clean-room software in the customer's account | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
 | 57 | 2026-11-22 | Batch inference for small tuned models runs on SageMaker Batch Transform; a live API runs on a SageMaker real-time endpoint with one adapter per customer, only while a paid license covers it | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
 | 56 | 2026-11-22 | The tuned model is scored against Claude Opus 5.5 as the quality ceiling and Claude Haiku 5.5 as the cost bar, each zero-shot and few-shot | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
 | 55 | 2026-11-22 | Banking77 is the primary labeled business test and Bitext customer support the second; non-commercial datasets are not used | Proposed | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
@@ -74,6 +76,7 @@ options.
 | Whether to sell datasets that pool several suppliers | Owner and co-founders |
 | Link broker limits: link lifetime for the slowest download, and whether a web firewall is needed | Tasks 3.4 and 6.3 |
 | Counsel's answers on the rights chain and data broker registration | Privacy lawyer |
+| What contracts, SOC 2 scope and insurance a de-identification service would need | Counsel, before ADR 0026 point 6 is reopened |
 | Whether model weights are a derivative of the training data, what a supplier may revoke after weights are delivered, and liability for a hosted model's output | Counsel, before a real grant uses a model channel |
 | Open questions in change 0004's design (default wind-down, pricing a supplier's purchase of its own model) | Owner |
 | How buyer contracts describe subprocessors without naming the host, and whether Fireworks' terms allow reselling under our name | Counsel, before the first hosted sale |
