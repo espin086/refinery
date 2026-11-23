@@ -7,6 +7,10 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 57 | 2026-11-22 | Batch inference for small tuned models runs on SageMaker Batch Transform; a live API runs on a SageMaker real-time endpoint with one adapter per customer, only while a paid license covers it | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
+| 56 | 2026-11-22 | The tuned model is scored against Claude Opus 5.5 as the quality ceiling and Claude Haiku 5.5 as the cost bar, each zero-shot and few-shot | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
+| 55 | 2026-11-22 | Banking77 is the primary labeled business test and Bitext customer support the second; non-commercial datasets are not used | Proposed | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
+| 54 | 2026-11-22 | The first model trained on business data is a labeler; a chatbot follows as phase 2 | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
 | 53 | 2026-11-21 | The supplier approves only its cleaned data; we approve a model's release, and the approval is recorded | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
 | 52 | 2026-11-21 | Labeled data is its own channel with its own revenue share, separate from clean data, because labeling is value we add | Owner | [ADR 0023](decisions/0023-rights-ledger.md) |
 | 51 | 2026-11-21 | Hosted models run on Fireworks because it is cheapest, behind our own endpoint in our AWS account; buyers see only Refinery, and a model can be sold back to the supplier whose data trained it | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
@@ -74,3 +78,6 @@ options.
 | Open questions in change 0004's design (default wind-down, pricing a supplier's purchase of its own model) | Owner |
 | How buyer contracts describe subprocessors without naming the host, and whether Fireworks' terms allow reselling under our name | Counsel, before the first hosted sale |
 | Whether Bedrock Custom Model Import accepts Gemma, and its rate | Task 4.1 of change 0004 |
+| Whether Anthropic's terms allow training a model on Claude-generated labels (ADR 0025 decision 6) | Counsel, before any Claude-labeled training set |
+| Claude access for the bake-off while Bedrock is denied in the `poc` account | Owner |
+| Whether a paying customer exists for a live API before an endpoint runs | Owner |

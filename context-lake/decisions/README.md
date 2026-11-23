@@ -36,5 +36,6 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0022](0022-four-products-one-rights-chain.md) | Four products over one rights chain: clean data, labeled data, model weights, hosted models (supersedes the scope statement in 0008) | proposed |
 | [0023](0023-rights-ledger.md) | A rights ledger: channel rights in, licenses out, and a check derived from lineage | proposed |
 | [0024](0024-selling-and-hosting-models.md) | Selling model weights and hosted model access; paid hosting as the one exception to zero idle cost | proposed |
+| [0025](0025-train-on-business-data-labeler-first.md) | Training on a business's own data: a tuned Gemma labeler first, scored against Claude Opus 5.5 and Haiku 5.5, batch and live hosting on SageMaker | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).
