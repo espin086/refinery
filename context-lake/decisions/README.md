@@ -38,5 +38,6 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0024](0024-selling-and-hosting-models.md) | Selling model weights and hosted model access; paid hosting as the one exception to zero idle cost | proposed |
 | [0025](0025-train-on-business-data-labeler-first.md) | Training on a business's own data: a tuned Gemma labeler first, scored against Claude Opus 5.5 and Haiku 5.5, batch and live hosting on SageMaker | proposed |
 | [0026](0026-economics-of-deidentification-and-labeling.md) | Economics of de-identification and labeling: build de-identification, automate labeling, buy human hours, do not sell de-identification as a service yet | proposed |
+| [0028](0028-human-labeling-after-the-clouds-left.md) | Human labeling after AWS, Google Cloud and Azure stopped selling it: self-hosted Label Studio in our account, labelers under contract, labeling as an investment | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).

@@ -7,6 +7,8 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 64 | 2026-11-22 | Human labels are treated as an investment: the fixed audit repays itself through the labeled-tier price, the classifier it trains and a gold set reused across archives | Owner asked, plan proposes | [ADR 0028](decisions/0028-human-labeling-after-the-clouds-left.md) |
+| 63 | 2026-11-22 | Human labeling moves off Ground Truth to a self-hosted Label Studio in the clean-zone account; labelers from a contracted company sign in to it; the public crowd tier is removed | Owner asked, plan proposes | [ADR 0028](decisions/0028-human-labeling-after-the-clouds-left.md) |
 | 59 | 2026-11-22 | Human labeling is a fixed audit sample per dataset (2,401 records, two people each), bought from a vendor workforce; Mechanical Turk is closed and leaves the tiers | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
 | 58 | 2026-11-22 | De-identification stays in-house; it is not sold as a service until an outside review and three suppliers, and then as clean-room software in the customer's account | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
 | 57 | 2026-11-22 | Batch inference for small tuned models runs on SageMaker Batch Transform; a live API runs on a SageMaker real-time endpoint with one adapter per customer, only while a paid license covers it | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
@@ -76,6 +78,7 @@ options.
 | Whether to sell datasets that pool several suppliers | Owner and co-founders |
 | Link broker limits: link lifetime for the slowest download, and whether a web firewall is needed | Tasks 3.4 and 6.3 |
 | Counsel's answers on the rights chain and data broker registration | Privacy lawyer |
+| Whether de-identified data cleaned with a destroyed mapping is outside the California Delete Act, which license clause meets the CCPA recipient duty, and how EDPS v SRB applies to a model developer as buyer | Counsel, before the first sale ([research note](2026-11-22-anonymization-liability-and-proof.md)) |
 | What contracts, SOC 2 scope and insurance a de-identification service would need | Counsel, before ADR 0026 point 6 is reopened |
 | Whether model weights are a derivative of the training data, what a supplier may revoke after weights are delivered, and liability for a hosted model's output | Counsel, before a real grant uses a model channel |
 | Open questions in change 0004's design (default wind-down, pricing a supplier's purchase of its own model) | Owner |
