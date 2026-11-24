@@ -17,7 +17,7 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0003](0003-s3-zones-and-dynamodb-control-plane.md) | S3 data zones and a DynamoDB on-demand control plane | proposed |
 | [0004](0004-event-driven-orchestration.md) | EventBridge, SQS, Step Functions and Lambda, with Fargate for long work | proposed |
 | [0005](0005-pii-removal-open-source-detectors.md) | PII removal with open-source detectors in our own compute | proposed |
-| [0006](0006-labeling-on-aws-services.md) | Labeling on AWS services: Bedrock batch pre-labels, Ground Truth human verification | proposed |
+| [0006](0006-labeling-on-aws-services.md) | Labeling on AWS services: Bedrock batch pre-labels, Ground Truth human verification | proposed; Ground Truth part superseded by 0025 |
 | [0007](0007-dataset-type-plugins-and-jsonl.md) | Dataset types as plugins, canonical record, immutable JSONL versions | proposed |
 | [0008](0008-ephemeral-training-sagemaker-spot.md) | Ephemeral training on SageMaker training jobs with managed Spot | proposed |
 | [0009](0009-rights-gate-keys-and-audit.md) | Rights gate, per-supplier keys and an append-only audit trail | proposed |
@@ -27,7 +27,7 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0013](0013-gemma-fine-tuning-on-aws.md) | Fine-tuning Gemma on AWS: QLoRA on SageMaker, weights imported once | proposed |
 | [0014](0014-supplier-intake-by-signed-links.md) | Supplier intake by signed upload links, issued by one small link broker | proposed |
 | [0015](0015-tenant-isolation.md) | Tenant isolation: the supplier is the boundary, enforced in four layers | proposed |
-| [0016](0016-outsourcing-redaction-and-labeling.md) | Outsourcing PII redaction and labeling to outside parties, by tier (private, vendor, Mechanical Turk) | proposed |
+| [0016](0016-outsourcing-redaction-and-labeling.md) | Outsourcing PII redaction and labeling to outside parties, by tier (private, vendor, Mechanical Turk) | proposed; Mechanical Turk tier withdrawn by 0025 |
 | [0017](0017-training-on-sagemaker-spot-hosting-on-fireworks.md) | Data on AWS; train on SageMaker spot, host on Fireworks | proposed |
 | [0018](0018-evaluation-frontier-comparison-and-cost-report.md) | Evaluation, Gemini comparison and the end-to-end cost report | proposed |
 | [0019](0019-cli-safety-aws-cli-integration-and-component-lifecycle.md) | CLI component lifecycle, destructive-action safety, AWS CLI integration | proposed |
@@ -36,5 +36,6 @@ fetched rates in `context-lake/architecture/cost-model.md`.
 | [0022](0022-four-products-one-rights-chain.md) | Four products over one rights chain: clean data, labeled data, model weights, hosted models (supersedes the scope statement in 0008) | proposed |
 | [0023](0023-rights-ledger.md) | A rights ledger: channel rights in, licenses out, and a check derived from lineage | proposed |
 | [0024](0024-selling-and-hosting-models.md) | Selling model weights and hosted model access; paid hosting as the one exception to zero idle cost | proposed |
+| [0025](0025-mechanical-turk-and-ground-truth-retired.md) | Mechanical Turk and Ground Truth are retired: human verification moves behind a new adapter, the public crowd tier is withdrawn | proposed |
 
 Diagrams: [../architecture/c4.md](../architecture/c4.md).

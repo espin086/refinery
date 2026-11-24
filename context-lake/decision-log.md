@@ -7,6 +7,7 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 55 | 2026-11-24 | Mechanical Turk (closed 2026-09-30) and Ground Truth (closed to new customers) are removed from the design; the public crowd tier is withdrawn; human verification moves to a new adapter chosen by a spike; the proof run's human labels come from the owner and contractors. Voids the Mechanical Turk part of decisions 33 and 34 | Owner | [ADR 0025](decisions/0025-mechanical-turk-and-ground-truth-retired.md) |
 | 54 | 2026-11-21 | The gaps each buyer persona had are planned: a sample before paying, a held-back test set, delivery into the buyer's S3 bucket, later versions on a license, counsel-approved terms before any model sale, merged weights, a measured service level for dedicated hosting and a usage page | Owner asked, plan proposes | [change 0004 design](../openspec/changes/0004-products-and-rights-ledger/design.md) |
 | 53 | 2026-11-21 | The supplier approves only its cleaned data; we approve a model's release, and the approval is recorded | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
 | 52 | 2026-11-21 | Labeled data is its own channel with its own revenue share, separate from clean data, because labeling is value we add | Owner | [ADR 0023](decisions/0023-rights-ledger.md) |
@@ -75,3 +76,5 @@ options.
 | Open questions in change 0004's design (default wind-down, pricing a supplier's purchase of its own model) | Owner |
 | How buyer contracts describe subprocessors without naming the host, and whether Fireworks' terms allow reselling under our name | Counsel, before the first hosted sale |
 | Whether Bedrock Custom Model Import accepts Gemma, and its rate | Task 4.1 of change 0004 |
+| What replaces Ground Truth for human label checks: a labeling page on the link broker, or an open-source tool run per batch | A spike, then a new OpenSpec change ([ADR 0025](decisions/0025-mechanical-turk-and-ground-truth-retired.md)) |
+| Whether the proof run keeps 5,000 human labels now that they come from the owner and contractors, about 63 hours | Owner |
