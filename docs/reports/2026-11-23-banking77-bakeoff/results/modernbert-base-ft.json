@@ -1,0 +1,13 @@
+{
+ "method": "modernbert-base-ft",
+ "model": "answerdotai/ModernBERT-base",
+ "accuracy": 0.936038961038961,
+ "macro_f1": 0.9359745224595664,
+ "ece": 0.013447637459287426,
+ "train_seconds": 1566,
+ "test_records": 3080,
+ "infer_seconds": 33.4,
+ "records_per_second": 92.1,
+ "device": "cpu",
+ "epochs": 3
+}

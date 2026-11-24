@@ -1,0 +1,7 @@
+# These are the scripts exactly as they produced the 2026-11-23 Banking77 results, kept for
+# reproducibility. They are archived, not maintained code, so lint rules that would change them are
+# ignored here; `ruff format` was applied, which changes layout only.
+extend = "../../../../pyproject.toml"
+
+[lint]
+ignore = ["SIM115", "E501", "B905", "E402", "E741", "S108", "S603", "B007", "RUF007"]

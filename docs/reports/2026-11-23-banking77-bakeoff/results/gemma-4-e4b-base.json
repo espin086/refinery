@@ -1,0 +1,10 @@
+{
+ "method": "gemma-4-e4b-base",
+ "accuracy": 0.6207792207792208,
+ "macro_f1": 0.6163078770492704,
+ "invalid": 81,
+ "test_records": 3080,
+ "infer_seconds": 5175,
+ "records_per_second": 0.6,
+ "adapter": null
+}

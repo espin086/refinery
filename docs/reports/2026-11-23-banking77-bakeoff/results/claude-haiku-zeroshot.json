@@ -1,0 +1,17 @@
+{
+ "method": "claude-haiku-zeroshot",
+ "via": "local Claude Code CLI (claude -p); interim until Bedrock access to Claude in the poc account",
+ "served_models": [
+  "claude-haiku-5-5"
+ ],
+ "accuracy": 0.711038961038961,
+ "macro_f1": 0.7116243810402657,
+ "invalid": 83,
+ "errors": 0,
+ "test_records": 3080,
+ "infer_seconds": 1798,
+ "input_tokens": 4241113,
+ "output_tokens": 85772,
+ "thinking_tokens": 52503,
+ "list_price_equivalent_usd": 0.2843
+}

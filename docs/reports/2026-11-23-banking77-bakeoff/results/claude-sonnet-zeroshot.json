@@ -1,0 +1,17 @@
+{
+ "method": "claude-sonnet-zeroshot",
+ "via": "local Claude Code CLI (claude -p); interim until Bedrock access to Claude in the poc account",
+ "served_models": [
+  "claude-sonnet-5-5"
+ ],
+ "accuracy": 0.8214285714285714,
+ "macro_f1": 0.8133440701464278,
+ "invalid": 38,
+ "errors": 0,
+ "test_records": 3080,
+ "infer_seconds": 1638,
+ "input_tokens": 4176433,
+ "output_tokens": 41423,
+ "thinking_tokens": 10033,
+ "list_price_equivalent_usd": 17.1023
+}

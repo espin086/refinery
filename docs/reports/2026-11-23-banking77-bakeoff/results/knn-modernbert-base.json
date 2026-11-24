@@ -1,0 +1,16 @@
+{
+ "model": "answerdotai/ModernBERT-base",
+ "pooling": "mean",
+ "embed_seconds": 1228,
+ "dims": 768,
+ "train_records": 10003,
+ "test_records": 3080,
+ "knn1_accuracy": 0.7262987012987013,
+ "knn1_macro_f1": 0.7277051864168785,
+ "knn5_accuracy": 0.7571428571428571,
+ "knn5_macro_f1": 0.7579102817110599,
+ "knn10_accuracy": 0.7587662337662338,
+ "knn10_macro_f1": 0.7585786750063939,
+ "logreg_accuracy": 0.8227272727272728,
+ "logreg_macro_f1": 0.8187922556134257
+}
