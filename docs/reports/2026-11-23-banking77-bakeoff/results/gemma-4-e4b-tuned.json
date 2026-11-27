@@ -1,0 +1,10 @@
+{
+ "method": "gemma-4-e4b-tuned",
+ "accuracy": 0.8142857142857143,
+ "macro_f1": 0.8237405718898866,
+ "invalid": 97,
+ "test_records": 3080,
+ "infer_seconds": 1359,
+ "records_per_second": 2.27,
+ "adapter": "runs/gemma-adapter"
+}

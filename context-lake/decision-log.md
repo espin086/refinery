@@ -7,6 +7,14 @@ options.
 
 | # | Date | Decision | Decided by | Record |
 |---|---|---|---|---|
+| 61 | 2026-11-22 | Human labels are treated as an investment: the fixed audit repays itself through the labeled-tier price, the classifier it trains and a gold set reused across archives | Owner asked, plan proposes | [ADR 0027](decisions/0027-human-labeling-after-the-clouds-left.md) |
+| 60 | 2026-11-22 | Human labeling moves off Ground Truth to a self-hosted Label Studio in the clean-zone account; labelers from a contracted company sign in to it; the public crowd tier is removed | Owner asked, plan proposes | [ADR 0027](decisions/0027-human-labeling-after-the-clouds-left.md) |
+| 59 | 2026-11-22 | Human labeling is a fixed audit sample per dataset (2,401 records, two people each), bought from a vendor workforce; Mechanical Turk is closed and leaves the tiers | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
+| 58 | 2026-11-22 | De-identification stays in-house; it is not sold as a service until an outside review and three suppliers, and then as clean-room software in the customer's account | Owner asked, plan proposes | [ADR 0026](decisions/0026-economics-of-deidentification-and-labeling.md) |
+| 57 | 2026-11-22 | Batch inference for small tuned models runs on SageMaker Batch Transform; a live API runs on a SageMaker real-time endpoint with one adapter per customer, only while a paid license covers it | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
+| 56 | 2026-11-22 | The tuned model is scored against Claude Opus 5.5 as the quality ceiling and Claude Haiku 5.5 as the cost bar, each zero-shot and few-shot | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
+| 55 | 2026-11-22 | Banking77 is the primary labeled business test and Bitext customer support the second; non-commercial datasets are not used | Proposed | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
+| 54 | 2026-11-22 | The first model trained on business data is a labeler; a chatbot follows as phase 2 | Owner asked, plan proposes | [ADR 0025](decisions/0025-train-on-business-data-labeler-first.md) |
 | 53 | 2026-11-21 | The supplier approves only its cleaned data; we approve a model's release, and the approval is recorded | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
 | 52 | 2026-11-21 | Labeled data is its own channel with its own revenue share, separate from clean data, because labeling is value we add | Owner | [ADR 0023](decisions/0023-rights-ledger.md) |
 | 51 | 2026-11-21 | Hosted models run on Fireworks because it is cheapest, behind our own endpoint in our AWS account; buyers see only Refinery, and a model can be sold back to the supplier whose data trained it | Owner | [ADR 0024](decisions/0024-selling-and-hosting-models.md) |
@@ -70,7 +78,12 @@ options.
 | Whether to sell datasets that pool several suppliers | Owner and co-founders |
 | Link broker limits: link lifetime for the slowest download, and whether a web firewall is needed | Tasks 3.4 and 6.3 |
 | Counsel's answers on the rights chain and data broker registration | Privacy lawyer |
+| Whether de-identified data cleaned with a destroyed mapping is outside the California Delete Act, which license clause meets the CCPA recipient duty, and how EDPS v SRB applies to a model developer as buyer | Counsel, before the first sale ([research note](2026-11-22-anonymization-liability-and-proof.md)) |
+| What contracts, SOC 2 scope and insurance a de-identification service would need | Counsel, before ADR 0026 point 6 is reopened |
 | Whether model weights are a derivative of the training data, what a supplier may revoke after weights are delivered, and liability for a hosted model's output | Counsel, before a real grant uses a model channel |
 | Open questions in change 0004's design (default wind-down, pricing a supplier's purchase of its own model) | Owner |
 | How buyer contracts describe subprocessors without naming the host, and whether Fireworks' terms allow reselling under our name | Counsel, before the first hosted sale |
 | Whether Bedrock Custom Model Import accepts Gemma, and its rate | Task 4.1 of change 0004 |
+| Whether Anthropic's terms allow training a model on Claude-generated labels (ADR 0025 decision 6) | Counsel, before any Claude-labeled training set |
+| Claude access for the bake-off while Bedrock is denied in the `poc` account | Owner |
+| Whether a paying customer exists for a live API before an endpoint runs | Owner |

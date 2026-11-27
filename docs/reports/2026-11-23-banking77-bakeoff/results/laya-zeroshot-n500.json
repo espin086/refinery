@@ -1,0 +1,10 @@
+{
+ "method": "laya-zeroshot",
+ "accuracy": 0.456,
+ "macro_f1": 0.4252118488672324,
+ "test_records": 500,
+ "setup_seconds": 8,
+ "infer_seconds": 1125.5,
+ "records_per_second": 0.44,
+ "train_rows": 0
+}

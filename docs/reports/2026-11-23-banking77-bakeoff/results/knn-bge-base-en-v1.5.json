@@ -1,0 +1,16 @@
+{
+ "model": "BAAI/bge-base-en-v1.5",
+ "pooling": "cls",
+ "embed_seconds": 306,
+ "dims": 768,
+ "train_records": 10003,
+ "test_records": 3080,
+ "knn1_accuracy": 0.9305194805194805,
+ "knn1_macro_f1": 0.9305988548938924,
+ "knn5_accuracy": 0.938961038961039,
+ "knn5_macro_f1": 0.939094975940204,
+ "knn10_accuracy": 0.9344155844155844,
+ "knn10_macro_f1": 0.9343992182987809,
+ "logreg_accuracy": 0.9298701298701298,
+ "logreg_macro_f1": 0.9298692175841115
+}

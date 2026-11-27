@@ -1,0 +1,10 @@
+{
+ "method": "laya-learned",
+ "accuracy": 0.3,
+ "macro_f1": 0.1987179487179487,
+ "test_records": 20,
+ "setup_seconds": 126,
+ "infer_seconds": 10.9,
+ "records_per_second": 1.83,
+ "train_rows": 100
+}

@@ -12,6 +12,8 @@ the way it does, kept next to the code but outside the package. The layout follo
 | [2026-11-19-poc-dataset-candidates.md](2026-11-19-poc-dataset-candidates.md) | Public datasets considered for the proof of concept, the one chosen and how each stage is scored with it |
 | `runbooks/` (added with the observability tasks) | One page per alert: what it means and what to do first |
 | [2026-11-19-market-reference-operating-data-broker.md](2026-11-19-market-reference-operating-data-broker.md) | What an existing operating-data broker promises suppliers, with the firm's name removed, and what that means for this design |
+| [2026-11-23-labeling-bakeoff-local-results.md](2026-11-23-labeling-bakeoff-local-results.md) | Banking77 labeling bake-off: trained and untrained open models, Claude Haiku and Sonnet, vector search and human labelers, with cost per label and what it means for who should train a model |
+| [2026-11-22-anonymization-liability-and-proof.md](2026-11-22-anonymization-liability-and-proof.md) | Who is liable when de-identified data is re-identified, the six things regulators and standards ask a company to prove, and where Refinery stands on each |
 
 ## Conventions
 
