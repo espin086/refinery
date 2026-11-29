@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   sync:
-    if: github.repository != 'espin086/template-python-cli'
+    if: github.repository != 'espin086/project-template'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,7 +23,7 @@ jobs:
           token: ${{ github.token }}
       - uses: AndreasAugustin/actions-template-sync@v2
         with:
-          source_repo_path: espin086/template-python-cli
+          source_repo_path: espin086/project-template
           upstream_branch: main
           pr_title: "chore(template): sync with refinery"
           pr_labels: "skip-openspec,skip-changelog,template-sync"
