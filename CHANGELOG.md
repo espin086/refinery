@@ -9,7 +9,6 @@ PyPI publishes that version (see `docs/RELEASING.md`).
 
 ### Documentation
 - README rewritten value first: why it matters, what you can do with it, then setup (#46).
-
 - Runbook 00 now covers the Bedrock account-verification hold on new accounts and how to check a quota request's status (#12).
 
 ### Added

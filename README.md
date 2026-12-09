@@ -22,7 +22,7 @@ record, so the supplier can show what was removed and the buyer can show where e
 | You want to | refinery gives you |
 |---|---|
 | Accept a supplier's text without installing anything on their side | A one-time upload link per supplier, with a signed rights grant (allowed uses, start date, agreement file) recorded first |
-| Remove personal data before anyone sees the text | Three layers of cleaning: pattern rules, Amazon Comprehend, and an open model as a second scan. On 3,546 labeled test records, 93 percent of replaced items were personal data (precision 0.930) and 84 percent of personal items were caught (recall 0.843) |
+| Remove personal data before anyone sees the text | Three layers of cleaning: pattern rules, Amazon Comprehend, and an open model as a second scan. On 3,546 labeled public synthetic test records, at least 93 percent of replaced items were personal data (precision 0.930, a lower bound) and 84 percent of personal items were caught (recall 0.843) |
 | Get labels without labeling everything by hand | A model pre-labels every record; records below a confidence threshold, plus a verification sample, go to people on a private, vendor or public workforce |
 | Let the supplier sign off before anything ships | A review package with a sample and scorecard, and a recorded approval, before a dataset version is published |
 | Hand a buyer a dataset they can trust | Versioned JSONL datasets (`support-tickets@2026.12.1`), licensed per buyer and per use, with lineage back to the source run |
@@ -31,8 +31,8 @@ record, so the supplier can show what was removed and the buyer can show where e
 
 ## See it in action
 
-Measured on a real AWS account on 2026-11-22: the cleaning step scored against labeled test data from two
-suppliers. The first row leaves out one public dataset's train split, because an open model may have
+Measured on a real AWS account on 2026-11-22: the cleaning step scored against labeled public synthetic
+records standing in for two suppliers. No real supplier's data has been scored. The first row leaves out one public dataset's train split, because an open model may have
 trained on it. Precision is a lower bound, because the test labels do not mark everything that is personal.
 
 | Records scored | Precision | Recall (span) | F1 |
@@ -104,7 +104,7 @@ proof of concept uses public synthetic data, not a real supplier's.
 Not done yet, each tracked as an OpenSpec change or decision record:
 
 - **Training and evaluation on AWS.** The `train`, `eval` and `report` commands exist but have not run end to end in a real account.
-- **Claude comparison through Bedrock.** Access to Claude is still denied in the `poc` account, so Claude was scored through its command line locally.
+- **Claude comparison through Bedrock.** Access to Claude is still denied in the proof-of-concept AWS account, so Claude was scored through its command line locally.
 - **Business-model bake-off.** Whether a Gemma model trained on a business's own data matches Claude on quality at lower cost is being measured ([change 0006](openspec/changes/0006-business-model-bake-off/proposal.md)). Local results are in the bake-off report above.
 - **Selling trained models and hosted model access.** Planned, not built ([ADR 0024](context-lake/decisions/0024-selling-and-hosting-models.md)).
 - **Real supplier data.** Real data has no answer key, so cleaning quality is set on labeled test sets, and the recall check records its result instead of holding a run unless a stage sets `recall_gate = enforce`.
